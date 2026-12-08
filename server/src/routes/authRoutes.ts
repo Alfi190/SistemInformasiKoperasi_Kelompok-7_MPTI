@@ -9,32 +9,57 @@ const router = Router();
 router.post('/login', (req, res) => {
   const { username, password } = req.body as { username?: string; password?: string };
   if (!username || !password) {
-    res.status(400).json({ error: 'Username / NIP dan password wajib diisi.' });
+    res.status(400).json({ error: 'Nama / Username / NIP dan password wajib diisi.' });
     return;
   }
+
+  type LoginRow = {
+    id_user: number;
+    username: string;
+    password_hash: string;
+    role: 'Petugas' | 'Pengurus' | 'Anggota';
+    status_akun: string;
+  };
 
   const cleanUser = username.trim();
-  const userRow = db
-    .prepare(`SELECT id_user, username, password_hash, role, status_akun FROM user WHERE username = ?`)
-    .get(cleanUser) as
-    | { id_user: number; username: string; password_hash: string; role: 'Petugas' | 'Pengurus' | 'Anggota'; status_akun: string }
-    | undefined;
+  const exactUser = db
+    .prepare(`SELECT id_user, username, password_hash, role, status_akun FROM user WHERE LOWER(username) = LOWER(?)`)
+    .get(cleanUser) as LoginRow | undefined;
 
-  if (!userRow) {
-    res.status(401).json({ error: 'Username / NIP tidak terdaftar.' });
+  const candidates: LoginRow[] = exactUser
+    ? [exactUser]
+    : (db
+        .prepare(`
+          SELECT u.id_user, u.username, u.password_hash, u.role, u.status_akun
+          FROM user u
+          LEFT JOIN petugas p ON p.id_petugas = u.id_petugas
+          LEFT JOIN anggota a ON a.no_anggota = u.no_anggota
+          LEFT JOIN pegawai pg ON pg.nip = a.nip
+          WHERE LOWER(TRIM(COALESCE(p.nama_petugas, pg.nama, ''))) = LOWER(?)
+             OR LOWER(TRIM(COALESCE(a.no_anggota, ''))) = LOWER(?)
+             OR LOWER(TRIM(COALESCE(a.email, pg.email, ''))) = LOWER(?)
+          ORDER BY CASE u.role WHEN 'Pengurus' THEN 1 WHEN 'Petugas' THEN 2 ELSE 3 END, u.id_user ASC
+        `)
+        .all(cleanUser, cleanUser, cleanUser) as LoginRow[]);
+
+  if (candidates.length === 0) {
+    res.status(401).json({ error: 'Nama / Username / NIP tidak terdaftar.' });
     return;
   }
 
-  if (userRow.status_akun !== 'Aktif') {
-    res.status(403).json({ error: 'Akun Anda berstatus Non-Aktif. Hubungi Pengurus Koperasi.' });
-    return;
-  }
+  const activeCandidates = candidates.filter((c) => c.status_akun === 'Aktif');
+  const matchedActive = activeCandidates.find((c) => bcrypt.compareSync(password, c.password_hash));
 
-  const valid = bcrypt.compareSync(password, userRow.password_hash);
-  if (!valid) {
+  if (!matchedActive) {
+    if (activeCandidates.length === 0) {
+      res.status(403).json({ error: 'Akun Anda berstatus Non-Aktif. Hubungi Pengurus Koperasi.' });
+      return;
+    }
     res.status(401).json({ error: 'Password salah.' });
     return;
   }
+
+  const userRow = matchedActive;
 
   const profile = loadUserById(userRow.id_user);
   if (!profile) {

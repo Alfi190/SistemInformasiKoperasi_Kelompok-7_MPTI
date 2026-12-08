@@ -822,4 +822,22 @@ describe('SI Koperasi PT ABC - End-to-End API & Security Audit Tests', () => {
       }
     }
   });
+
+  it('13. Users can login with Nama Lengkap (case-insensitive), No. Anggota, Email, or Username/NIP', async () => {
+    const byName = await login('andi pratama', 'password123');
+    assert.equal(byName.status, 200);
+    assert.equal(byName.data.user.username, '19980412001');
+    assert.equal(byName.data.user.role, 'Anggota');
+
+    const byManagerName = await login('Hendra Wijaya', 'password123');
+    assert.equal(byManagerName.status, 200);
+    assert.equal(byManagerName.data.user.role, 'Pengurus');
+
+    const byNoAnggota = await login('AGT-2026-0001', 'password123');
+    assert.equal(byNoAnggota.status, 200);
+    assert.equal(byNoAnggota.data.user.no_anggota, 'AGT-2026-0001');
+
+    const wrongPass = await login('Andi Pratama', 'salah123');
+    assert.equal(wrongPass.status, 401);
+  });
 });

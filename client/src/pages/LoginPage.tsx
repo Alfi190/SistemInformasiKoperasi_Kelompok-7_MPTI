@@ -253,7 +253,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess }) => {
         <div className="md:col-span-7 flex flex-col justify-center px-7 py-10 sm:px-10">
           <h2 className="text-xl sm:text-2xl font-bold text-[#0F172A]">Masuk ke Sistem Koperasi</h2>
           <p className="mt-1 text-sm text-[#475569]">
-            Gunakan NIP karyawan atau akun petugas/pengurus yang terdaftar.
+            Gunakan Nama Lengkap, NIP, No. Anggota, atau username petugas/pengurus yang terdaftar.
           </p>
 
           {error && (
@@ -264,11 +264,11 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess }) => {
 
           <form onSubmit={handleSubmit} className="mt-6 space-y-4">
             <div>
-              <label className="block text-sm font-semibold text-[#0F172A] mb-1.5">Username / NIP</label>
+              <label className="block text-sm font-semibold text-[#0F172A] mb-1.5">Nama / NIP / Username</label>
               <input
                 type="text"
                 className="input-editable"
-                placeholder="contoh: 19980412001 atau petugas01"
+                placeholder="contoh: Andi Pratama, 19980412001, atau petugas01"
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 required
