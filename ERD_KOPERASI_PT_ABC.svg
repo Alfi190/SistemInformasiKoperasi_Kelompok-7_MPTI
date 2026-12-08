@@ -1,0 +1,627 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2440" height="1380" viewBox="0 0 2440 1380">
+  <defs>
+    <pattern id="dotGrid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.1" fill="#CBD5E1" opacity="0.6" />
+    </pattern>
+    <filter id="cardShadow" x="-4%" y="-4%" width="108%" height="110%">
+      <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#0F172A" flood-opacity="0.08" />
+    </filter>
+  </defs>
+  <rect width="2440" height="1380" fill="#F8FAFC" />
+  <rect width="2440" height="1380" fill="url(#dotGrid)" />
+  <rect x="40" y="20" width="2360" height="92" rx="12" fill="#0F172A" />
+  <text x="68" y="56" font-family="Segoe UI, Arial, sans-serif" font-size="24" font-weight="800" fill="#FFFFFF" letter-spacing="0.4">ENTITY RELATIONSHIP DIAGRAM (ERD) — SI KOPERASI KARYAWAN PT ABC</text>
+  <text x="68" y="84" font-family="Segoe UI, Arial, sans-serif" font-size="14" fill="#94A3B8">Basis Data SQLite (database/koperasi.db) • 10 Entitas • 13 Relasi Foreign Key • Notasi Crow&apos;s Foot</text>
+  <rect x="1360" y="42" width="14" height="14" rx="3" fill="#6366F1" />
+  <text x="1380" y="54" font-family="Segoe UI, Arial, sans-serif" font-size="12.5" font-weight="600" fill="#E2E8F0">Master &amp; Personalia</text>
+  <rect x="1525" y="42" width="14" height="14" rx="3" fill="#3B82F6" />
+  <text x="1545" y="54" font-family="Segoe UI, Arial, sans-serif" font-size="12.5" font-weight="600" fill="#E2E8F0">Anggota &amp; Petugas</text>
+  <rect x="1690" y="42" width="14" height="14" rx="3" fill="#10B981" />
+  <text x="1710" y="54" font-family="Segoe UI, Arial, sans-serif" font-size="12.5" font-weight="600" fill="#E2E8F0">Simpanan</text>
+  <rect x="1855" y="42" width="14" height="14" rx="3" fill="#F97316" />
+  <text x="1875" y="54" font-family="Segoe UI, Arial, sans-serif" font-size="12.5" font-weight="600" fill="#E2E8F0">Pinjaman &amp; Cicilan</text>
+  <rect x="2020" y="42" width="14" height="14" rx="3" fill="#8B5CF6" />
+  <text x="2040" y="54" font-family="Segoe UI, Arial, sans-serif" font-size="12.5" font-weight="600" fill="#E2E8F0">Akun &amp; Audit</text>
+  <text x="1360" y="84" font-family="Segoe UI, Arial, sans-serif" font-size="12.5" fill="#CBD5E1">Badge:  PK = Primary Key   •   FK = Foreign Key   •   UQ = Unique   •   NN = Not Null   |   Kardinalitas:  || = Tepat 1   •   o| = 0 atau 1   •   o&lt; = 0 atau Banyak</text>
+  <polyline points="265,242 265,310" fill="none" stroke="#4F46E5" stroke-width="2.2" stroke-linejoin="round" />
+  <line x1="257" y1="249" x2="273" y2="249" stroke="#4F46E5" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<line x1="257" y1="255" x2="273" y2="255" stroke="#4F46E5" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+  <line x1="265" y1="310" x2="257" y2="298" stroke="#4F46E5" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<line x1="265" y1="310" x2="273" y2="298" stroke="#4F46E5" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<circle cx="265" cy="293" r="4.5" fill="#F8FAFC" stroke="#4F46E5" stroke-width="2.2" />
+  <polyline points="490,366 535,366 535,235 615,235" fill="none" stroke="#2563EB" stroke-width="2.2" stroke-linejoin="round" />
+  <line x1="497" y1="358" x2="497" y2="374" stroke="#2563EB" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<line x1="503" y1="358" x2="503" y2="374" stroke="#2563EB" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+  <line x1="608" y1="227" x2="608" y2="243" stroke="#2563EB" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<circle cx="599" cy="235" r="4.5" fill="#F8FAFC" stroke="#2563EB" stroke-width="2.2" />
+  <polyline points="490,372 558,372 558,609 615,609" fill="none" stroke="#2563EB" stroke-width="2.2" stroke-linejoin="round" />
+  <line x1="497" y1="364" x2="497" y2="380" stroke="#2563EB" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<circle cx="506" cy="372" r="4.5" fill="#F8FAFC" stroke="#2563EB" stroke-width="2.2" />
+  <line x1="615" y1="609" x2="603" y2="601" stroke="#2563EB" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<line x1="615" y1="609" x2="603" y2="617" stroke="#2563EB" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<circle cx="598" cy="609" r="4.5" fill="#F8FAFC" stroke="#2563EB" stroke-width="2.2" />
+  <polyline points="615,211 584,211 584,965 490,965" fill="none" stroke="#7C3AED" stroke-width="2.2" stroke-linejoin="round" />
+  <line x1="608" y1="203" x2="608" y2="219" stroke="#7C3AED" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<circle cx="599" cy="211" r="4.5" fill="#F8FAFC" stroke="#7C3AED" stroke-width="2.2" />
+  <line x1="497" y1="957" x2="497" y2="973" stroke="#7C3AED" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<circle cx="506" cy="965" r="4.5" fill="#F8FAFC" stroke="#7C3AED" stroke-width="2.2" />
+  <polyline points="615,561 548,561 548,941 490,941" fill="none" stroke="#7C3AED" stroke-width="2.2" stroke-linejoin="round" />
+  <line x1="608" y1="553" x2="608" y2="569" stroke="#7C3AED" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<circle cx="599" cy="561" r="4.5" fill="#F8FAFC" stroke="#7C3AED" stroke-width="2.2" />
+  <line x1="497" y1="933" x2="497" y2="949" stroke="#7C3AED" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<circle cx="506" cy="941" r="4.5" fill="#F8FAFC" stroke="#7C3AED" stroke-width="2.2" />
+  <polyline points="265,987 265,1065" fill="none" stroke="#7C3AED" stroke-width="2.2" stroke-linejoin="round" />
+  <line x1="257" y1="994" x2="273" y2="994" stroke="#7C3AED" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<line x1="257" y1="1000" x2="273" y2="1000" stroke="#7C3AED" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+  <line x1="265" y1="1065" x2="257" y2="1053" stroke="#7C3AED" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<line x1="265" y1="1065" x2="273" y2="1053" stroke="#7C3AED" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<circle cx="265" cy="1048" r="4.5" fill="#F8FAFC" stroke="#7C3AED" stroke-width="2.2" />
+  <polyline points="1055,211 1120,211 1120,220 1215,220" fill="none" stroke="#EA580C" stroke-width="2.2" stroke-linejoin="round" />
+  <line x1="1062" y1="203" x2="1062" y2="219" stroke="#EA580C" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<line x1="1068" y1="203" x2="1068" y2="219" stroke="#EA580C" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+  <line x1="1215" y1="220" x2="1203" y2="212" stroke="#EA580C" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<line x1="1215" y1="220" x2="1203" y2="228" stroke="#EA580C" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<circle cx="1198" cy="220" r="4.5" fill="#F8FAFC" stroke="#EA580C" stroke-width="2.2" />
+  <polyline points="1055,556 1142,556 1142,244 1215,244" fill="none" stroke="#EA580C" stroke-width="2.2" stroke-linejoin="round" />
+  <line x1="1062" y1="548" x2="1062" y2="564" stroke="#EA580C" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<line x1="1068" y1="548" x2="1068" y2="564" stroke="#EA580C" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+  <line x1="1215" y1="244" x2="1203" y2="236" stroke="#EA580C" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<line x1="1215" y1="244" x2="1203" y2="252" stroke="#EA580C" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<circle cx="1198" cy="244" r="4.5" fill="#F8FAFC" stroke="#EA580C" stroke-width="2.2" />
+  <polyline points="1055,217 1098,217 1098,865 1215,865" fill="none" stroke="#059669" stroke-width="2.2" stroke-linejoin="round" />
+  <line x1="1062" y1="209" x2="1062" y2="225" stroke="#059669" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<line x1="1068" y1="209" x2="1068" y2="225" stroke="#059669" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+  <line x1="1215" y1="865" x2="1203" y2="857" stroke="#059669" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<line x1="1215" y1="865" x2="1203" y2="873" stroke="#059669" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<circle cx="1198" cy="865" r="4.5" fill="#F8FAFC" stroke="#059669" stroke-width="2.2" />
+  <polyline points="1055,566 1162,566 1162,913 1215,913" fill="none" stroke="#059669" stroke-width="2.2" stroke-linejoin="round" />
+  <line x1="1062" y1="558" x2="1062" y2="574" stroke="#059669" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<line x1="1068" y1="558" x2="1068" y2="574" stroke="#059669" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+  <line x1="1215" y1="913" x2="1203" y2="905" stroke="#059669" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<line x1="1215" y1="913" x2="1203" y2="921" stroke="#059669" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<circle cx="1198" cy="913" r="4.5" fill="#F8FAFC" stroke="#059669" stroke-width="2.2" />
+  <polyline points="1055,1001 1135,1001 1135,889 1215,889" fill="none" stroke="#059669" stroke-width="2.2" stroke-linejoin="round" />
+  <line x1="1062" y1="993" x2="1062" y2="1009" stroke="#059669" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<line x1="1068" y1="993" x2="1068" y2="1009" stroke="#059669" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+  <line x1="1215" y1="889" x2="1203" y2="881" stroke="#059669" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<line x1="1215" y1="889" x2="1203" y2="897" stroke="#059669" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<circle cx="1198" cy="889" r="4.5" fill="#F8FAFC" stroke="#059669" stroke-width="2.2" />
+  <polyline points="1725,196 1812,196 1812,196 1900,196" fill="none" stroke="#B45309" stroke-width="2.2" stroke-linejoin="round" />
+  <line x1="1732" y1="188" x2="1732" y2="204" stroke="#B45309" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<line x1="1738" y1="188" x2="1738" y2="204" stroke="#B45309" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+  <line x1="1900" y1="196" x2="1888" y2="188" stroke="#B45309" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<line x1="1900" y1="196" x2="1888" y2="204" stroke="#B45309" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<circle cx="1883" cy="196" r="4.5" fill="#F8FAFC" stroke="#B45309" stroke-width="2.2" />
+  <polyline points="1055,572 1185,572 1185,725 1842,725 1842,244 1900,244" fill="none" stroke="#2563EB" stroke-width="2.2" stroke-linejoin="round" stroke-dasharray="7 4" />
+  <line x1="1062" y1="564" x2="1062" y2="580" stroke="#2563EB" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<line x1="1068" y1="564" x2="1068" y2="580" stroke="#2563EB" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+  <line x1="1900" y1="244" x2="1888" y2="236" stroke="#2563EB" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<line x1="1900" y1="244" x2="1888" y2="252" stroke="#2563EB" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<circle cx="1883" cy="244" r="4.5" fill="#F8FAFC" stroke="#2563EB" stroke-width="2.2" />
+  <rect x="197.35" y="265" width="135.3" height="22" rx="11" fill="#FFFFFF" stroke="#4F46E5" stroke-width="1.3" />
+  <text x="265" y="280" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="700" fill="#4F46E5">kode_dept (1 : N)</text>
+  <rect x="494.7" y="249" width="114.60000000000001" height="22" rx="11" fill="#FFFFFF" stroke="#2563EB" stroke-width="1.3" />
+  <text x="552" y="264" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="700" fill="#2563EB">nip (1 : 0..1)</text>
+  <rect x="494.7" y="477" width="114.60000000000001" height="22" rx="11" fill="#FFFFFF" stroke="#2563EB" stroke-width="1.3" />
+  <text x="552" y="492" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="700" fill="#2563EB">nip (0..1 : N)</text>
+  <rect x="484.35" y="807" width="135.3" height="22" rx="11" fill="#FFFFFF" stroke="#7C3AED" stroke-width="1.3" />
+  <text x="552" y="822" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="700" fill="#7C3AED">no_anggota (0..1)</text>
+  <rect x="484.35" y="731" width="135.3" height="22" rx="11" fill="#FFFFFF" stroke="#7C3AED" stroke-width="1.3" />
+  <text x="552" y="746" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="700" fill="#7C3AED">id_petugas (0..1)</text>
+  <rect x="204.25" y="1015" width="121.5" height="22" rx="11" fill="#FFFFFF" stroke="#7C3AED" stroke-width="1.3" />
+  <text x="265" y="1030" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="700" fill="#7C3AED">id_user (1 : N)</text>
+  <rect x="1070.8" y="187" width="128.4" height="22" rx="11" fill="#FFFFFF" stroke="#EA580C" stroke-width="1.3" />
+  <text x="1135" y="202" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="700" fill="#EA580C">no_anggota (1:N)</text>
+  <rect x="1077.8" y="379" width="128.4" height="22" rx="11" fill="#FFFFFF" stroke="#EA580C" stroke-width="1.3" />
+  <text x="1142" y="394" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="700" fill="#EA580C">id_petugas (1:N)</text>
+  <rect x="1070.8" y="857" width="128.4" height="22" rx="11" fill="#FFFFFF" stroke="#059669" stroke-width="1.3" />
+  <text x="1135" y="872" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="700" fill="#059669">no_anggota (1:N)</text>
+  <rect x="1077.8" y="911" width="128.4" height="22" rx="11" fill="#FFFFFF" stroke="#059669" stroke-width="1.3" />
+  <text x="1142" y="926" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="700" fill="#059669">id_petugas (1:N)</text>
+  <rect x="1070.8" y="991" width="128.4" height="22" rx="11" fill="#FFFFFF" stroke="#059669" stroke-width="1.3" />
+  <text x="1135" y="1006" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="700" fill="#059669">kode_jenis (1:N)</text>
+  <rect x="1744.35" y="151" width="135.3" height="22" rx="11" fill="#FFFFFF" stroke="#B45309" stroke-width="1.3" />
+  <text x="1812" y="166" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="700" fill="#B45309">no_pinjaman (1:N)</text>
+  <rect x="1398.9" y="714" width="142.2" height="22" rx="11" fill="#FFFFFF" stroke="#2563EB" stroke-width="1.3" />
+  <text x="1470" y="729" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="700" fill="#2563EB">id_petugas (1 : N)</text>
+  <g filter="url(#cardShadow)">
+    <rect x="40" y="140" width="450" height="102" rx="10" fill="#FFFFFF" stroke="#6366F1" stroke-width="2" />
+    <path d="M 40 150 Q 40 140 50 140 L 480 140 Q 490 140 490 150 L 490 184 L 40 184 Z" fill="#312E81" />
+    <text x="54" y="162" font-family="Consolas, monospace" font-size="15.5" font-weight="700" fill="#FFFFFF">departemen</text>
+    <text x="54" y="177" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#CBD5E1">Master Departemen</text>
+    <rect x="418" y="151" width="58" height="20" rx="10" fill="#FFFFFF" fill-opacity="0.16" />
+    <text x="447" y="165" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#FFFFFF">2 kol</text>
+    <rect x="50" y="188" width="24" height="16" rx="4" fill="#FEF3C7" stroke="#F59E0B" stroke-width="0.9" />
+    <text x="62" y="199.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="800" fill="#92400E">PK</text>
+    <text x="138" y="200" font-family="Consolas, monospace" font-size="12.5" font-weight="700" fill="#92400E">kode_dept</text>
+    <text x="476" y="200" text-anchor="end" font-family="Consolas, monospace" font-size="11.5" font-weight="600" fill="#64748B">TEXT</text>
+    <rect x="41" y="208" width="448" height="24" fill="#EEF2FF" fill-opacity="0.55" />
+    <rect x="50" y="212" width="24" height="16" rx="4" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="0.9" />
+    <text x="62" y="223.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="800" fill="#475569">NN</text>
+    <text x="138" y="224" font-family="Consolas, monospace" font-size="12.5" font-weight="500" fill="#1E293B">nama_dept</text>
+    <text x="476" y="224" text-anchor="end" font-family="Consolas, monospace" font-size="11.5" font-weight="600" fill="#64748B">TEXT</text>
+  </g>
+  <g filter="url(#cardShadow)">
+    <rect x="40" y="310" width="450" height="366" rx="10" fill="#FFFFFF" stroke="#6366F1" stroke-width="2" />
+    <path d="M 40 320 Q 40 310 50 310 L 480 310 Q 490 310 490 320 L 490 354 L 40 354 Z" fill="#312E81" />
+    <text x="54" y="332" font-family="Consolas, monospace" font-size="15.5" font-weight="700" fill="#FFFFFF">pegawai</text>
+    <text x="54" y="347" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#CBD5E1">SI Personalia (Master Pegawai)</text>
+    <rect x="418" y="321" width="58" height="20" rx="10" fill="#FFFFFF" fill-opacity="0.16" />
+    <text x="447" y="335" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#FFFFFF">13 kol</text>
+    <rect x="50" y="358" width="24" height="16" rx="4" fill="#FEF3C7" stroke="#F59E0B" stroke-width="0.9" />
+    <text x="62" y="369.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="800" fill="#92400E">PK</text>
+    <text x="138" y="370" font-family="Consolas, monospace" font-size="12.5" font-weight="700" fill="#92400E">nip</text>
+    <text x="476" y="370" text-anchor="end" font-family="Consolas, monospace" font-size="11.5" font-weight="600" fill="#64748B">TEXT</text>
+    <rect x="41" y="378" width="448" height="24" fill="#EEF2FF" fill-opacity="0.55" />
+    <rect x="50" y="382" width="24" height="16" rx="4" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="0.9" />
+    <text x="62" y="393.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="800" fill="#475569">NN</text>
+    <text x="138" y="394" font-family="Consolas, monospace" font-size="12.5" font-weight="500" fill="#1E293B">nama</text>
+    <text x="476" y="394" text-anchor="end" font-family="Consolas, monospace" font-size="11.5" font-weight="600" fill="#64748B">TEXT</text>
+    <rect x="50" y="406" width="24" height="16" rx="4" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="0.9" />
+    <text x="62" y="417.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="800" fill="#475569">NN</text>
+    <text x="138" y="418" font-family="Consolas, monospace" font-size="12.5" font-weight="500" fill="#1E293B">tempat_lahir</text>
+    <text x="476" y="418" text-anchor="end" font-family="Consolas, monospace" font-size="11.5" font-weight="600" fill="#64748B">TEXT</text>
+    <rect x="41" y="426" width="448" height="24" fill="#EEF2FF" fill-opacity="0.55" />
+    <rect x="50" y="430" width="24" height="16" rx="4" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="0.9" />
+    <text x="62" y="441.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="800" fill="#475569">NN</text>
+    <text x="138" y="442" font-family="Consolas, monospace" font-size="12.5" font-weight="500" fill="#1E293B">tgl_lahir</text>
+    <text x="476" y="442" text-anchor="end" font-family="Consolas, monospace" font-size="11.5" font-weight="600" fill="#64748B">TEXT</text>
+    <rect x="50" y="454" width="24" height="16" rx="4" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="0.9" />
+    <text x="62" y="465.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="800" fill="#475569">NN</text>
+    <text x="138" y="466" font-family="Consolas, monospace" font-size="12.5" font-weight="500" fill="#1E293B">jenis_kelamin</text>
+    <text x="476" y="466" text-anchor="end" font-family="Consolas, monospace" font-size="11.5" font-weight="600" fill="#64748B">TEXT</text>
+    <rect x="41" y="474" width="448" height="24" fill="#EEF2FF" fill-opacity="0.55" />
+    <rect x="50" y="478" width="24" height="16" rx="4" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="0.9" />
+    <text x="62" y="489.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="800" fill="#475569">NN</text>
+    <text x="138" y="490" font-family="Consolas, monospace" font-size="12.5" font-weight="500" fill="#1E293B">alamat</text>
+    <text x="476" y="490" text-anchor="end" font-family="Consolas, monospace" font-size="11.5" font-weight="600" fill="#64748B">TEXT</text>
+    <rect x="50" y="502" width="24" height="16" rx="4" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="0.9" />
+    <text x="62" y="513.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="800" fill="#475569">NN</text>
+    <text x="138" y="514" font-family="Consolas, monospace" font-size="12.5" font-weight="500" fill="#1E293B">no_telp</text>
+    <text x="476" y="514" text-anchor="end" font-family="Consolas, monospace" font-size="11.5" font-weight="600" fill="#64748B">TEXT</text>
+    <rect x="41" y="522" width="448" height="24" fill="#EEF2FF" fill-opacity="0.55" />
+    <rect x="50" y="526" width="24" height="16" rx="4" fill="#DBEAFE" stroke="#3B82F6" stroke-width="0.9" />
+    <text x="62" y="537.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="800" fill="#1E40AF">FK</text>
+    <rect x="77" y="526" width="24" height="16" rx="4" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="0.9" />
+    <text x="89" y="537.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="800" fill="#475569">NN</text>
+    <text x="138" y="538" font-family="Consolas, monospace" font-size="12.5" font-weight="700" fill="#1E3A8A">kode_dept</text>
+    <text x="476" y="538" text-anchor="end" font-family="Consolas, monospace" font-size="11.5" font-weight="600" fill="#64748B">TEXT</text>
+    <rect x="50" y="550" width="24" height="16" rx="4" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="0.9" />
+    <text x="62" y="561.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="800" fill="#475569">NN</text>
+    <text x="138" y="562" font-family="Consolas, monospace" font-size="12.5" font-weight="500" fill="#1E293B">jabatan</text>
+    <text x="476" y="562" text-anchor="end" font-family="Consolas, monospace" font-size="11.5" font-weight="600" fill="#64748B">TEXT</text>
+    <rect x="41" y="570" width="448" height="24" fill="#EEF2FF" fill-opacity="0.55" />
+    <rect x="50" y="574" width="24" height="16" rx="4" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="0.9" />
+    <text x="62" y="585.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="800" fill="#475569">NN</text>
+    <text x="138" y="586" font-family="Consolas, monospace" font-size="12.5" font-weight="500" fill="#1E293B">status_pegawai</text>
+    <text x="476" y="586" text-anchor="end" font-family="Consolas, monospace" font-size="11.5" font-weight="600" fill="#64748B">TEXT</text>
+    <rect x="50" y="598" width="24" height="16" rx="4" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="0.9" />
+    <text x="62" y="609.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="800" fill="#475569">NN</text>
+    <text x="138" y="610" font-family="Consolas, monospace" font-size="12.5" font-weight="500" fill="#1E293B">gaji_bersih</text>
+    <text x="476" y="610" text-anchor="end" font-family="Consolas, monospace" font-size="11.5" font-weight="600" fill="#64748B">REAL</text>
+    <rect x="41" y="618" width="448" height="24" fill="#EEF2FF" fill-opacity="0.55" />
+    <rect x="50" y="622" width="24" height="16" rx="4" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="0.9" />
+    <text x="62" y="633.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="800" fill="#475569">NN</text>
+    <text x="138" y="634" font-family="Consolas, monospace" font-size="12.5" font-weight="500" fill="#1E293B">potongan_berjalan</text>
+    <text x="476" y="634" text-anchor="end" font-family="Consolas, monospace" font-size="11.5" font-weight="600" fill="#64748B">REAL</text>
+    <text x="138" y="658" font-family="Consolas, monospace" font-size="12.5" font-weight="500" fill="#1E293B">email</text>
+    <text x="476" y="658" text-anchor="end" font-family="Consolas, monospace" font-size="11.5" font-weight="600" fill="#64748B">TEXT</text>
+  </g>
+  <g filter="url(#cardShadow)">
+    <rect x="40" y="765" width="450" height="222" rx="10" fill="#FFFFFF" stroke="#8B5CF6" stroke-width="2" />
+    <path d="M 40 775 Q 40 765 50 765 L 480 765 Q 490 765 490 775 L 490 809 L 40 809 Z" fill="#5B21B6" />
+    <text x="54" y="787" font-family="Consolas, monospace" font-size="15.5" font-weight="700" fill="#FFFFFF">user</text>
+    <text x="54" y="802" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#CBD5E1">Akun Login &amp; Hak Akses</text>
+    <rect x="418" y="776" width="58" height="20" rx="10" fill="#FFFFFF" fill-opacity="0.16" />
+    <text x="447" y="790" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#FFFFFF">7 kol</text>
+    <rect x="50" y="813" width="24" height="16" rx="4" fill="#FEF3C7" stroke="#F59E0B" stroke-width="0.9" />
+    <text x="62" y="824.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="800" fill="#92400E">PK</text>
+    <text x="138" y="825" font-family="Consolas, monospace" font-size="12.5" font-weight="700" fill="#92400E">id_user</text>
+    <text x="476" y="825" text-anchor="end" font-family="Consolas, monospace" font-size="11.5" font-weight="600" fill="#64748B">INTEGER</text>
+    <rect x="41" y="833" width="448" height="24" fill="#F5F3FF" fill-opacity="0.55" />
+    <rect x="50" y="837" width="24" height="16" rx="4" fill="#EDE9FE" stroke="#8B5CF6" stroke-width="0.9" />
+    <text x="62" y="848.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="800" fill="#5B21B6">UQ</text>
+    <rect x="77" y="837" width="24" height="16" rx="4" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="0.9" />
+    <text x="89" y="848.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="800" fill="#475569">NN</text>
+    <text x="138" y="849" font-family="Consolas, monospace" font-size="12.5" font-weight="500" fill="#1E293B">username</text>
+    <text x="476" y="849" text-anchor="end" font-family="Consolas, monospace" font-size="11.5" font-weight="600" fill="#64748B">TEXT</text>
+    <rect x="50" y="861" width="24" height="16" rx="4" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="0.9" />
+    <text x="62" y="872.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="800" fill="#475569">NN</text>
+    <text x="138" y="873" font-family="Consolas, monospace" font-size="12.5" font-weight="500" fill="#1E293B">password_hash</text>
+    <text x="476" y="873" text-anchor="end" font-family="Consolas, monospace" font-size="11.5" font-weight="600" fill="#64748B">TEXT</text>
+    <rect x="41" y="881" width="448" height="24" fill="#F5F3FF" fill-opacity="0.55" />
+    <rect x="50" y="885" width="24" height="16" rx="4" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="0.9" />
+    <text x="62" y="896.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="800" fill="#475569">NN</text>
+    <text x="138" y="897" font-family="Consolas, monospace" font-size="12.5" font-weight="500" fill="#1E293B">role</text>
+    <text x="476" y="897" text-anchor="end" font-family="Consolas, monospace" font-size="11.5" font-weight="600" fill="#64748B">TEXT</text>
+    <rect x="50" y="909" width="24" height="16" rx="4" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="0.9" />
+    <text x="62" y="920.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="800" fill="#475569">NN</text>
+    <text x="138" y="921" font-family="Consolas, monospace" font-size="12.5" font-weight="500" fill="#1E293B">status_akun</text>
+    <text x="476" y="921" text-anchor="end" font-family="Consolas, monospace" font-size="11.5" font-weight="600" fill="#64748B">TEXT</text>
+    <rect x="41" y="929" width="448" height="24" fill="#F5F3FF" fill-opacity="0.55" />
+    <rect x="50" y="933" width="24" height="16" rx="4" fill="#DBEAFE" stroke="#3B82F6" stroke-width="0.9" />
+    <text x="62" y="944.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="800" fill="#1E40AF">FK</text>
+    <rect x="77" y="933" width="24" height="16" rx="4" fill="#EDE9FE" stroke="#8B5CF6" stroke-width="0.9" />
+    <text x="89" y="944.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="800" fill="#5B21B6">UQ</text>
+    <text x="138" y="945" font-family="Consolas, monospace" font-size="12.5" font-weight="700" fill="#1E3A8A">id_petugas</text>
+    <text x="476" y="945" text-anchor="end" font-family="Consolas, monospace" font-size="11.5" font-weight="600" fill="#64748B">INTEGER</text>
+    <rect x="50" y="957" width="24" height="16" rx="4" fill="#DBEAFE" stroke="#3B82F6" stroke-width="0.9" />
+    <text x="62" y="968.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="800" fill="#1E40AF">FK</text>
+    <rect x="77" y="957" width="24" height="16" rx="4" fill="#EDE9FE" stroke="#8B5CF6" stroke-width="0.9" />
+    <text x="89" y="968.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="800" fill="#5B21B6">UQ</text>
+    <text x="138" y="969" font-family="Consolas, monospace" font-size="12.5" font-weight="700" fill="#1E3A8A">no_anggota</text>
+    <text x="476" y="969" text-anchor="end" font-family="Consolas, monospace" font-size="11.5" font-weight="600" fill="#64748B">TEXT</text>
+  </g>
+  <g filter="url(#cardShadow)">
+    <rect x="40" y="1065" width="450" height="246" rx="10" fill="#FFFFFF" stroke="#8B5CF6" stroke-width="2" />
+    <path d="M 40 1075 Q 40 1065 50 1065 L 480 1065 Q 490 1065 490 1075 L 490 1109 L 40 1109 Z" fill="#5B21B6" />
+    <text x="54" y="1087" font-family="Consolas, monospace" font-size="15.5" font-weight="700" fill="#FFFFFF">log_aktivitas</text>
+    <text x="54" y="1102" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#CBD5E1">Audit Trail &amp; Riwayat Sistem</text>
+    <rect x="418" y="1076" width="58" height="20" rx="10" fill="#FFFFFF" fill-opacity="0.16" />
+    <text x="447" y="1090" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#FFFFFF">8 kol</text>
+    <rect x="50" y="1113" width="24" height="16" rx="4" fill="#FEF3C7" stroke="#F59E0B" stroke-width="0.9" />
+    <text x="62" y="1124.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="800" fill="#92400E">PK</text>
+    <text x="138" y="1125" font-family="Consolas, monospace" font-size="12.5" font-weight="700" fill="#92400E">id_log</text>
+    <text x="476" y="1125" text-anchor="end" font-family="Consolas, monospace" font-size="11.5" font-weight="600" fill="#64748B">INTEGER</text>
+    <rect x="41" y="1133" width="448" height="24" fill="#F5F3FF" fill-opacity="0.55" />
+    <rect x="50" y="1137" width="24" height="16" rx="4" fill="#DBEAFE" stroke="#3B82F6" stroke-width="0.9" />
+    <text x="62" y="1148.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="800" fill="#1E40AF">FK</text>
+    <rect x="77" y="1137" width="24" height="16" rx="4" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="0.9" />
+    <text x="89" y="1148.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="800" fill="#475569">NN</text>
+    <text x="138" y="1149" font-family="Consolas, monospace" font-size="12.5" font-weight="700" fill="#1E3A8A">id_user</text>
+    <text x="476" y="1149" text-anchor="end" font-family="Consolas, monospace" font-size="11.5" font-weight="600" fill="#64748B">INTEGER</text>
+    <rect x="50" y="1161" width="24" height="16" rx="4" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="0.9" />
+    <text x="62" y="1172.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="800" fill="#475569">NN</text>
+    <text x="138" y="1173" font-family="Consolas, monospace" font-size="12.5" font-weight="500" fill="#1E293B">aktivitas</text>
+    <text x="476" y="1173" text-anchor="end" font-family="Consolas, monospace" font-size="11.5" font-weight="600" fill="#64748B">TEXT</text>
+    <rect x="41" y="1181" width="448" height="24" fill="#F5F3FF" fill-opacity="0.55" />
+    <rect x="50" y="1185" width="24" height="16" rx="4" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="0.9" />
+    <text x="62" y="1196.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="800" fill="#475569">NN</text>
+    <text x="138" y="1197" font-family="Consolas, monospace" font-size="12.5" font-weight="500" fill="#1E293B">waktu_aktivitas</text>
+    <text x="476" y="1197" text-anchor="end" font-family="Consolas, monospace" font-size="11.5" font-weight="600" fill="#64748B">TEXT</text>
+    <text x="138" y="1221" font-family="Consolas, monospace" font-size="12.5" font-weight="500" fill="#1E293B">keterangan</text>
+    <text x="476" y="1221" text-anchor="end" font-family="Consolas, monospace" font-size="11.5" font-weight="600" fill="#64748B">TEXT</text>
+    <rect x="41" y="1229" width="448" height="24" fill="#F5F3FF" fill-opacity="0.55" />
+    <rect x="50" y="1233" width="24" height="16" rx="4" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="0.9" />
+    <text x="62" y="1244.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="800" fill="#475569">NN</text>
+    <text x="138" y="1245" font-family="Consolas, monospace" font-size="12.5" font-weight="500" fill="#1E293B">kategori</text>
+    <text x="476" y="1245" text-anchor="end" font-family="Consolas, monospace" font-size="11.5" font-weight="600" fill="#64748B">TEXT</text>
+    <text x="138" y="1269" font-family="Consolas, monospace" font-size="12.5" font-weight="500" fill="#1E293B">referensi_id</text>
+    <text x="476" y="1269" text-anchor="end" font-family="Consolas, monospace" font-size="11.5" font-weight="600" fill="#64748B">TEXT</text>
+    <rect x="41" y="1277" width="448" height="24" fill="#F5F3FF" fill-opacity="0.55" />
+    <text x="138" y="1293" font-family="Consolas, monospace" font-size="12.5" font-weight="500" fill="#1E293B">nominal_perubahan</text>
+    <text x="476" y="1293" text-anchor="end" font-family="Consolas, monospace" font-size="11.5" font-weight="600" fill="#64748B">REAL</text>
+  </g>
+  <g filter="url(#cardShadow)">
+    <rect x="615" y="155" width="440" height="270" rx="10" fill="#FFFFFF" stroke="#3B82F6" stroke-width="2" />
+    <path d="M 615 165 Q 615 155 625 155 L 1045 155 Q 1055 155 1055 165 L 1055 199 L 615 199 Z" fill="#1E3A8A" />
+    <text x="629" y="177" font-family="Consolas, monospace" font-size="15.5" font-weight="700" fill="#FFFFFF">anggota</text>
+    <text x="629" y="192" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#CBD5E1">Anggota Koperasi</text>
+    <rect x="983" y="166" width="58" height="20" rx="10" fill="#FFFFFF" fill-opacity="0.16" />
+    <text x="1012" y="180" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#FFFFFF">9 kol</text>
+    <rect x="625" y="203" width="24" height="16" rx="4" fill="#FEF3C7" stroke="#F59E0B" stroke-width="0.9" />
+    <text x="637" y="214.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="800" fill="#92400E">PK</text>
+    <text x="713" y="215" font-family="Consolas, monospace" font-size="12.5" font-weight="700" fill="#92400E">no_anggota</text>
+    <text x="1041" y="215" text-anchor="end" font-family="Consolas, monospace" font-size="11.5" font-weight="600" fill="#64748B">TEXT</text>
+    <rect x="616" y="223" width="438" height="24" fill="#EFF6FF" fill-opacity="0.55" />
+    <rect x="625" y="227" width="24" height="16" rx="4" fill="#DBEAFE" stroke="#3B82F6" stroke-width="0.9" />
+    <text x="637" y="238.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="800" fill="#1E40AF">FK</text>
+    <rect x="652" y="227" width="24" height="16" rx="4" fill="#EDE9FE" stroke="#8B5CF6" stroke-width="0.9" />
+    <text x="664" y="238.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="800" fill="#5B21B6">UQ</text>
+    <rect x="679" y="227" width="24" height="16" rx="4" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="0.9" />
+    <text x="691" y="238.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="800" fill="#475569">NN</text>
+    <text x="713" y="239" font-family="Consolas, monospace" font-size="12.5" font-weight="700" fill="#1E3A8A">nip</text>
+    <text x="1041" y="239" text-anchor="end" font-family="Consolas, monospace" font-size="11.5" font-weight="600" fill="#64748B">TEXT</text>
+    <rect x="625" y="251" width="24" height="16" rx="4" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="0.9" />
+    <text x="637" y="262.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="800" fill="#475569">NN</text>
+    <text x="713" y="263" font-family="Consolas, monospace" font-size="12.5" font-weight="500" fill="#1E293B">tgl_daftar</text>
+    <text x="1041" y="263" text-anchor="end" font-family="Consolas, monospace" font-size="11.5" font-weight="600" fill="#64748B">TEXT</text>
+    <rect x="616" y="271" width="438" height="24" fill="#EFF6FF" fill-opacity="0.55" />
+    <rect x="625" y="275" width="24" height="16" rx="4" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="0.9" />
+    <text x="637" y="286.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="800" fill="#475569">NN</text>
+    <text x="713" y="287" font-family="Consolas, monospace" font-size="12.5" font-weight="500" fill="#1E293B">status_anggota</text>
+    <text x="1041" y="287" text-anchor="end" font-family="Consolas, monospace" font-size="11.5" font-weight="600" fill="#64748B">TEXT</text>
+    <rect x="625" y="299" width="24" height="16" rx="4" fill="#EDE9FE" stroke="#8B5CF6" stroke-width="0.9" />
+    <text x="637" y="310.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="800" fill="#5B21B6">UQ</text>
+    <text x="713" y="311" font-family="Consolas, monospace" font-size="12.5" font-weight="500" fill="#1E293B">no_formulir</text>
+    <text x="1041" y="311" text-anchor="end" font-family="Consolas, monospace" font-size="11.5" font-weight="600" fill="#64748B">TEXT</text>
+    <rect x="616" y="319" width="438" height="24" fill="#EFF6FF" fill-opacity="0.55" />
+    <rect x="625" y="323" width="24" height="16" rx="4" fill="#EDE9FE" stroke="#8B5CF6" stroke-width="0.9" />
+    <text x="637" y="334.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="800" fill="#5B21B6">UQ</text>
+    <rect x="652" y="323" width="24" height="16" rx="4" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="0.9" />
+    <text x="664" y="334.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="800" fill="#475569">NN</text>
+    <text x="713" y="335" font-family="Consolas, monospace" font-size="12.5" font-weight="500" fill="#1E293B">nik_ktp</text>
+    <text x="1041" y="335" text-anchor="end" font-family="Consolas, monospace" font-size="11.5" font-weight="600" fill="#64748B">TEXT</text>
+    <rect x="625" y="347" width="24" height="16" rx="4" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="0.9" />
+    <text x="637" y="358.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="800" fill="#475569">NN</text>
+    <text x="713" y="359" font-family="Consolas, monospace" font-size="12.5" font-weight="500" fill="#1E293B">no_telp</text>
+    <text x="1041" y="359" text-anchor="end" font-family="Consolas, monospace" font-size="11.5" font-weight="600" fill="#64748B">TEXT</text>
+    <rect x="616" y="367" width="438" height="24" fill="#EFF6FF" fill-opacity="0.55" />
+    <text x="713" y="383" font-family="Consolas, monospace" font-size="12.5" font-weight="500" fill="#1E293B">email</text>
+    <text x="1041" y="383" text-anchor="end" font-family="Consolas, monospace" font-size="11.5" font-weight="600" fill="#64748B">TEXT</text>
+    <text x="713" y="407" font-family="Consolas, monospace" font-size="12.5" font-weight="500" fill="#1E293B">lampiran_ktp</text>
+    <text x="1041" y="407" text-anchor="end" font-family="Consolas, monospace" font-size="11.5" font-weight="600" fill="#64748B">TEXT</text>
+  </g>
+  <g filter="url(#cardShadow)">
+    <rect x="615" y="505" width="440" height="150" rx="10" fill="#FFFFFF" stroke="#3B82F6" stroke-width="2" />
+    <path d="M 615 515 Q 615 505 625 505 L 1045 505 Q 1055 505 1055 515 L 1055 549 L 615 549 Z" fill="#1E3A8A" />
+    <text x="629" y="527" font-family="Consolas, monospace" font-size="15.5" font-weight="700" fill="#FFFFFF">petugas</text>
+    <text x="629" y="542" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#CBD5E1">Petugas &amp; Pengurus Koperasi</text>
+    <rect x="983" y="516" width="58" height="20" rx="10" fill="#FFFFFF" fill-opacity="0.16" />
+    <text x="1012" y="530" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#FFFFFF">4 kol</text>
+    <rect x="625" y="553" width="24" height="16" rx="4" fill="#FEF3C7" stroke="#F59E0B" stroke-width="0.9" />
+    <text x="637" y="564.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="800" fill="#92400E">PK</text>
+    <text x="713" y="565" font-family="Consolas, monospace" font-size="12.5" font-weight="700" fill="#92400E">id_petugas</text>
+    <text x="1041" y="565" text-anchor="end" font-family="Consolas, monospace" font-size="11.5" font-weight="600" fill="#64748B">INTEGER</text>
+    <rect x="616" y="573" width="438" height="24" fill="#EFF6FF" fill-opacity="0.55" />
+    <rect x="625" y="577" width="24" height="16" rx="4" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="0.9" />
+    <text x="637" y="588.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="800" fill="#475569">NN</text>
+    <text x="713" y="589" font-family="Consolas, monospace" font-size="12.5" font-weight="500" fill="#1E293B">nama_petugas</text>
+    <text x="1041" y="589" text-anchor="end" font-family="Consolas, monospace" font-size="11.5" font-weight="600" fill="#64748B">TEXT</text>
+    <rect x="625" y="601" width="24" height="16" rx="4" fill="#DBEAFE" stroke="#3B82F6" stroke-width="0.9" />
+    <text x="637" y="612.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="800" fill="#1E40AF">FK</text>
+    <text x="713" y="613" font-family="Consolas, monospace" font-size="12.5" font-weight="700" fill="#1E3A8A">nip</text>
+    <text x="1041" y="613" text-anchor="end" font-family="Consolas, monospace" font-size="11.5" font-weight="600" fill="#64748B">TEXT</text>
+    <rect x="616" y="621" width="438" height="24" fill="#EFF6FF" fill-opacity="0.55" />
+    <rect x="625" y="625" width="24" height="16" rx="4" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="0.9" />
+    <text x="637" y="636.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="800" fill="#475569">NN</text>
+    <text x="713" y="637" font-family="Consolas, monospace" font-size="12.5" font-weight="500" fill="#1E293B">peran</text>
+    <text x="1041" y="637" text-anchor="end" font-family="Consolas, monospace" font-size="11.5" font-weight="600" fill="#64748B">TEXT</text>
+  </g>
+  <g filter="url(#cardShadow)">
+    <rect x="615" y="945" width="440" height="102" rx="10" fill="#FFFFFF" stroke="#10B981" stroke-width="2" />
+    <path d="M 615 955 Q 615 945 625 945 L 1045 945 Q 1055 945 1055 955 L 1055 989 L 615 989 Z" fill="#065F46" />
+    <text x="629" y="967" font-family="Consolas, monospace" font-size="15.5" font-weight="700" fill="#FFFFFF">jenis_simpanan</text>
+    <text x="629" y="982" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#CBD5E1">Referensi Jenis Simpanan</text>
+    <rect x="983" y="956" width="58" height="20" rx="10" fill="#FFFFFF" fill-opacity="0.16" />
+    <text x="1012" y="970" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#FFFFFF">2 kol</text>
+    <rect x="625" y="993" width="24" height="16" rx="4" fill="#FEF3C7" stroke="#F59E0B" stroke-width="0.9" />
+    <text x="637" y="1004.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="800" fill="#92400E">PK</text>
+    <text x="713" y="1005" font-family="Consolas, monospace" font-size="12.5" font-weight="700" fill="#92400E">kode_jenis</text>
+    <text x="1041" y="1005" text-anchor="end" font-family="Consolas, monospace" font-size="11.5" font-weight="600" fill="#64748B">TEXT</text>
+    <rect x="616" y="1013" width="438" height="24" fill="#ECFDF5" fill-opacity="0.55" />
+    <rect x="625" y="1017" width="24" height="16" rx="4" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="0.9" />
+    <text x="637" y="1028.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="800" fill="#475569">NN</text>
+    <text x="713" y="1029" font-family="Consolas, monospace" font-size="12.5" font-weight="500" fill="#1E293B">nama_jenis</text>
+    <text x="1041" y="1029" text-anchor="end" font-family="Consolas, monospace" font-size="11.5" font-weight="600" fill="#64748B">TEXT</text>
+  </g>
+  <g filter="url(#cardShadow)">
+    <rect x="1215" y="140" width="510" height="510" rx="10" fill="#FFFFFF" stroke="#F97316" stroke-width="2" />
+    <path d="M 1215 150 Q 1215 140 1225 140 L 1715 140 Q 1725 140 1725 150 L 1725 184 L 1215 184 Z" fill="#9A3412" />
+    <text x="1229" y="162" font-family="Consolas, monospace" font-size="15.5" font-weight="700" fill="#FFFFFF">pinjaman</text>
+    <text x="1229" y="177" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#CBD5E1">Pengajuan &amp; Kontrak Pinjaman [I4]</text>
+    <rect x="1653" y="151" width="58" height="20" rx="10" fill="#FFFFFF" fill-opacity="0.16" />
+    <text x="1682" y="165" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#FFFFFF">19 kol</text>
+    <rect x="1225" y="188" width="24" height="16" rx="4" fill="#FEF3C7" stroke="#F59E0B" stroke-width="0.9" />
+    <text x="1237" y="199.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="800" fill="#92400E">PK</text>
+    <text x="1313" y="200" font-family="Consolas, monospace" font-size="12.5" font-weight="700" fill="#92400E">no_pinjaman</text>
+    <text x="1711" y="200" text-anchor="end" font-family="Consolas, monospace" font-size="11.5" font-weight="600" fill="#64748B">TEXT</text>
+    <rect x="1216" y="208" width="508" height="24" fill="#FFF7ED" fill-opacity="0.55" />
+    <rect x="1225" y="212" width="24" height="16" rx="4" fill="#DBEAFE" stroke="#3B82F6" stroke-width="0.9" />
+    <text x="1237" y="223.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="800" fill="#1E40AF">FK</text>
+    <rect x="1252" y="212" width="24" height="16" rx="4" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="0.9" />
+    <text x="1264" y="223.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="800" fill="#475569">NN</text>
+    <text x="1313" y="224" font-family="Consolas, monospace" font-size="12.5" font-weight="700" fill="#1E3A8A">no_anggota</text>
+    <text x="1711" y="224" text-anchor="end" font-family="Consolas, monospace" font-size="11.5" font-weight="600" fill="#64748B">TEXT</text>
+    <rect x="1225" y="236" width="24" height="16" rx="4" fill="#DBEAFE" stroke="#3B82F6" stroke-width="0.9" />
+    <text x="1237" y="247.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="800" fill="#1E40AF">FK</text>
+    <rect x="1252" y="236" width="24" height="16" rx="4" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="0.9" />
+    <text x="1264" y="247.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="800" fill="#475569">NN</text>
+    <text x="1313" y="248" font-family="Consolas, monospace" font-size="12.5" font-weight="700" fill="#1E3A8A">id_petugas</text>
+    <text x="1711" y="248" text-anchor="end" font-family="Consolas, monospace" font-size="11.5" font-weight="600" fill="#64748B">INTEGER</text>
+    <rect x="1216" y="256" width="508" height="24" fill="#FFF7ED" fill-opacity="0.55" />
+    <rect x="1225" y="260" width="24" height="16" rx="4" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="0.9" />
+    <text x="1237" y="271.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="800" fill="#475569">NN</text>
+    <text x="1313" y="272" font-family="Consolas, monospace" font-size="12.5" font-weight="500" fill="#1E293B">tgl_pengajuan</text>
+    <text x="1711" y="272" text-anchor="end" font-family="Consolas, monospace" font-size="11.5" font-weight="600" fill="#64748B">TEXT</text>
+    <text x="1313" y="296" font-family="Consolas, monospace" font-size="12.5" font-weight="500" fill="#1E293B">tgl_pencairan</text>
+    <text x="1711" y="296" text-anchor="end" font-family="Consolas, monospace" font-size="11.5" font-weight="600" fill="#64748B">TEXT</text>
+    <rect x="1216" y="304" width="508" height="24" fill="#FFF7ED" fill-opacity="0.55" />
+    <rect x="1225" y="308" width="24" height="16" rx="4" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="0.9" />
+    <text x="1237" y="319.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="800" fill="#475569">NN</text>
+    <text x="1313" y="320" font-family="Consolas, monospace" font-size="12.5" font-weight="500" fill="#1E293B">jumlah_pinjaman</text>
+    <text x="1711" y="320" text-anchor="end" font-family="Consolas, monospace" font-size="11.5" font-weight="600" fill="#64748B">REAL</text>
+    <rect x="1225" y="332" width="24" height="16" rx="4" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="0.9" />
+    <text x="1237" y="343.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="800" fill="#475569">NN</text>
+    <text x="1313" y="344" font-family="Consolas, monospace" font-size="12.5" font-weight="500" fill="#1E293B">jumlah_cicilan_kali</text>
+    <text x="1711" y="344" text-anchor="end" font-family="Consolas, monospace" font-size="11.5" font-weight="600" fill="#64748B">INTEGER</text>
+    <rect x="1216" y="352" width="508" height="24" fill="#FFF7ED" fill-opacity="0.55" />
+    <rect x="1225" y="356" width="24" height="16" rx="4" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="0.9" />
+    <text x="1237" y="367.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="800" fill="#475569">NN</text>
+    <text x="1313" y="368" font-family="Consolas, monospace" font-size="12.5" font-weight="500" fill="#1E293B">nilai_cicilan</text>
+    <text x="1711" y="368" text-anchor="end" font-family="Consolas, monospace" font-size="11.5" font-weight="600" fill="#64748B">REAL</text>
+    <rect x="1225" y="380" width="24" height="16" rx="4" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="0.9" />
+    <text x="1237" y="391.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="800" fill="#475569">NN</text>
+    <text x="1313" y="392" font-family="Consolas, monospace" font-size="12.5" font-weight="500" fill="#1E293B">status_pinjaman</text>
+    <text x="1711" y="392" text-anchor="end" font-family="Consolas, monospace" font-size="11.5" font-weight="600" fill="#64748B">TEXT</text>
+    <rect x="1216" y="400" width="508" height="24" fill="#FFF7ED" fill-opacity="0.55" />
+    <rect x="1225" y="404" width="24" height="16" rx="4" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="0.9" />
+    <text x="1237" y="415.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="800" fill="#475569">NN</text>
+    <text x="1313" y="416" font-family="Consolas, monospace" font-size="12.5" font-weight="500" fill="#1E293B">jumlah_diajukan</text>
+    <text x="1711" y="416" text-anchor="end" font-family="Consolas, monospace" font-size="11.5" font-weight="600" fill="#64748B">REAL</text>
+    <rect x="1225" y="428" width="24" height="16" rx="4" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="0.9" />
+    <text x="1237" y="439.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="800" fill="#475569">NN</text>
+    <text x="1313" y="440" font-family="Consolas, monospace" font-size="12.5" font-weight="500" fill="#1E293B">bunga_persen</text>
+    <text x="1711" y="440" text-anchor="end" font-family="Consolas, monospace" font-size="11.5" font-weight="600" fill="#64748B">REAL</text>
+    <rect x="1216" y="448" width="508" height="24" fill="#FFF7ED" fill-opacity="0.55" />
+    <rect x="1225" y="452" width="24" height="16" rx="4" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="0.9" />
+    <text x="1237" y="463.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="800" fill="#475569">NN</text>
+    <text x="1313" y="464" font-family="Consolas, monospace" font-size="12.5" font-weight="500" fill="#1E293B">tgl_jatuh_tempo_hari</text>
+    <text x="1711" y="464" text-anchor="end" font-family="Consolas, monospace" font-size="11.5" font-weight="600" fill="#64748B">INTEGER</text>
+    <text x="1313" y="488" font-family="Consolas, monospace" font-size="12.5" font-weight="500" fill="#1E293B">tujuan_pinjaman</text>
+    <text x="1711" y="488" text-anchor="end" font-family="Consolas, monospace" font-size="11.5" font-weight="600" fill="#64748B">TEXT</text>
+    <rect x="1216" y="496" width="508" height="24" fill="#FFF7ED" fill-opacity="0.55" />
+    <text x="1313" y="512" font-family="Consolas, monospace" font-size="12.5" font-weight="500" fill="#1E293B">dokumen_pendukung</text>
+    <text x="1711" y="512" text-anchor="end" font-family="Consolas, monospace" font-size="11.5" font-weight="600" fill="#64748B">TEXT</text>
+    <text x="1313" y="536" font-family="Consolas, monospace" font-size="12.5" font-weight="500" fill="#1E293B">alasan_penolakan</text>
+    <text x="1711" y="536" text-anchor="end" font-family="Consolas, monospace" font-size="11.5" font-weight="600" fill="#64748B">TEXT</text>
+    <rect x="1216" y="544" width="508" height="24" fill="#FFF7ED" fill-opacity="0.55" />
+    <text x="1313" y="560" font-family="Consolas, monospace" font-size="12.5" font-weight="500" fill="#1E293B">gaji_bersih_snapshot</text>
+    <text x="1711" y="560" text-anchor="end" font-family="Consolas, monospace" font-size="11.5" font-weight="600" fill="#64748B">REAL</text>
+    <text x="1313" y="584" font-family="Consolas, monospace" font-size="12.5" font-weight="500" fill="#1E293B">potongan_berjalan_snapshot</text>
+    <text x="1711" y="584" text-anchor="end" font-family="Consolas, monospace" font-size="11.5" font-weight="600" fill="#64748B">REAL</text>
+    <rect x="1216" y="592" width="508" height="24" fill="#FFF7ED" fill-opacity="0.55" />
+    <text x="1313" y="608" font-family="Consolas, monospace" font-size="12.5" font-weight="500" fill="#1E293B">saldo_simpanan_snapshot</text>
+    <text x="1711" y="608" text-anchor="end" font-family="Consolas, monospace" font-size="11.5" font-weight="600" fill="#64748B">REAL</text>
+    <text x="1313" y="632" font-family="Consolas, monospace" font-size="12.5" font-weight="500" fill="#1E293B">saldo_kas_snapshot</text>
+    <text x="1711" y="632" text-anchor="end" font-family="Consolas, monospace" font-size="11.5" font-weight="600" fill="#64748B">REAL</text>
+  </g>
+  <g filter="url(#cardShadow)">
+    <rect x="1215" y="785" width="510" height="366" rx="10" fill="#FFFFFF" stroke="#10B981" stroke-width="2" />
+    <path d="M 1215 795 Q 1215 785 1225 785 L 1715 785 Q 1725 785 1725 795 L 1725 829 L 1215 829 Z" fill="#065F46" />
+    <text x="1229" y="807" font-family="Consolas, monospace" font-size="15.5" font-weight="700" fill="#FFFFFF">simpanan</text>
+    <text x="1229" y="822" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#CBD5E1">Transaksi Simpanan [I2/I3]</text>
+    <rect x="1653" y="796" width="58" height="20" rx="10" fill="#FFFFFF" fill-opacity="0.16" />
+    <text x="1682" y="810" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#FFFFFF">13 kol</text>
+    <rect x="1225" y="833" width="24" height="16" rx="4" fill="#FEF3C7" stroke="#F59E0B" stroke-width="0.9" />
+    <text x="1237" y="844.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="800" fill="#92400E">PK</text>
+    <text x="1313" y="845" font-family="Consolas, monospace" font-size="12.5" font-weight="700" fill="#92400E">no_transaksi</text>
+    <text x="1711" y="845" text-anchor="end" font-family="Consolas, monospace" font-size="11.5" font-weight="600" fill="#64748B">TEXT</text>
+    <rect x="1216" y="853" width="508" height="24" fill="#ECFDF5" fill-opacity="0.55" />
+    <rect x="1225" y="857" width="24" height="16" rx="4" fill="#DBEAFE" stroke="#3B82F6" stroke-width="0.9" />
+    <text x="1237" y="868.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="800" fill="#1E40AF">FK</text>
+    <rect x="1252" y="857" width="24" height="16" rx="4" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="0.9" />
+    <text x="1264" y="868.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="800" fill="#475569">NN</text>
+    <text x="1313" y="869" font-family="Consolas, monospace" font-size="12.5" font-weight="700" fill="#1E3A8A">no_anggota</text>
+    <text x="1711" y="869" text-anchor="end" font-family="Consolas, monospace" font-size="11.5" font-weight="600" fill="#64748B">TEXT</text>
+    <rect x="1225" y="881" width="24" height="16" rx="4" fill="#DBEAFE" stroke="#3B82F6" stroke-width="0.9" />
+    <text x="1237" y="892.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="800" fill="#1E40AF">FK</text>
+    <rect x="1252" y="881" width="24" height="16" rx="4" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="0.9" />
+    <text x="1264" y="892.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="800" fill="#475569">NN</text>
+    <text x="1313" y="893" font-family="Consolas, monospace" font-size="12.5" font-weight="700" fill="#1E3A8A">kode_jenis</text>
+    <text x="1711" y="893" text-anchor="end" font-family="Consolas, monospace" font-size="11.5" font-weight="600" fill="#64748B">TEXT</text>
+    <rect x="1216" y="901" width="508" height="24" fill="#ECFDF5" fill-opacity="0.55" />
+    <rect x="1225" y="905" width="24" height="16" rx="4" fill="#DBEAFE" stroke="#3B82F6" stroke-width="0.9" />
+    <text x="1237" y="916.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="800" fill="#1E40AF">FK</text>
+    <rect x="1252" y="905" width="24" height="16" rx="4" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="0.9" />
+    <text x="1264" y="916.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="800" fill="#475569">NN</text>
+    <text x="1313" y="917" font-family="Consolas, monospace" font-size="12.5" font-weight="700" fill="#1E3A8A">id_petugas</text>
+    <text x="1711" y="917" text-anchor="end" font-family="Consolas, monospace" font-size="11.5" font-weight="600" fill="#64748B">INTEGER</text>
+    <rect x="1225" y="929" width="24" height="16" rx="4" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="0.9" />
+    <text x="1237" y="940.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="800" fill="#475569">NN</text>
+    <text x="1313" y="941" font-family="Consolas, monospace" font-size="12.5" font-weight="500" fill="#1E293B">tgl_transaksi</text>
+    <text x="1711" y="941" text-anchor="end" font-family="Consolas, monospace" font-size="11.5" font-weight="600" fill="#64748B">TEXT</text>
+    <rect x="1216" y="949" width="508" height="24" fill="#ECFDF5" fill-opacity="0.55" />
+    <text x="1313" y="965" font-family="Consolas, monospace" font-size="12.5" font-weight="500" fill="#1E293B">periode_simpanan</text>
+    <text x="1711" y="965" text-anchor="end" font-family="Consolas, monospace" font-size="11.5" font-weight="600" fill="#64748B">TEXT</text>
+    <rect x="1225" y="977" width="24" height="16" rx="4" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="0.9" />
+    <text x="1237" y="988.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="800" fill="#475569">NN</text>
+    <text x="1313" y="989" font-family="Consolas, monospace" font-size="12.5" font-weight="500" fill="#1E293B">jumlah_setoran</text>
+    <text x="1711" y="989" text-anchor="end" font-family="Consolas, monospace" font-size="11.5" font-weight="600" fill="#64748B">REAL</text>
+    <rect x="1216" y="997" width="508" height="24" fill="#ECFDF5" fill-opacity="0.55" />
+    <rect x="1225" y="1001" width="24" height="16" rx="4" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="0.9" />
+    <text x="1237" y="1012.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="800" fill="#475569">NN</text>
+    <text x="1313" y="1013" font-family="Consolas, monospace" font-size="12.5" font-weight="500" fill="#1E293B">cara_bayar</text>
+    <text x="1711" y="1013" text-anchor="end" font-family="Consolas, monospace" font-size="11.5" font-weight="600" fill="#64748B">TEXT</text>
+    <text x="1313" y="1037" font-family="Consolas, monospace" font-size="12.5" font-weight="500" fill="#1E293B">no_referensi</text>
+    <text x="1711" y="1037" text-anchor="end" font-family="Consolas, monospace" font-size="11.5" font-weight="600" fill="#64748B">TEXT</text>
+    <rect x="1216" y="1045" width="508" height="24" fill="#ECFDF5" fill-opacity="0.55" />
+    <text x="1313" y="1061" font-family="Consolas, monospace" font-size="12.5" font-weight="500" fill="#1E293B">bank_asal</text>
+    <text x="1711" y="1061" text-anchor="end" font-family="Consolas, monospace" font-size="11.5" font-weight="600" fill="#64748B">TEXT</text>
+    <text x="1313" y="1085" font-family="Consolas, monospace" font-size="12.5" font-weight="500" fill="#1E293B">bukti_lampiran</text>
+    <text x="1711" y="1085" text-anchor="end" font-family="Consolas, monospace" font-size="11.5" font-weight="600" fill="#64748B">TEXT</text>
+    <rect x="1216" y="1093" width="508" height="24" fill="#ECFDF5" fill-opacity="0.55" />
+    <text x="1313" y="1109" font-family="Consolas, monospace" font-size="12.5" font-weight="500" fill="#1E293B">keterangan</text>
+    <text x="1711" y="1109" text-anchor="end" font-family="Consolas, monospace" font-size="11.5" font-weight="600" fill="#64748B">TEXT</text>
+    <rect x="1225" y="1121" width="24" height="16" rx="4" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="0.9" />
+    <text x="1237" y="1132.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="800" fill="#475569">NN</text>
+    <text x="1313" y="1133" font-family="Consolas, monospace" font-size="12.5" font-weight="500" fill="#1E293B">status_verifikasi</text>
+    <text x="1711" y="1133" text-anchor="end" font-family="Consolas, monospace" font-size="11.5" font-weight="600" fill="#64748B">TEXT</text>
+  </g>
+  <g filter="url(#cardShadow)">
+    <rect x="1900" y="140" width="500" height="414" rx="10" fill="#FFFFFF" stroke="#F97316" stroke-width="2" />
+    <path d="M 1900 150 Q 1900 140 1910 140 L 2390 140 Q 2400 140 2400 150 L 2400 184 L 1900 184 Z" fill="#9A3412" />
+    <text x="1914" y="162" font-family="Consolas, monospace" font-size="15.5" font-weight="700" fill="#FFFFFF">cicilan</text>
+    <text x="1914" y="177" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#CBD5E1">Jadwal &amp; Realisasi Cicilan [I5/I6]</text>
+    <rect x="2328" y="151" width="58" height="20" rx="10" fill="#FFFFFF" fill-opacity="0.16" />
+    <text x="2357" y="165" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#FFFFFF">15 kol</text>
+    <rect x="1910" y="188" width="24" height="16" rx="4" fill="#FEF3C7" stroke="#F59E0B" stroke-width="0.9" />
+    <text x="1922" y="199.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="800" fill="#92400E">PK</text>
+    <rect x="1937" y="188" width="24" height="16" rx="4" fill="#DBEAFE" stroke="#3B82F6" stroke-width="0.9" />
+    <text x="1949" y="199.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="800" fill="#1E40AF">FK</text>
+    <text x="1998" y="200" font-family="Consolas, monospace" font-size="12.5" font-weight="700" fill="#92400E">no_pinjaman</text>
+    <text x="2386" y="200" text-anchor="end" font-family="Consolas, monospace" font-size="11.5" font-weight="600" fill="#64748B">TEXT</text>
+    <rect x="1901" y="208" width="498" height="24" fill="#FFF7ED" fill-opacity="0.55" />
+    <rect x="1910" y="212" width="24" height="16" rx="4" fill="#FEF3C7" stroke="#F59E0B" stroke-width="0.9" />
+    <text x="1922" y="223.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="800" fill="#92400E">PK</text>
+    <text x="1998" y="224" font-family="Consolas, monospace" font-size="12.5" font-weight="700" fill="#92400E">cicilan_ke</text>
+    <text x="2386" y="224" text-anchor="end" font-family="Consolas, monospace" font-size="11.5" font-weight="600" fill="#64748B">INTEGER</text>
+    <rect x="1910" y="236" width="24" height="16" rx="4" fill="#DBEAFE" stroke="#3B82F6" stroke-width="0.9" />
+    <text x="1922" y="247.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="800" fill="#1E40AF">FK</text>
+    <rect x="1937" y="236" width="24" height="16" rx="4" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="0.9" />
+    <text x="1949" y="247.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="800" fill="#475569">NN</text>
+    <text x="1998" y="248" font-family="Consolas, monospace" font-size="12.5" font-weight="700" fill="#1E3A8A">id_petugas</text>
+    <text x="2386" y="248" text-anchor="end" font-family="Consolas, monospace" font-size="11.5" font-weight="600" fill="#64748B">INTEGER</text>
+    <rect x="1901" y="256" width="498" height="24" fill="#FFF7ED" fill-opacity="0.55" />
+    <rect x="1910" y="260" width="24" height="16" rx="4" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="0.9" />
+    <text x="1922" y="271.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="800" fill="#475569">NN</text>
+    <text x="1998" y="272" font-family="Consolas, monospace" font-size="12.5" font-weight="500" fill="#1E293B">tgl_jatuh_tempo</text>
+    <text x="2386" y="272" text-anchor="end" font-family="Consolas, monospace" font-size="11.5" font-weight="600" fill="#64748B">TEXT</text>
+    <text x="1998" y="296" font-family="Consolas, monospace" font-size="12.5" font-weight="500" fill="#1E293B">tgl_bayar</text>
+    <text x="2386" y="296" text-anchor="end" font-family="Consolas, monospace" font-size="11.5" font-weight="600" fill="#64748B">TEXT</text>
+    <rect x="1901" y="304" width="498" height="24" fill="#FFF7ED" fill-opacity="0.55" />
+    <rect x="1910" y="308" width="24" height="16" rx="4" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="0.9" />
+    <text x="1922" y="319.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="800" fill="#475569">NN</text>
+    <text x="1998" y="320" font-family="Consolas, monospace" font-size="12.5" font-weight="500" fill="#1E293B">jumlah_dibayar</text>
+    <text x="2386" y="320" text-anchor="end" font-family="Consolas, monospace" font-size="11.5" font-weight="600" fill="#64748B">REAL</text>
+    <rect x="1910" y="332" width="24" height="16" rx="4" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="0.9" />
+    <text x="1922" y="343.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="800" fill="#475569">NN</text>
+    <text x="1998" y="344" font-family="Consolas, monospace" font-size="12.5" font-weight="500" fill="#1E293B">status_cicilan</text>
+    <text x="2386" y="344" text-anchor="end" font-family="Consolas, monospace" font-size="11.5" font-weight="600" fill="#64748B">TEXT</text>
+    <rect x="1901" y="352" width="498" height="24" fill="#FFF7ED" fill-opacity="0.55" />
+    <text x="1998" y="368" font-family="Consolas, monospace" font-size="12.5" font-weight="500" fill="#1E293B">cara_bayar</text>
+    <text x="2386" y="368" text-anchor="end" font-family="Consolas, monospace" font-size="11.5" font-weight="600" fill="#64748B">TEXT</text>
+    <text x="1998" y="392" font-family="Consolas, monospace" font-size="12.5" font-weight="500" fill="#1E293B">no_kuitansi</text>
+    <text x="2386" y="392" text-anchor="end" font-family="Consolas, monospace" font-size="11.5" font-weight="600" fill="#64748B">TEXT</text>
+    <rect x="1901" y="400" width="498" height="24" fill="#FFF7ED" fill-opacity="0.55" />
+    <text x="1998" y="416" font-family="Consolas, monospace" font-size="12.5" font-weight="500" fill="#1E293B">no_daftar_cicilan</text>
+    <text x="2386" y="416" text-anchor="end" font-family="Consolas, monospace" font-size="11.5" font-weight="600" fill="#64748B">TEXT</text>
+    <rect x="1910" y="428" width="24" height="16" rx="4" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="0.9" />
+    <text x="1922" y="439.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="800" fill="#475569">NN</text>
+    <text x="1998" y="440" font-family="Consolas, monospace" font-size="12.5" font-weight="500" fill="#1E293B">pokok_dibayar</text>
+    <text x="2386" y="440" text-anchor="end" font-family="Consolas, monospace" font-size="11.5" font-weight="600" fill="#64748B">REAL</text>
+    <rect x="1901" y="448" width="498" height="24" fill="#FFF7ED" fill-opacity="0.55" />
+    <rect x="1910" y="452" width="24" height="16" rx="4" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="0.9" />
+    <text x="1922" y="463.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="800" fill="#475569">NN</text>
+    <text x="1998" y="464" font-family="Consolas, monospace" font-size="12.5" font-weight="500" fill="#1E293B">jasa_dibayar</text>
+    <text x="2386" y="464" text-anchor="end" font-family="Consolas, monospace" font-size="11.5" font-weight="600" fill="#64748B">REAL</text>
+    <rect x="1910" y="476" width="24" height="16" rx="4" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="0.9" />
+    <text x="1922" y="487.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="800" fill="#475569">NN</text>
+    <text x="1998" y="488" font-family="Consolas, monospace" font-size="12.5" font-weight="500" fill="#1E293B">status_potong_gaji</text>
+    <text x="2386" y="488" text-anchor="end" font-family="Consolas, monospace" font-size="11.5" font-weight="600" fill="#64748B">TEXT</text>
+    <rect x="1901" y="496" width="498" height="24" fill="#FFF7ED" fill-opacity="0.55" />
+    <text x="1998" y="512" font-family="Consolas, monospace" font-size="12.5" font-weight="500" fill="#1E293B">bukti_bayar</text>
+    <text x="2386" y="512" text-anchor="end" font-family="Consolas, monospace" font-size="11.5" font-weight="600" fill="#64748B">TEXT</text>
+    <rect x="1910" y="524" width="24" height="16" rx="4" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="0.9" />
+    <text x="1922" y="535.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="800" fill="#475569">NN</text>
+    <text x="1998" y="536" font-family="Consolas, monospace" font-size="12.5" font-weight="500" fill="#1E293B">status_verifikasi</text>
+    <text x="2386" y="536" text-anchor="end" font-family="Consolas, monospace" font-size="11.5" font-weight="600" fill="#64748B">TEXT</text>
+  </g>
+  <g filter="url(#cardShadow)">
+    <rect x="1900" y="610" width="500" height="555" rx="10" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.8" />
+    <path d="M 1900 620 Q 1900 610 1910 610 L 2390 610 Q 2400 610 2400 620 L 2400 654 L 1900 654 Z" fill="#1E293B" />
+    <text x="1916" y="637" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="700" fill="#FFFFFF">Ringkasan Kunci, Batasan &amp; Aturan Integritas</text>
+  </g>
+  <text x="1918" y="682" font-family="Segoe UI, Arial, sans-serif" font-size="12.5" font-weight="700" fill="#0F172A">1. Kunci Primer Gabungan (Composite PK):</text>
+  <text x="1926" y="700" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" fill="#475569">Tabel cicilan memakai PK gabungan (no_pinjaman, cicilan_ke) dengan</text>
+  <text x="1926" y="716" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" fill="#475569">ON DELETE CASCADE ke pinjaman.</text>
+  <text x="1918" y="738" font-family="Segoe UI, Arial, sans-serif" font-size="12.5" font-weight="700" fill="#0F172A">2. Integritas Referensi (Foreign Key):</text>
+  <text x="1926" y="756" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" fill="#475569">Semua relasi transaksi menggunakan ON UPDATE CASCADE dan ON DELETE</text>
+  <text x="1926" y="772" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" fill="#475569">RESTRICT (kecuali cicilan &amp; user nullable FK).</text>
+  <text x="1918" y="794" font-family="Segoe UI, Arial, sans-serif" font-size="12.5" font-weight="700" fill="#0F172A">3. Relasi 1-ke-1 Opsional (UNIQUE FK):</text>
+  <text x="1926" y="812" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" fill="#475569">anggota.nip -&gt; pegawai.nip (1 pegawai maks 1 anggota);</text>
+  <text x="1926" y="828" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" fill="#475569">user.no_anggota &amp; user.id_petugas masing-masing UNIQUE.</text>
+  <text x="1918" y="850" font-family="Segoe UI, Arial, sans-serif" font-size="12.5" font-weight="700" fill="#0F172A">4. Validasi Domain (CHECK Constraints):</text>
+  <text x="1926" y="868" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" fill="#475569">• jenis_simpanan: SP (Pokok), SW (Wajib), SS (Sukarela)</text>
+  <text x="1926" y="890" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" fill="#475569">• simpanan.cara_bayar: Potong Gaji | Tunai | Transfer (&gt; 0)</text>
+  <text x="1926" y="912" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" fill="#475569">• status_verifikasi: Menunggu Verifikasi | Terverifikasi | Ditolak</text>
+  <text x="1926" y="934" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" fill="#475569">• status_pinjaman: Diajukan | Aktif/Dicairkan | Lunas | Ditolak</text>
+  <text x="1926" y="956" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" fill="#475569">• status_cicilan: Belum Bayar | Lunas</text>
+  <text x="1926" y="978" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" fill="#475569">• user.role: Admin | Petugas | Pengurus | Anggota</text>
+  <text x="1918" y="1000" font-family="Segoe UI, Arial, sans-serif" font-size="12.5" font-weight="700" fill="#0F172A">5. Snapshot Keputusan Pinjaman:</text>
+  <text x="1926" y="1018" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" fill="#475569">pinjaman menyimpan snapshot gaji_bersih, potongan_berjalan,</text>
+  <text x="1926" y="1034" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" fill="#475569">saldo_simpanan, dan saldo_kas saat disetujui.</text>
+  <text x="1918" y="1056" font-family="Segoe UI, Arial, sans-serif" font-size="12.5" font-weight="700" fill="#0F172A">6. Audit Trail &amp; Saldo Kas:</text>
+  <text x="1926" y="1074" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" fill="#475569">log_aktivitas mencatat kategori SISTEM, SI_PERSONALIA,</text>
+  <text x="1926" y="1090" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" fill="#475569">SI_PENGGAJIAN, dan RIWAYAT_SALDO dengan nominal_perubahan.</text>
+</svg>

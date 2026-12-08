@@ -1,0 +1,638 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1738" height="4521" viewBox="0 0 1738 4521">
+  <defs>
+    <marker id="openArrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M 1 1 L 9 5 L 1 9" fill="none" stroke="#000000" stroke-width="1.5" />
+    </marker>
+    <marker id="openArrowBold" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 1 1 L 9 5 L 1 9" fill="none" stroke="#000000" stroke-width="1.7" />
+    </marker>
+  </defs>
+  <rect width="1738" height="4521" fill="#FFFFFF" />
+  <rect x="14" y="19" width="190" height="4292" fill="#efefef" />
+  <rect x="1344" y="19" width="380" height="4292" fill="#efefef" />
+  <line x1="204" y1="90" x2="204" y2="4311" stroke="#000000" stroke-width="1" stroke-dasharray="6 4" />
+  <line x1="394" y1="90" x2="394" y2="4311" stroke="#000000" stroke-width="1" stroke-dasharray="6 4" />
+  <line x1="584" y1="90" x2="584" y2="4311" stroke="#000000" stroke-width="1" stroke-dasharray="6 4" />
+  <line x1="1154" y1="90" x2="1154" y2="4311" stroke="#000000" stroke-width="1" stroke-dasharray="6 4" />
+  <line x1="1344" y1="90" x2="1344" y2="4311" stroke="#000000" stroke-width="1" stroke-dasharray="6 4" />
+  <rect x="14" y="19" width="190" height="71" fill="#d9d9d9" stroke="#000000" stroke-width="2" />
+  <text x="109" y="50" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="14.5" font-weight="700" fill="#000000">Sistem Informasi Personalia</text>
+  <text x="109" y="70" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-style="italic" fill="#1E293B">(sistem eksternal)</text>
+  <rect x="204" y="19" width="190" height="71" fill="#ffffff" stroke="#000000" stroke-width="2" />
+  <text x="299" y="60" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="14.5" font-weight="700" fill="#000000">Anggota / Calon Anggota</text>
+  <rect x="394" y="19" width="190" height="71" fill="#ffffff" stroke="#000000" stroke-width="2" />
+  <text x="489" y="50" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="14.5" font-weight="700" fill="#000000">Petugas Koperasi</text>
+  <text x="489" y="70" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-style="italic" fill="#1E293B">(operasional &amp; verifikasi)</text>
+  <rect x="584" y="19" width="570" height="71" fill="#ffffff" stroke="#000000" stroke-width="2" />
+  <text x="869" y="50" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="14.5" font-weight="700" fill="#000000">Sistem Informasi Koperasi</text>
+  <text x="869" y="70" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-style="italic" fill="#1E293B">(Web + SQLite + Kebijakan + Audit)</text>
+  <rect x="1154" y="19" width="190" height="71" fill="#ffffff" stroke="#000000" stroke-width="2" />
+  <text x="1249" y="50" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="14.5" font-weight="700" fill="#000000">Pengurus / Pimpinan</text>
+  <text x="1249" y="70" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-style="italic" fill="#1E293B">(Keputusan, Kebijakan &amp; Akun)</text>
+  <rect x="1344" y="19" width="380" height="71" fill="#d9d9d9" stroke="#000000" stroke-width="2" />
+  <text x="1534" y="50" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="14.5" font-weight="700" fill="#000000">Sistem Penggajian</text>
+  <text x="1534" y="70" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-style="italic" fill="#1E293B">(sistem eksternal)</text>
+  <rect x="14" y="100" width="1710" height="34" fill="#cfcfcf" stroke="#000000" stroke-width="1" />
+  <text x="26" y="122" font-family="Segoe UI, Arial, sans-serif" font-size="13.4" font-weight="700" font-style="italic" fill="#000000">1. Verifikasi data pegawai (SI Personalia) &amp; pendaftaran anggota baru [I1] -&gt; [O1]: cek NIP (+ scan HP &amp; email editable), 2 jalur daftar, validasi magic bytes, aktivasi</text>
+  <rect x="14" y="660" width="1710" height="34" fill="#cfcfcf" stroke="#000000" stroke-width="1" />
+  <text x="26" y="682" font-family="Segoe UI, Arial, sans-serif" font-size="13.4" font-weight="700" font-style="italic" fill="#000000">2. Pengelolaan simpanan: Potong Gaji Simp. Pokok &amp; Wajib [I2] -&gt; [O2] (transaksi atomik + cek kecukupan gaji) &amp; Simpanan Sukarela [I3] -&gt; [O3]</text>
+  <rect x="14" y="1275" width="1710" height="34" fill="#cfcfcf" stroke="#000000" stroke-width="1" />
+  <text x="26" y="1297" font-family="Segoe UI, Arial, sans-serif" font-size="13.4" font-weight="700" font-style="italic" fill="#000000">3. Perhitungan &amp; pemantauan saldo [O4]: agregasi otomatis real-time dari transaksi tercatat (filter periode &amp; isolasi RBAC 3 peran)</text>
+  <rect x="14" y="1741" width="1710" height="34" fill="#cfcfcf" stroke="#000000" stroke-width="1" />
+  <text x="26" y="1763" font-family="Segoe UI, Arial, sans-serif" font-size="13.4" font-weight="700" font-style="italic" fill="#000000">4. Pengelolaan pinjaman [I4] -&gt; [O5]: prefill sisa plafon &amp; kapasitas angsuran, cek slip gaji, validasi kumulatif, keputusan Pengurus/Pimpinan, pencairan</text>
+  <rect x="14" y="2646" width="1710" height="34" fill="#cfcfcf" stroke="#000000" stroke-width="1" />
+  <text x="26" y="2668" font-family="Segoe UI, Arial, sans-serif" font-size="13.4" font-weight="700" font-style="italic" fill="#000000">5. Integrasi Sistem Penggajian untuk cicilan [I5] -&gt; [O6]: tarik tunggal (guard verifikasi manual &amp; early confirm) &amp; Batch Potong Gaji Cicilan Bulanan</text>
+  <rect x="14" y="3086" width="1710" height="34" fill="#cfcfcf" stroke="#000000" stroke-width="1" />
+  <text x="26" y="3108" font-family="Segoe UI, Arial, sans-serif" font-size="13.4" font-weight="700" font-style="italic" fill="#000000">6. Pembayaran cicilan terkonfirmasi / manual [I6] -&gt; [O7]: verifikasi bukti manual Petugas (reset bukti_bayar bila ditolak) &amp; pembaruan sisa pinjaman</text>
+  <rect x="14" y="3546" width="1710" height="34" fill="#cfcfcf" stroke="#000000" stroke-width="1" />
+  <text x="26" y="3568" font-family="Segoe UI, Arial, sans-serif" font-size="13.4" font-weight="700" font-style="italic" fill="#000000">7. Dokumen transaksi &amp; laporan keluaran [O8] &amp; [O9] (PDF &amp; Excel terformat): laporan individu, rekap operasional (+ mutasi periode), pengesahan Pengurus</text>
+  <rect x="14" y="3996" width="1710" height="34" fill="#cfcfcf" stroke="#000000" stroke-width="1" />
+  <text x="26" y="4018" font-family="Segoe UI, Arial, sans-serif" font-size="13.4" font-weight="700" font-style="italic" fill="#000000">8. Pengelolaan hak akses, kebijakan koperasi, data pegawai &amp; audit trail (Pengurus / Pimpinan): kelola akun Petugas/Pengurus, kebijakan, rate limit &amp; log</text>
+  <polyline points="377,193 394,193 394,191 601,191" fill="none" stroke="#000000" stroke-width="1.25"  marker-end="url(#openArrow)" />
+  <rect x="434.4" y="169" width="109.2" height="17" rx="3" fill="#FFFFFF" fill-opacity="0.94" stroke="#E2E8F0" stroke-width="0.6" />
+  <text x="489" y="181" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" font-weight="600" fill="#1E293B">kirim [I1] + KTP</text>
+  <polyline points="601,191 584,191 584,248 204,248 204,305 187,305" fill="none" stroke="#000000" stroke-width="2" stroke-dasharray="7 4" marker-end="url(#openArrowBold)" />
+  <rect x="367.3" y="239" width="53.4" height="17" rx="3" fill="#FFFFFF" fill-opacity="0.94" stroke="#E2E8F0" stroke-width="0.6" />
+  <text x="394" y="251" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" font-weight="600" fill="#1E293B">cek NIP</text>
+  <polyline points="109,230 109,268" fill="none" stroke="#000000" stroke-width="1.25"  marker-end="url(#openArrow)" />
+  <polyline points="187,305 204,305 204,364 584,364 584,306 601,306 601,309" fill="none" stroke="#000000" stroke-width="2" stroke-dasharray="7 4" marker-end="url(#openArrowBold)" />
+  <rect x="345.6" y="355" width="96.8" height="17" rx="3" fill="#FFFFFF" fill-opacity="0.94" stroke="#E2E8F0" stroke-width="0.6" />
+  <text x="394" y="367" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" font-weight="600" fill="#1E293B">status pegawai</text>
+  <polyline points="299,234 299,305 411,305" fill="none" stroke="#000000" stroke-width="1.25"  marker-end="url(#openArrow)" />
+  <rect x="304" y="281" width="72" height="17" rx="3" fill="#FFFFFF" fill-opacity="0.94" stroke="#E2E8F0" stroke-width="0.6" />
+  <text x="340" y="293" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" font-weight="600" fill="#1E293B">diserahkan</text>
+  <polyline points="489,346 489,388" fill="none" stroke="#000000" stroke-width="1.25"  marker-end="url(#openArrow)" />
+  <polyline points="567,425 791,425 791,427" fill="none" stroke="#000000" stroke-width="1.25"  marker-end="url(#openArrow)" />
+  <rect x="557.3" y="403" width="53.4" height="17" rx="3" fill="#FFFFFF" fill-opacity="0.94" stroke="#E2E8F0" stroke-width="0.6" />
+  <text x="584" y="415" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" font-weight="600" fill="#1E293B">diinput</text>
+  <polyline points="679,350 679,368 772,368 772,427 791,427" fill="none" stroke="#000000" stroke-width="1.25"  marker-end="url(#openArrow)" />
+  <polyline points="869,344 869,384" fill="none" stroke="#000000" stroke-width="1.25"  marker-end="url(#openArrow)" />
+  <polyline points="947,427 981,427" fill="none" stroke="#000000" stroke-width="1.25"  marker-end="url(#openArrow)" />
+  <polyline points="869,470 869,514" fill="none" stroke="#000000" stroke-width="1.25"  marker-end="url(#openArrow)" />
+  <polyline points="1059,466 1059,514" fill="none" stroke="#000000" stroke-width="1.25"  marker-end="url(#openArrow)" />
+  <polyline points="791,427 772,427 772,486 489,486 489,514" fill="none" stroke="#000000" stroke-width="1.25"  marker-end="url(#openArrow)" />
+  <rect x="609.5" y="477" width="41" height="17" rx="3" fill="#FFFFFF" fill-opacity="0.94" stroke="#E2E8F0" stroke-width="0.6" />
+  <text x="630" y="489" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" font-weight="600" fill="#1E293B">arsip</text>
+  <polyline points="411,557 377,557" fill="none" stroke="#000000" stroke-width="1.25"  marker-end="url(#openArrow)" />
+  <polyline points="757,752 772,752 772,698 1344,698 1344,753 1361,753" fill="none" stroke="#000000" stroke-width="2" stroke-dasharray="7 4" marker-end="url(#openArrowBold)" />
+  <rect x="1017.8" y="689" width="84.4" height="17" rx="3" fill="#FFFFFF" fill-opacity="0.94" stroke="#E2E8F0" stroke-width="0.6" />
+  <text x="1060" y="701" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" font-weight="600" fill="#1E293B">daftar SP/SW</text>
+  <polyline points="1551,753 1517,753" fill="none" stroke="#000000" stroke-width="1.25"  marker-end="url(#openArrow)" />
+  <polyline points="1439,794 1439,832" fill="none" stroke="#000000" stroke-width="1.25"  marker-end="url(#openArrow)" />
+  <polyline points="1361,873 1344,873 1344,810 580,810 580,875 567,875" fill="none" stroke="#000000" stroke-width="2" stroke-dasharray="7 4" marker-end="url(#openArrowBold)" />
+  <rect x="930" y="801" width="72" height="17" rx="3" fill="#FFFFFF" fill-opacity="0.94" stroke="#E2E8F0" stroke-width="0.6" />
+  <text x="966" y="813" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" font-weight="600" fill="#1E293B">tarik [I2]</text>
+  <polyline points="299,796 299,875 411,875" fill="none" stroke="#000000" stroke-width="1.25"  marker-end="url(#openArrow)" />
+  <rect x="314" y="851" width="72" height="17" rx="3" fill="#FFFFFF" fill-opacity="0.94" stroke="#E2E8F0" stroke-width="0.6" />
+  <text x="350" y="863" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" font-weight="600" fill="#1E293B">setor [I3]</text>
+  <polyline points="489,918 489,958" fill="none" stroke="#000000" stroke-width="1.25"  marker-end="url(#openArrow)" />
+  <polyline points="567,997 584,997 584,938 772,938 772,1001 791,1001" fill="none" stroke="#000000" stroke-width="1.25"  marker-end="url(#openArrow)" />
+  <rect x="657.5" y="923" width="41" height="17" rx="3" fill="#FFFFFF" fill-opacity="0.94" stroke="#E2E8F0" stroke-width="0.6" />
+  <text x="678" y="935" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" font-weight="600" fill="#1E293B">input</text>
+  <polyline points="869,910 869,958" fill="none" stroke="#000000" stroke-width="1.25"  marker-end="url(#openArrow)" />
+  <polyline points="869,1044 869,1104" fill="none" stroke="#000000" stroke-width="1.25"  marker-end="url(#openArrow)" />
+  <polyline points="947,1001 1059,1001 1059,1104" fill="none" stroke="#000000" stroke-width="1.25"  marker-end="url(#openArrow)" />
+  <polyline points="791,1001 772,1001 772,1076 489,1076 489,1104" fill="none" stroke="#000000" stroke-width="1.25"  marker-end="url(#openArrow)" />
+  <rect x="488.5" y="1067" width="103" height="17" rx="3" fill="#FFFFFF" fill-opacity="0.94" stroke="#E2E8F0" stroke-width="0.6" />
+  <text x="540" y="1079" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" font-weight="600" fill="#1E293B">cetak [O2]/[O3]</text>
+  <polyline points="411,1146 377,1146 377,1148" fill="none" stroke="#000000" stroke-width="1.25"  marker-end="url(#openArrow)" />
+  <polyline points="679,1402 679,1420 772,1420 772,1483 791,1483" fill="none" stroke="#000000" stroke-width="1.25"  marker-end="url(#openArrow)" />
+  <polyline points="869,1402 869,1440" fill="none" stroke="#000000" stroke-width="1.25"  marker-end="url(#openArrow)" />
+  <polyline points="1059,1402 1059,1483 947,1483" fill="none" stroke="#000000" stroke-width="1.25"  marker-end="url(#openArrow)" />
+  <polyline points="869,1526 869,1592 299,1592 299,1608" fill="none" stroke="#000000" stroke-width="1.25"  marker-end="url(#openArrow)" />
+  <rect x="351.8" y="1583" width="84.4" height="17" rx="3" fill="#FFFFFF" fill-opacity="0.94" stroke="#E2E8F0" stroke-width="0.6" />
+  <text x="394" y="1595" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" font-weight="600" fill="#1E293B">RBAC pribadi</text>
+  <polyline points="869,1526 869,1592 489,1592 489,1608" fill="none" stroke="#000000" stroke-width="1.25"  marker-end="url(#openArrow)" />
+  <polyline points="869,1526 869,1592 1249,1592 1249,1608" fill="none" stroke="#000000" stroke-width="1.25"  marker-end="url(#openArrow)" />
+  <rect x="1114.9" y="1583" width="78.2" height="17" rx="3" fill="#FFFFFF" fill-opacity="0.94" stroke="#E2E8F0" stroke-width="0.6" />
+  <text x="1154" y="1595" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" font-weight="600" fill="#1E293B">ke Pimpinan</text>
+  <polyline points="791,1833 377,1833" fill="none" stroke="#000000" stroke-width="1.25"  marker-end="url(#openArrow)" />
+  <rect x="517" y="1809" width="134" height="17" rx="3" fill="#FFFFFF" fill-opacity="0.94" stroke="#E2E8F0" stroke-width="0.6" />
+  <text x="584" y="1821" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" font-weight="600" fill="#1E293B">tampil plafon &amp; sisa</text>
+  <polyline points="299,1874 299,1910" fill="none" stroke="#000000" stroke-width="1.25"  marker-end="url(#openArrow)" />
+  <polyline points="377,1952 411,1952" fill="none" stroke="#000000" stroke-width="1.25"  marker-end="url(#openArrow)" />
+  <rect x="370.4" y="1927" width="47.2" height="17" rx="3" fill="#FFFFFF" fill-opacity="0.94" stroke="#E2E8F0" stroke-width="0.6" />
+  <text x="394" y="1939" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" font-weight="600" fill="#1E293B">ajukan</text>
+  <polyline points="567,1952 580,1952 580,2010 1344,2010 1344,1952 1361,1952" fill="none" stroke="#000000" stroke-width="2" stroke-dasharray="7 4" marker-end="url(#openArrowBold)" />
+  <rect x="920.7" y="2001" width="90.60000000000001" height="17" rx="3" fill="#FFFFFF" fill-opacity="0.94" stroke="#E2E8F0" stroke-width="0.6" />
+  <text x="966" y="2013" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" font-weight="600" fill="#1E293B">cek slip gaji</text>
+  <polyline points="1629,1874 1629,1952 1517,1952" fill="none" stroke="#000000" stroke-width="1.25"  marker-end="url(#openArrow)" />
+  <polyline points="489,1994 489,2032" fill="none" stroke="#000000" stroke-width="1.25"  marker-end="url(#openArrow)" />
+  <polyline points="1439,1994 1439,2032" fill="none" stroke="#000000" stroke-width="1.25"  marker-end="url(#openArrow)" />
+  <polyline points="567,2071 584,2071 584,2126 772,2126 772,2193 791,2193" fill="none" stroke="#000000" stroke-width="1.25"  marker-end="url(#openArrow)" />
+  <polyline points="679,2110 679,2132 772,2132 772,2193 791,2193" fill="none" stroke="#000000" stroke-width="1.25"  marker-end="url(#openArrow)" />
+  <polyline points="869,2110 869,2150" fill="none" stroke="#000000" stroke-width="1.25"  marker-end="url(#openArrow)" />
+  <polyline points="1361,2072 1344,2072 1344,2126 966,2126 966,2193 947,2193" fill="none" stroke="#000000" stroke-width="2" stroke-dasharray="7 4" marker-end="url(#openArrowBold)" />
+  <rect x="1164" y="2117" width="72" height="17" rx="3" fill="#FFFFFF" fill-opacity="0.94" stroke="#E2E8F0" stroke-width="0.6" />
+  <text x="1200" y="2129" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" font-weight="600" fill="#1E293B">hasil slip</text>
+  <polyline points="947,2193 1171,2193 1171,2192" fill="none" stroke="#000000" stroke-width="1.25"  marker-end="url(#openArrow)" />
+  <rect x="1030.2" y="2169" width="59.6" height="17" rx="3" fill="#FFFFFF" fill-opacity="0.94" stroke="#E2E8F0" stroke-width="0.6" />
+  <text x="1060" y="2181" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" font-weight="600" fill="#1E293B">evaluasi</text>
+  <polyline points="1249,2234 1249,2276" fill="none" stroke="#000000" stroke-width="1.25"  marker-end="url(#openArrow)" />
+  <polyline points="1171,2318 1137,2318 1137,2319" fill="none" stroke="#000000" stroke-width="1.25"  marker-end="url(#openArrow)" />
+  <rect x="1121.1" y="2253" width="65.80000000000001" height="17" rx="3" fill="#FFFFFF" fill-opacity="0.94" stroke="#E2E8F0" stroke-width="0.6" />
+  <text x="1154" y="2265" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" font-weight="600" fill="#1E293B">Disetujui</text>
+  <polyline points="1249,2276 1249,2254 869,2254 869,2276" fill="none" stroke="#000000" stroke-width="1.25"  marker-end="url(#openArrow)" />
+  <rect x="1032.3" y="2245" width="53.4" height="17" rx="3" fill="#FFFFFF" fill-opacity="0.94" stroke="#E2E8F0" stroke-width="0.6" />
+  <text x="1059" y="2257" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" font-weight="600" fill="#1E293B">Ditolak</text>
+  <polyline points="869,2360 869,2384 299,2384 299,2404" fill="none" stroke="#000000" stroke-width="1.25"  marker-end="url(#openArrow)" />
+  <rect x="548" y="2375" width="72" height="17" rx="3" fill="#FFFFFF" fill-opacity="0.94" stroke="#E2E8F0" stroke-width="0.6" />
+  <text x="584" y="2387" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" font-weight="600" fill="#1E293B">tolak [O5]</text>
+  <polyline points="1059,2362 1059,2404" fill="none" stroke="#000000" stroke-width="1.25"  marker-end="url(#openArrow)" />
+  <polyline points="981,2319 962,2319 962,2376 869,2376 869,2404" fill="none" stroke="#000000" stroke-width="1.25"  marker-end="url(#openArrow)" />
+  <polyline points="981,2319 962,2319 962,2370 489,2370 489,2404" fill="none" stroke="#000000" stroke-width="1.25"  marker-end="url(#openArrow)" />
+  <rect x="639.9" y="2361" width="78.2" height="17" rx="3" fill="#FFFFFF" fill-opacity="0.94" stroke="#E2E8F0" stroke-width="0.6" />
+  <text x="679" y="2373" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" font-weight="600" fill="#1E293B">terbit [O5]</text>
+  <polyline points="489,2488 489,2564 377,2564" fill="none" stroke="#000000" stroke-width="1.25"  marker-end="url(#openArrow)" />
+  <rect x="404" y="2539" width="72" height="17" rx="3" fill="#FFFFFF" fill-opacity="0.94" stroke="#E2E8F0" stroke-width="0.6" />
+  <text x="440" y="2551" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" font-weight="600" fill="#1E293B">ke anggota</text>
+  <polyline points="1059,2486 1059,2522" fill="none" stroke="#000000" stroke-width="1.25"  marker-end="url(#openArrow)" />
+  <polyline points="567,2741 584,2741 584,2684 1059,2684 981,2684 981,2741" fill="none" stroke="#000000" stroke-width="1.25"  marker-end="url(#openArrow)" />
+  <rect x="833" y="2675" width="72" height="17" rx="3" fill="#FFFFFF" fill-opacity="0.94" stroke="#E2E8F0" stroke-width="0.6" />
+  <text x="869" y="2687" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" font-weight="600" fill="#1E293B">kirim [I5]</text>
+  <polyline points="679,2782 679,2804 772,2804 772,2871 791,2871" fill="none" stroke="#000000" stroke-width="1.25"  marker-end="url(#openArrow)" />
+  <polyline points="1137,2741 1361,2741" fill="none" stroke="#000000" stroke-width="2" stroke-dasharray="7 4" marker-end="url(#openArrowBold)" />
+  <rect x="1188.2" y="2717" width="121.60000000000001" height="17" rx="3" fill="#FFFFFF" fill-opacity="0.94" stroke="#E2E8F0" stroke-width="0.6" />
+  <text x="1249" y="2729" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" font-weight="600" fill="#1E293B">tarik SI Gaji [I5]</text>
+  <polyline points="1551,2741 1517,2741" fill="none" stroke="#000000" stroke-width="1.25"  marker-end="url(#openArrow)" />
+  <polyline points="1439,2784 1439,2828" fill="none" stroke="#000000" stroke-width="1.25"  marker-end="url(#openArrow)" />
+  <polyline points="1361,2870 947,2870 947,2871" fill="none" stroke="#000000" stroke-width="2" stroke-dasharray="7 4" marker-end="url(#openArrowBold)" />
+  <rect x="1102.5" y="2847" width="103" height="17" rx="3" fill="#FFFFFF" fill-opacity="0.94" stroke="#E2E8F0" stroke-width="0.6" />
+  <text x="1154" y="2859" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" font-weight="600" fill="#1E293B">konfirmasi gaji</text>
+  <polyline points="869,2914 869,2958" fill="none" stroke="#000000" stroke-width="1.25"  marker-end="url(#openArrow)" />
+  <polyline points="947,2871 1059,2871 1059,2958" fill="none" stroke="#000000" stroke-width="1.25"  marker-end="url(#openArrow)" />
+  <polyline points="791,2871 772,2871 772,2934 489,2934 489,2958" fill="none" stroke="#000000" stroke-width="1.25"  marker-end="url(#openArrow)" />
+  <rect x="575.4" y="2925" width="109.2" height="17" rx="3" fill="#FFFFFF" fill-opacity="0.94" stroke="#E2E8F0" stroke-width="0.6" />
+  <text x="630" y="2937" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" font-weight="600" fill="#1E293B">gaji kurang [O6]</text>
+  <polyline points="411,3000 377,3000" fill="none" stroke="#000000" stroke-width="1.25"  marker-end="url(#openArrow)" />
+  <polyline points="377,3180 411,3180 411,3181" fill="none" stroke="#000000" stroke-width="1.25"  marker-end="url(#openArrow)" />
+  <polyline points="567,3181 601,3181 601,3180" fill="none" stroke="#000000" stroke-width="1.25"  marker-end="url(#openArrow)" />
+  <polyline points="679,3220 679,3246 772,3246 772,3317 791,3317" fill="none" stroke="#000000" stroke-width="1.25"  marker-end="url(#openArrow)" />
+  <polyline points="869,3220 869,3274" fill="none" stroke="#000000" stroke-width="1.25"  marker-end="url(#openArrow)" />
+  <polyline points="869,3360 869,3414" fill="none" stroke="#000000" stroke-width="1.25"  marker-end="url(#openArrow)" />
+  <polyline points="947,3317 1059,3317 1059,3414" fill="none" stroke="#000000" stroke-width="1.25"  marker-end="url(#openArrow)" />
+  <polyline points="791,3317 772,3317 772,3386 489,3386 489,3412" fill="none" stroke="#000000" stroke-width="1.25"  marker-end="url(#openArrow)" />
+  <rect x="590.9" y="3377" width="78.2" height="17" rx="3" fill="#FFFFFF" fill-opacity="0.94" stroke="#E2E8F0" stroke-width="0.6" />
+  <text x="630" y="3389" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" font-weight="600" fill="#1E293B">terbit [O7]</text>
+  <polyline points="411,3455 377,3455" fill="none" stroke="#000000" stroke-width="1.25"  marker-end="url(#openArrow)" />
+  <polyline points="757,3641 791,3641 791,3643" fill="none" stroke="#000000" stroke-width="1.25"  marker-end="url(#openArrow)" />
+  <polyline points="981,3641 947,3641 947,3643" fill="none" stroke="#000000" stroke-width="1.25"  marker-end="url(#openArrow)" />
+  <polyline points="869,3686 869,3708 299,3708 299,3730" fill="none" stroke="#000000" stroke-width="1.25"  marker-end="url(#openArrow)" />
+  <rect x="364.2" y="3699" width="59.6" height="17" rx="3" fill="#FFFFFF" fill-opacity="0.94" stroke="#E2E8F0" stroke-width="0.6" />
+  <text x="394" y="3711" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" font-weight="600" fill="#1E293B">individu</text>
+  <polyline points="869,3686 869,3708 489,3708 489,3730" fill="none" stroke="#000000" stroke-width="1.25"  marker-end="url(#openArrow)" />
+  <polyline points="567,3771 584,3771 584,3832 1249,3832 1171,3832 1171,3771" fill="none" stroke="#000000" stroke-width="1.25"  marker-end="url(#openArrow)" />
+  <rect x="829.9" y="3823" width="78.2" height="17" rx="3" fill="#FFFFFF" fill-opacity="0.94" stroke="#E2E8F0" stroke-width="0.6" />
+  <text x="869" y="3835" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" font-weight="600" fill="#1E293B">ajukan [O9]</text>
+  <polyline points="1249,3812 1249,3860" fill="none" stroke="#000000" stroke-width="1.25"  marker-end="url(#openArrow)" />
+  <polyline points="1171,3901 1137,3901" fill="none" stroke="#000000" stroke-width="1.25"  marker-end="url(#openArrow)" />
+  <rect x="1139.7" y="3877" width="28.6" height="17" rx="3" fill="#FFFFFF" fill-opacity="0.94" stroke="#E2E8F0" stroke-width="0.6" />
+  <text x="1154" y="3889" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" font-weight="600" fill="#1E293B">sah</text>
+  <polyline points="981,3901 567,3901" fill="none" stroke="#000000" stroke-width="1.25"  marker-end="url(#openArrow)" />
+  <rect x="738" y="3877" width="72" height="17" rx="3" fill="#FFFFFF" fill-opacity="0.94" stroke="#E2E8F0" stroke-width="0.6" />
+  <text x="774" y="3889" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" font-weight="600" fill="#1E293B">arsip [O9]</text>
+  <polyline points="1171,4093 1154,4093 1154,4030 869,4030 869,4050" fill="none" stroke="#000000" stroke-width="1.25"  marker-end="url(#openArrow)" />
+  <rect x="957.4" y="4021" width="109.2" height="17" rx="3" fill="#FFFFFF" fill-opacity="0.94" stroke="#E2E8F0" stroke-width="0.6" />
+  <text x="1012" y="4033" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" font-weight="600" fill="#1E293B">RBAC &amp; kebijakan</text>
+  <polyline points="757,4091 791,4091 791,4093" fill="none" stroke="#000000" stroke-width="1.25"  marker-end="url(#openArrow)" />
+  <polyline points="947,4093 981,4093 981,4091" fill="none" stroke="#000000" stroke-width="1.25"  marker-end="url(#openArrow)" />
+  <polyline points="1059,4132 1059,4218 1171,4218" fill="none" stroke="#000000" stroke-width="1.25"  marker-end="url(#openArrow)" />
+  <rect x="1077.1" y="4195" width="65.80000000000001" height="17" rx="3" fill="#FFFFFF" fill-opacity="0.94" stroke="#E2E8F0" stroke-width="0.6" />
+  <text x="1110" y="4207" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" font-weight="600" fill="#1E293B">audit log</text>
+  <path d="M 31 160 L 31 222 A 78 8 0 0 0 187 222 L 187 160 Z" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+<ellipse cx="109" cy="160" rx="78" ry="8" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+  <text x="109" y="180.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Basis Data Pegawai &amp;</text>
+  <text x="109" y="195.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Dept</text>
+  <text x="109" y="210.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">(SI Personalia PT</text>
+  <text x="109" y="225.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">ABC)</text>
+  <polygon points="233,152 377,152 365,234 221,234" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+  <text x="299" y="182" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">[I1] Formulir</text>
+  <text x="299" y="197" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Daftar Daring + NIK</text>
+  <text x="299" y="212" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">16 digit + KTP &amp; SP</text>
+  <rect x="601" y="152" width="156" height="78" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+  <text x="679" y="187.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Cek NIP Pegawai Aktif</text>
+  <text x="679" y="202.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">&amp; Cek Magic Bytes</text>
+  <rect x="31" y="268" width="156" height="74" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+  <text x="109" y="294" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Verifikasi Pegawai</text>
+  <text x="109" y="309" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Aktif</text>
+  <text x="109" y="324" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">(Tolak Non-Aktif)</text>
+  <rect x="411" y="264" width="156" height="82" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+  <text x="489" y="294" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Periksa [I1] &amp; KTP /</text>
+  <text x="489" y="309" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Input Langsung /</text>
+  <text x="489" y="324" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Aktivasi</text>
+  <polygon points="613,268 757,268 745,350 601,350" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+  <text x="679" y="290.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Data Pegawai</text>
+  <text x="679" y="305.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Terverifikasi (NIP,</text>
+  <text x="679" y="320.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Nama, Dept, HP &amp;</text>
+  <text x="679" y="335.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Email Editable)</text>
+  <path d="M 791 276 L 791 336 A 78 8 0 0 0 947 336 L 947 276 Z" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+<ellipse cx="869" cy="276" rx="78" ry="8" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+  <text x="869" y="310.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Ketentuan Koperasi</text>
+  <text x="869" y="325.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">(kebijakan_koperasi.json)</text>
+  <polygon points="423,388 567,388 555,462 411,462" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+  <text x="489" y="414" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Data Pendaftaran</text>
+  <text x="489" y="429" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Terverifikasi /</text>
+  <text x="489" y="444" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Aktivasi</text>
+  <rect x="791" y="384" width="156" height="86" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+  <text x="869" y="416" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Simpan Anggota, Akun</text>
+  <text x="869" y="431" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">User &amp; Simp. Pokok</text>
+  <text x="869" y="446" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">(SP)</text>
+  <path d="M 981 396 L 981 458 A 78 8 0 0 0 1137 458 L 1137 396 Z" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+<ellipse cx="1059" cy="396" rx="78" ry="8" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+  <text x="1059" y="424" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Tabel anggota &amp; user</text>
+  <text x="1059" y="439" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">(Aktif / Menunggu</text>
+  <text x="1059" y="454" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Aktivasi)</text>
+  <path d="M 221 514 L 377 514 L 377 590 Q 338 578 299 590 Q 260 602 221 590 Z" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+  <text x="299" y="544" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">[O1] Kartu</text>
+  <text x="299" y="559" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Keanggotaan Aktif</text>
+  <text x="299" y="574" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">(Lembar 1)</text>
+  <path d="M 411 514 L 567 514 L 567 590 Q 528 578 489 590 Q 450 602 411 590 Z" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+  <text x="489" y="544" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">[O1] Arsip</text>
+  <text x="489" y="559" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Keanggotaan</text>
+  <text x="489" y="574" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">(Lembar 2 - Kode: N)</text>
+  <path d="M 601 500 L 745 500 L 757 512 L 757 636 L 601 636 Z" fill="#f9f9f9" stroke="#000000" stroke-width="1.1" stroke-dasharray="5 3" />
+<polyline points="745,500 745,512 757,512" fill="none" stroke="#000000" stroke-width="1.1" />
+  <text x="610" y="518" text-anchor="start" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" font-weight="700" fill="#000000">Catatan [I1]:</text>
+  <text x="610" y="532.5" text-anchor="start" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" fill="#000000">• Daftar Daring: SP</text>
+  <text x="610" y="547" text-anchor="start" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" fill="#000000">Menunggu Verifikasi</text>
+  <text x="610" y="561.5" text-anchor="start" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" fill="#000000">-&gt; aktivasi Petugas</text>
+  <text x="610" y="576" text-anchor="start" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" fill="#000000">• Input Petugas:</text>
+  <text x="610" y="590.5" text-anchor="start" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" fill="#000000">langsung Aktif &amp;</text>
+  <text x="610" y="605" text-anchor="start" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" fill="#000000">Terverifikasi</text>
+  <path d="M 791 522 L 791 588 A 78 8 0 0 0 947 588 L 947 522 Z" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+<ellipse cx="869" cy="522" rx="78" ry="8" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+  <text x="869" y="559.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Tabel simpanan</text>
+  <text x="869" y="574.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">(SP Pokok Awal)</text>
+  <path d="M 981 522 L 981 588 A 78 8 0 0 0 1137 588 L 1137 522 Z" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+<ellipse cx="1059" cy="522" rx="78" ry="8" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+  <text x="1059" y="552" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Tabel log_aktivitas</text>
+  <text x="1059" y="567" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">(SI_PERSONALIA &amp;</text>
+  <text x="1059" y="582" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">SISTEM)</text>
+  <polygon points="233,712 377,712 365,796 221,796" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+  <text x="299" y="743" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">[I3] Bukti Setor</text>
+  <text x="299" y="758" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Simp. Sukarela +</text>
+  <text x="299" y="773" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Magic Bytes</text>
+  <path d="M 601 720 L 601 784 A 78 8 0 0 0 757 784 L 757 720 Z" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+<ellipse cx="679" cy="720" rx="78" ry="8" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+  <text x="679" y="756.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Tabel anggota</text>
+  <text x="679" y="771.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">(Anggota Aktif SP/SW)</text>
+  <rect x="1361" y="712" width="156" height="82" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+  <text x="1439" y="749.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Preview &amp; Hitung Gaji</text>
+  <text x="1439" y="764.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Tersedia (SP 1x / SW)</text>
+  <path d="M 1551 720 L 1551 786 A 78 8 0 0 0 1707 786 L 1707 720 Z" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+<ellipse cx="1629" cy="720" rx="78" ry="8" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+  <text x="1629" y="750" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Tabel pegawai</text>
+  <text x="1629" y="765" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">(gaji_bersih &amp;</text>
+  <text x="1629" y="780" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">potongan)</text>
+  <rect x="411" y="832" width="156" height="86" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+  <text x="489" y="864" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Tarik Batch [I2] &amp;</text>
+  <text x="489" y="879" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Verifikasi [I3]</text>
+  <text x="489" y="894" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">(Setujui/Tolak)</text>
+  <path d="M 791 844 L 791 902 A 78 8 0 0 0 947 902 L 947 844 Z" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+<ellipse cx="869" cy="844" rx="78" ry="8" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+  <text x="869" y="877.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Tabel jenis_simpanan</text>
+  <text x="869" y="892.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">(SP, SW, SS)</text>
+  <polygon points="1373,832 1517,832 1505,914 1361,914" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+  <text x="1439" y="862" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">[I2] Daftar Potong</text>
+  <text x="1439" y="877" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Gaji SP/SW + Cukup</text>
+  <text x="1439" y="892" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Gaji</text>
+  <polygon points="423,958 567,958 555,1036 411,1036" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+  <text x="489" y="986" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Data Simpanan</text>
+  <text x="489" y="1001" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Terverifikasi /</text>
+  <text x="489" y="1016" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Ditolak</text>
+  <path d="M 601 944 L 745 944 L 757 956 L 757 1102 L 601 1102 Z" fill="#f9f9f9" stroke="#000000" stroke-width="1.1" stroke-dasharray="5 3" />
+<polyline points="745,944 745,956 757,956" fill="none" stroke="#000000" stroke-width="1.1" />
+  <text x="610" y="962" text-anchor="start" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" font-weight="700" fill="#000000">Rumus Simpanan:</text>
+  <text x="610" y="976.5" text-anchor="start" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" fill="#000000">• Pokok (SP): 1x</text>
+  <text x="610" y="991" text-anchor="start" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" fill="#000000">daftar</text>
+  <text x="610" y="1005.5" text-anchor="start" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" fill="#000000">• Wajib (SW): bulanan</text>
+  <text x="610" y="1020" text-anchor="start" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" fill="#000000">• Sukarela (SS):</text>
+  <text x="610" y="1034.5" text-anchor="start" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" fill="#000000">hitung saat</text>
+  <text x="610" y="1049" text-anchor="start" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" fill="#000000">Terverifikasi</text>
+  <text x="610" y="1063.5" text-anchor="start" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" fill="#000000">• Saldo = Σ(SP+SW+SS)</text>
+  <rect x="791" y="958" width="156" height="86" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+  <text x="869" y="990" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Transaksi Atomik</text>
+  <text x="869" y="1005" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">(Skip Gaji Kurang) &amp;</text>
+  <text x="869" y="1020" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Update Saldo</text>
+  <path d="M 221 1104 L 377 1104 L 377 1182 Q 338 1170 299 1182 Q 260 1194 221 1182 Z" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+  <text x="299" y="1127.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">[O2] Bukti Potongan</text>
+  <text x="299" y="1142.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">SP/SW &amp;</text>
+  <text x="299" y="1157.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">[O3] Kuitansi</text>
+  <text x="299" y="1172.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Sukarela</text>
+  <path d="M 411 1104 L 567 1104 L 567 1178 Q 528 1166 489 1178 Q 450 1190 411 1178 Z" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+  <text x="489" y="1133" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">[O2]/[O3] Arsip</text>
+  <text x="489" y="1148" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Simpanan</text>
+  <text x="489" y="1163" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">(Lembar 2 - Kode: D)</text>
+  <path d="M 791 1112 L 791 1176 A 78 8 0 0 0 947 1176 L 947 1112 Z" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+<ellipse cx="869" cy="1112" rx="78" ry="8" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+  <text x="869" y="1148.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Tabel simpanan</text>
+  <text x="869" y="1163.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">(SP, SW, SS + status)</text>
+  <path d="M 981 1112 L 981 1176 A 78 8 0 0 0 1137 1176 L 1137 1112 Z" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+<ellipse cx="1059" cy="1112" rx="78" ry="8" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+  <text x="1059" y="1148.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Tabel log_aktivitas</text>
+  <text x="1059" y="1163.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">(RIWAYAT_SALDO)</text>
+  <path d="M 601 1336 L 601 1394 A 78 8 0 0 0 757 1394 L 757 1336 Z" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+<ellipse cx="679" cy="1336" rx="78" ry="8" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+  <text x="679" y="1362" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Tabel simpanan</text>
+  <text x="679" y="1377" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">(status =</text>
+  <text x="679" y="1392" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Terverifikasi)</text>
+  <path d="M 791 1336 L 791 1394 A 78 8 0 0 0 947 1394 L 947 1336 Z" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+<ellipse cx="869" cy="1336" rx="78" ry="8" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+  <text x="869" y="1369.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Tabel pinjaman</text>
+  <text x="869" y="1384.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">(Aktif / Lunas)</text>
+  <path d="M 981 1336 L 981 1394 A 78 8 0 0 0 1137 1394 L 1137 1336 Z" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+<ellipse cx="1059" cy="1336" rx="78" ry="8" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+  <text x="1059" y="1369.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Tabel cicilan</text>
+  <text x="1059" y="1384.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">(status = Lunas)</text>
+  <path d="M 601 1436 L 745 1436 L 757 1448 L 757 1584 L 601 1584 Z" fill="#f9f9f9" stroke="#000000" stroke-width="1.1" stroke-dasharray="5 3" />
+<polyline points="745,1436 745,1448 757,1448" fill="none" stroke="#000000" stroke-width="1.1" />
+  <text x="610" y="1454" text-anchor="start" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" font-weight="700" fill="#000000">Rumus Saldo [O4]:</text>
+  <text x="610" y="1468.5" text-anchor="start" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" fill="#000000">• Simp = Σ(SP+SW+SS)</text>
+  <text x="610" y="1483" text-anchor="start" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" fill="#000000">• Sisa Pinj = Pinj -</text>
+  <text x="610" y="1497.5" text-anchor="start" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" fill="#000000">ΣPokok</text>
+  <text x="610" y="1512" text-anchor="start" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" fill="#000000">• Kas = Total Simp +</text>
+  <text x="610" y="1526.5" text-anchor="start" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" fill="#000000">ΣCicilan - ΣPinj</text>
+  <text x="610" y="1541" text-anchor="start" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" fill="#000000">Dicairkan</text>
+  <rect x="791" y="1440" width="156" height="86" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+  <text x="869" y="1472" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Hitung Saldo Anggota,</text>
+  <text x="869" y="1487" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Sisa Piutang &amp; Saldo</text>
+  <text x="869" y="1502" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Kas</text>
+  <path d="M 221 1608 L 377 1608 L 377 1682 Q 338 1670 299 1682 Q 260 1694 221 1682 Z" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+  <text x="299" y="1637" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">[O4] Laporan Saldo</text>
+  <text x="299" y="1652" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Pribadi Anggota</text>
+  <text x="299" y="1667" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">(RBAC)</text>
+  <path d="M 411 1608 L 567 1608 L 567 1682 Q 528 1670 489 1682 Q 450 1694 411 1682 Z" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+  <text x="489" y="1637" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">[O4] Rekap Saldo</text>
+  <text x="489" y="1652" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Anggota &amp; Kas</text>
+  <text x="489" y="1667" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Koperasi</text>
+  <path d="M 1171 1608 L 1327 1608 L 1327 1682 Q 1288 1670 1249 1682 Q 1210 1694 1171 1682 Z" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+  <text x="1249" y="1644.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">[O4] Laporan Saldo</text>
+  <text x="1249" y="1659.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Kas Koperasi</text>
+  <polygon points="233,1792 377,1792 365,1874 221,1874" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+  <text x="299" y="1822" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Info Saldo, Sisa</text>
+  <text x="299" y="1837" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Plafon 80% &amp;</text>
+  <text x="299" y="1852" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Kapasitas 35%</text>
+  <rect x="791" y="1792" width="156" height="82" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+  <text x="869" y="1822" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Prefill Saldo, Sisa</text>
+  <text x="869" y="1837" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Plafon &amp; Sisa</text>
+  <text x="869" y="1852" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Kapasitas 35%</text>
+  <path d="M 1551 1800 L 1551 1866 A 78 8 0 0 0 1707 1866 L 1707 1800 Z" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+<ellipse cx="1629" cy="1800" rx="78" ry="8" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+  <text x="1629" y="1830" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Tabel pegawai</text>
+  <text x="1629" y="1845" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">(Slip Gaji &amp;</text>
+  <text x="1629" y="1860" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Potongan)</text>
+  <polygon points="233,1910 377,1910 365,1994 221,1994" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+  <text x="299" y="1941" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">[I4] Form Pinjaman</text>
+  <text x="299" y="1956" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">(Nominal, Tenor,</text>
+  <text x="299" y="1971" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Dokumen)</text>
+  <rect x="411" y="1910" width="156" height="84" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+  <text x="489" y="1941" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Terima [I4], Cek</text>
+  <text x="489" y="1956" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Berkas &amp; Minta Cek</text>
+  <text x="489" y="1971" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Slip Gaji</text>
+  <rect x="1361" y="1910" width="156" height="84" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+  <text x="1439" y="1941" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Cek Kelayakan Slip</text>
+  <text x="1439" y="1956" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Gaji &amp; Potongan</text>
+  <text x="1439" y="1971" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Langsung</text>
+  <polygon points="423,2032 567,2032 555,2110 411,2110" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+  <text x="489" y="2060" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Data Permohonan</text>
+  <text x="489" y="2075" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Terverifikasi</text>
+  <text x="489" y="2090" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">([I4])</text>
+  <path d="M 601 2040 L 601 2102 A 78 8 0 0 0 757 2102 L 757 2040 Z" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+<ellipse cx="679" cy="2040" rx="78" ry="8" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+  <text x="679" y="2068" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Ketentuan Koperasi</text>
+  <text x="679" y="2083" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">(Plafon 80%, Bunga,</text>
+  <text x="679" y="2098" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Tenor)</text>
+  <path d="M 791 2040 L 791 2102 A 78 8 0 0 0 947 2102 L 947 2040 Z" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+<ellipse cx="869" cy="2040" rx="78" ry="8" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+  <text x="869" y="2068" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Tabel pinjaman</text>
+  <text x="869" y="2083" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">(Cek Plafon</text>
+  <text x="869" y="2098" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Kumulatif)</text>
+  <polygon points="1373,2032 1517,2032 1505,2112 1361,2112" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+  <text x="1439" y="2068.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Hasil Cek Slip Gaji</text>
+  <text x="1439" y="2083.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">(Angsuran ≤ 35%)</text>
+  <path d="M 601 2146 L 745 2146 L 757 2158 L 757 2304 L 601 2304 Z" fill="#f9f9f9" stroke="#000000" stroke-width="1.1" stroke-dasharray="5 3" />
+<polyline points="745,2146 745,2158 757,2158" fill="none" stroke="#000000" stroke-width="1.1" />
+  <text x="610" y="2164" text-anchor="start" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" font-weight="700" fill="#000000">Syarat Pinjaman [I4]:</text>
+  <text x="610" y="2178.5" text-anchor="start" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" fill="#000000">• Pokok+Pending+Ajuan</text>
+  <text x="610" y="2193" text-anchor="start" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" fill="#000000">≤ Plafon 80%</text>
+  <text x="610" y="2207.5" text-anchor="start" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" fill="#000000">• Angsuran ≤ 35% Gaji</text>
+  <text x="610" y="2222" text-anchor="start" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" fill="#000000">• Nominal ≤ Saldo Kas</text>
+  <rect x="791" y="2150" width="156" height="86" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+  <text x="869" y="2182" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Validasi Kelayakan</text>
+  <text x="869" y="2197" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Kredit &amp; Susun</text>
+  <text x="869" y="2212" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Evaluasi Dana</text>
+  <polygon points="1183,2150 1327,2150 1315,2234 1171,2234" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+  <text x="1249" y="2181" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Ringkasan Evaluasi</text>
+  <text x="1249" y="2196" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Dana, Plafon &amp; Slip</text>
+  <text x="1249" y="2211" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Gaji</text>
+  <rect x="791" y="2276" width="156" height="84" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+  <text x="869" y="2307" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Jika Ditolak: Catat</text>
+  <text x="869" y="2322" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Ditolak (Kas Tetap)</text>
+  <text x="869" y="2337" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">-&gt; [O5]</text>
+  <rect x="981" y="2276" width="156" height="86" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+  <text x="1059" y="2308" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Jika Disetujui: 4</text>
+  <text x="1059" y="2323" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Snapshot, Jadwal 1..N</text>
+  <text x="1059" y="2338" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">&amp; Cairkan</text>
+  <rect x="1171" y="2276" width="156" height="84" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+  <text x="1249" y="2314.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Putuskan Pinjaman:</text>
+  <text x="1249" y="2329.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Disetujui / Ditolak</text>
+  <path d="M 221 2404 L 377 2404 L 377 2478 Q 338 2466 299 2478 Q 260 2490 221 2478 Z" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+  <text x="299" y="2440.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">[O5] SK Penolakan</text>
+  <text x="299" y="2455.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Pinjaman (+ Alasan)</text>
+  <path d="M 411 2404 L 567 2404 L 567 2478 Q 528 2466 489 2478 Q 450 2490 411 2478 Z" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+  <text x="489" y="2433" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">[O5] Arsip SK &amp;</text>
+  <text x="489" y="2448" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Pencairan</text>
+  <text x="489" y="2463" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">(Lembar 2 - Kode: N)</text>
+  <path d="M 791 2412 L 791 2478 A 78 8 0 0 0 947 2478 L 947 2412 Z" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+<ellipse cx="869" cy="2412" rx="78" ry="8" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+  <text x="869" y="2449.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Tabel pinjaman</text>
+  <text x="869" y="2464.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">(Aktif + 4 Snapshot)</text>
+  <path d="M 981 2412 L 981 2478 A 78 8 0 0 0 1137 2478 L 1137 2412 Z" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+<ellipse cx="1059" cy="2412" rx="78" ry="8" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+  <text x="1059" y="2442" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Tabel cicilan</text>
+  <text x="1059" y="2457" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">(Jadwal Angsuran</text>
+  <text x="1059" y="2472" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">1..N)</text>
+  <path d="M 221 2522 L 377 2522 L 377 2596 Q 338 2584 299 2596 Q 260 2608 221 2596 Z" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+  <text x="299" y="2558.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">[O5] SK Persetujuan &amp;</text>
+  <text x="299" y="2573.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Bukti Pencairan</text>
+  <path d="M 981 2530 L 981 2596 A 78 8 0 0 0 1137 2596 L 1137 2530 Z" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+<ellipse cx="1059" cy="2530" rx="78" ry="8" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+  <text x="1059" y="2560" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Tabel log_aktivitas</text>
+  <text x="1059" y="2575" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">(RIWAYAT_SALDO</text>
+  <text x="1059" y="2590" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Pencairan)</text>
+  <rect x="411" y="2698" width="156" height="86" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+  <text x="489" y="2730" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Tarik SI Gaji / Batch</text>
+  <text x="489" y="2745" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Potong Gaji Cicilan</text>
+  <text x="489" y="2760" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">[I5]</text>
+  <path d="M 601 2708 L 601 2774 A 78 8 0 0 0 757 2774 L 757 2708 Z" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+<ellipse cx="679" cy="2708" rx="78" ry="8" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+  <text x="679" y="2738" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Tabel cicilan (Guard</text>
+  <text x="679" y="2753" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Pending &amp; Jatuh</text>
+  <text x="679" y="2768" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Tempo)</text>
+  <polygon points="993,2698 1137,2698 1125,2784 981,2784" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+  <text x="1059" y="2730" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">[I5] Pengajuan</text>
+  <text x="1059" y="2745" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Potong Cicilan</text>
+  <text x="1059" y="2760" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">(Tunggal / Batch)</text>
+  <rect x="1361" y="2698" width="156" height="86" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+  <text x="1439" y="2737.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Cek Kecukupan Gaji &amp;</text>
+  <text x="1439" y="2752.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Potong Cicilan</text>
+  <path d="M 1551 2708 L 1551 2774 A 78 8 0 0 0 1707 2774 L 1707 2708 Z" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+<ellipse cx="1629" cy="2708" rx="78" ry="8" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+  <text x="1629" y="2738" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Tabel pegawai</text>
+  <text x="1629" y="2753" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">(gaji_bersih &amp;</text>
+  <text x="1629" y="2768" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">potongan)</text>
+  <rect x="791" y="2828" width="156" height="86" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+  <text x="869" y="2860" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Validasi Status</text>
+  <text x="869" y="2875" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Potongan &amp; Update</text>
+  <text x="869" y="2890" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Jadwal Cicilan</text>
+  <polygon points="1373,2828 1517,2828 1505,2912 1361,2912" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+  <text x="1439" y="2859" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Konfirmasi Potong</text>
+  <text x="1439" y="2874" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Gaji</text>
+  <text x="1439" y="2889" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">(Cukup vs Kurang)</text>
+  <path d="M 221 2958 L 377 2958 L 377 3032 Q 338 3020 299 3032 Q 260 3044 221 3032 Z" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+  <text x="299" y="2994.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">[O6] Info Potongan</text>
+  <text x="299" y="3009.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Tertunda / Bukti Gaji</text>
+  <path d="M 411 2958 L 567 2958 L 567 3032 Q 528 3020 489 3032 Q 450 3044 411 3032 Z" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+  <text x="489" y="2994.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">[O6] Daftar Potongan</text>
+  <text x="489" y="3009.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Tertunda (Kode: D)</text>
+  <path d="M 791 2966 L 791 3034 A 78 8 0 0 0 947 3034 L 947 2966 Z" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+<ellipse cx="869" cy="2966" rx="78" ry="8" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+  <text x="869" y="2997" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Tabel cicilan</text>
+  <text x="869" y="3012" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">(Terkonfirmasi /</text>
+  <text x="869" y="3027" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Belum Terlaksana)</text>
+  <path d="M 981 2966 L 981 3032 A 78 8 0 0 0 1137 3032 L 1137 2966 Z" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+<ellipse cx="1059" cy="2966" rx="78" ry="8" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+  <text x="1059" y="3003.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Tabel log_aktivitas</text>
+  <text x="1059" y="3018.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">(SI_PENGGAJIAN)</text>
+  <polygon points="233,3138 377,3138 365,3222 221,3222" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+  <text x="299" y="3169" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">[I6] Bukti Bayar</text>
+  <text x="299" y="3184" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Cicilan Manual +</text>
+  <text x="299" y="3199" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Magic Bytes</text>
+  <rect x="411" y="3138" width="156" height="86" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+  <text x="489" y="3170" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Verifikasi Manual</text>
+  <text x="489" y="3185" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">[I6] (Setujui / Tolak</text>
+  <text x="489" y="3200" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">-&gt; Reset)</text>
+  <polygon points="613,3140 757,3140 745,3220 601,3220" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+  <text x="679" y="3169" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Data Bayar</text>
+  <text x="679" y="3184" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Terverifikasi</text>
+  <text x="679" y="3199" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">([I5] / [I6])</text>
+  <path d="M 791 3148 L 791 3212 A 78 8 0 0 0 947 3212 L 947 3148 Z" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+<ellipse cx="869" cy="3148" rx="78" ry="8" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+  <text x="869" y="3169.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Tabel pinjaman &amp;</text>
+  <text x="869" y="3184.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">cicilan</text>
+  <text x="869" y="3199.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">(Sisa Pokok &amp;</text>
+  <text x="869" y="3214.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Cicilan)</text>
+  <path d="M 601 3264 L 745 3264 L 757 3276 L 757 3416 L 601 3416 Z" fill="#f9f9f9" stroke="#000000" stroke-width="1.1" stroke-dasharray="5 3" />
+<polyline points="745,3264 745,3276 757,3276" fill="none" stroke="#000000" stroke-width="1.1" />
+  <text x="610" y="3282" text-anchor="start" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" font-weight="700" fill="#000000">Rumus Update Cicilan:</text>
+  <text x="610" y="3296.5" text-anchor="start" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" fill="#000000">• Sisa Pokok -= Pokok</text>
+  <text x="610" y="3311" text-anchor="start" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" fill="#000000">• Sisa Cicilan -= 1</text>
+  <text x="610" y="3325.5" text-anchor="start" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" fill="#000000">• Sisa=0 -&gt; LUNAS</text>
+  <text x="610" y="3340" text-anchor="start" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" fill="#000000">• Saldo Kas +=</text>
+  <text x="610" y="3354.5" text-anchor="start" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" fill="#000000">Dibayar</text>
+  <rect x="791" y="3274" width="156" height="86" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+  <text x="869" y="3306" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Catat Cicilan Lunas,</text>
+  <text x="869" y="3321" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Kurangi Sisa &amp; Update</text>
+  <text x="869" y="3336" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Kas</text>
+  <path d="M 221 3412 L 377 3412 L 377 3488 Q 338 3476 299 3488 Q 260 3500 221 3488 Z" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+  <text x="299" y="3442" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">[O7] Kuitansi Cicilan</text>
+  <text x="299" y="3457" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">&amp; Sisa Pinjaman</text>
+  <text x="299" y="3472" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">(Lembar 1)</text>
+  <path d="M 411 3412 L 567 3412 L 567 3488 Q 528 3476 489 3488 Q 450 3500 411 3488 Z" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+  <text x="489" y="3442" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">[O7] Arsip Kuitansi</text>
+  <text x="489" y="3457" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Cicilan</text>
+  <text x="489" y="3472" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">(Lembar 2 - Kode: N)</text>
+  <path d="M 791 3422 L 791 3486 A 78 8 0 0 0 947 3486 L 947 3422 Z" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+<ellipse cx="869" cy="3422" rx="78" ry="8" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+  <text x="869" y="3443.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Tabel cicilan &amp;</text>
+  <text x="869" y="3458.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">pinjaman</text>
+  <text x="869" y="3473.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">(Lunas &amp; No.</text>
+  <text x="869" y="3488.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Kuitansi)</text>
+  <path d="M 981 3422 L 981 3486 A 78 8 0 0 0 1137 3486 L 1137 3422 Z" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+<ellipse cx="1059" cy="3422" rx="78" ry="8" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+  <text x="1059" y="3451" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Tabel log_aktivitas</text>
+  <text x="1059" y="3466" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">(RIWAYAT_SALDO</text>
+  <text x="1059" y="3481" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Cicilan)</text>
+  <path d="M 601 3608 L 601 3674 A 78 8 0 0 0 757 3674 L 757 3608 Z" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+<ellipse cx="679" cy="3608" rx="78" ry="8" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+  <text x="679" y="3638" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Basis Data Transaksi</text>
+  <text x="679" y="3653" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">(anggota, simp, pinj,</text>
+  <text x="679" y="3668" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">cic)</text>
+  <rect x="791" y="3600" width="156" height="86" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+  <text x="869" y="3632" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Susun [O8], [O9] (+</text>
+  <text x="869" y="3647" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Mutasi Periode) &amp;</text>
+  <text x="869" y="3662" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Ekspor PDF/XLSX</text>
+  <path d="M 981 3608 L 981 3674 A 78 8 0 0 0 1137 3674 L 1137 3608 Z" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+<ellipse cx="1059" cy="3608" rx="78" ry="8" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+  <text x="1059" y="3638" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Tabel log_aktivitas &amp;</text>
+  <text x="1059" y="3653" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Riwayat Saldo</text>
+  <text x="1059" y="3668" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Koperasi</text>
+  <path d="M 221 3730 L 377 3730 L 377 3806 Q 338 3794 299 3806 Q 260 3818 221 3806 Z" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+  <text x="299" y="3767.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">[O8] Laporan Pinjaman</text>
+  <text x="299" y="3782.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">&amp; Cicilan (PDF/Excel)</text>
+  <rect x="411" y="3730" width="156" height="82" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+  <text x="489" y="3760" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Susun &amp; Cetak Laporan</text>
+  <text x="489" y="3775" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">[O8] &amp; [O9]</text>
+  <text x="489" y="3790" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">(Excel/PDF)</text>
+  <polygon points="1183,3730 1327,3730 1315,3812 1171,3812" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+  <text x="1249" y="3767.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">[O9] Draf Laporan</text>
+  <text x="1249" y="3782.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Operasional &amp; Rekap</text>
+  <path d="M 411 3858 L 567 3858 L 567 3934 Q 528 3922 489 3934 Q 450 3946 411 3934 Z" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+  <text x="489" y="3888" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">[O9] Arsip Laporan</text>
+  <text x="489" y="3903" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Disahkan</text>
+  <text x="489" y="3918" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">(Lembar 2)</text>
+  <rect x="1171" y="3860" width="156" height="82" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+  <text x="1249" y="3890" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Periksa &amp; Sahkan</text>
+  <text x="1249" y="3905" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Laporan Operasional</text>
+  <text x="1249" y="3920" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">[O9]</text>
+  <path d="M 981 3858 L 1137 3858 L 1137 3934 Q 1098 3922 1059 3934 Q 1020 3946 981 3934 Z" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+  <text x="1059" y="3888" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">[O9] Laporan</text>
+  <text x="1059" y="3903" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Operasional Disahkan</text>
+  <text x="1059" y="3918" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">(Lembar 1)</text>
+  <path d="M 601 4058 L 601 4124 A 78 8 0 0 0 757 4124 L 757 4058 Z" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+<ellipse cx="679" cy="4058" rx="78" ry="8" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+  <text x="679" y="4080.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Tabel user, petugas &amp;</text>
+  <text x="679" y="4095.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">pegawai</text>
+  <text x="679" y="4110.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">(Anti-Self-Disable</text>
+  <text x="679" y="4125.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Guard)</text>
+  <rect x="791" y="4050" width="156" height="86" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+  <text x="869" y="4074.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Sinkron user &lt;-&gt;</text>
+  <text x="869" y="4089.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">petugas, RBAC 3</text>
+  <text x="869" y="4104.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Peran, Rate Limit &amp;</text>
+  <text x="869" y="4119.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Upload Auth</text>
+  <path d="M 981 4058 L 981 4124 A 78 8 0 0 0 1137 4124 L 1137 4058 Z" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+<ellipse cx="1059" cy="4058" rx="78" ry="8" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+  <text x="1059" y="4080.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">kebijakan_koperasi.json</text>
+  <text x="1059" y="4095.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">&amp; log_aktivitas</text>
+  <text x="1059" y="4110.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">(Penuh +</text>
+  <text x="1059" y="4125.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">RIWAYAT_SALDO)</text>
+  <rect x="1171" y="4050" width="156" height="86" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+  <text x="1249" y="4074.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Kelola Akun</text>
+  <text x="1249" y="4089.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">(Petugas/Pengurus),</text>
+  <text x="1249" y="4104.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Kebijakan, Pegawai &amp;</text>
+  <text x="1249" y="4119.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Pantau Log</text>
+  <path d="M 1171 4176 L 1327 4176 L 1327 4250 Q 1288 4238 1249 4250 Q 1210 4262 1171 4250 Z" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+  <text x="1249" y="4205" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">[AUDIT] Laporan Audit</text>
+  <text x="1249" y="4220" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Trail &amp; Riwayat Saldo</text>
+  <text x="1249" y="4235" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">(PDF/Excel)</text>
+  <rect x="14" y="19" width="1710" height="4292" fill="none" stroke="#000000" stroke-width="2" />
+  <text x="14" y="4353" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="700" fill="#000000">Keterangan simbol</text>
+  <rect x="24" y="4381" width="70" height="40" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+  <text x="106" y="4406" font-family="Segoe UI, Arial, sans-serif" font-size="13.5" fill="#000000">Proses terkomputerisasi / aktivitas via sistem</text>
+  <polygon points="436,4381 494,4381 482,4421 424,4421" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+  <text x="506" y="4406" font-family="Segoe UI, Arial, sans-serif" font-size="13.5" fill="#000000">Input/output data</text>
+  <path d="M 844 4381 L 914 4381 L 914 4411 Q 896.5 4399 879 4411 Q 861.5 4423 844 4411 Z" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+  <text x="926" y="4406" font-family="Segoe UI, Arial, sans-serif" font-size="13.5" fill="#000000">Dokumen / laporan keluaran</text>
+  <path d="M 1284 4389 L 1284 4413 A 35 8 0 0 0 1354 4413 L 1354 4389 Z" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+<ellipse cx="1319" cy="4389" rx="35" ry="8" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+  <text x="1366" y="4406" font-family="Segoe UI, Arial, sans-serif" font-size="13.5" fill="#000000">Basis data (SQLite / JSON)</text>
+  <line x1="24" y1="4473" x2="94" y2="4473" stroke="#000000" stroke-width="1.3" marker-end="url(#openArrow)" />
+  <text x="106" y="4478" font-family="Segoe UI, Arial, sans-serif" font-size="13.5" fill="#000000">Aliran data dalam sistem</text>
+  <line x1="424" y1="4473" x2="494" y2="4473" stroke="#000000" stroke-width="2" stroke-dasharray="7 4" marker-end="url(#openArrowBold)" />
+  <text x="506" y="4478" font-family="Segoe UI, Arial, sans-serif" font-size="13.5" fill="#000000">Pertukaran data antarsistem</text>
+  <rect x="844" y="4453" width="70" height="40" fill="#efefef" stroke="#000000" stroke-width="1.2" />
+  <text x="926" y="4478" font-family="Segoe UI, Arial, sans-serif" font-size="13.5" fill="#000000">Sistem eksternal (Personalia, Penggajian)</text>
+  <path d="M 1284 4453 L 1342 4453 L 1354 4465 L 1354 4493 L 1284 4493 Z" fill="#f9f9f9" stroke="#000000" stroke-width="1.1" stroke-dasharray="5 3" />
+<polyline points="1342,4453 1342,4465 1354,4465" fill="none" stroke="#000000" stroke-width="1.1" />
+  <text x="1366" y="4478" font-family="Segoe UI, Arial, sans-serif" font-size="13.5" fill="#000000">Catatan rumus perhitungan &amp; aturan</text>
+</svg>

@@ -1,0 +1,15 @@
+{
+  "simpanan_pokok": 100000,
+  "simpanan_wajib": 50000,
+  "plafon_persen": 80,
+  "rasio_gaji_maks_persen": 35,
+  "bunga_default_persen": 1,
+  "kop_surat": {
+    "nama_koperasi": "KOPERASI KARYAWAN PT. ABC",
+    "badan_hukum": "Badan Hukum No. 518/BH/XII.4/KOP/2020",
+    "alamat": "Jl. Khatib Sulaiman No. 12, Padang, Sumatera Barat",
+    "telepon": "(0751) 890-4567",
+    "email": "koperasi@ptabc.co.id",
+    "kota": "Padang"
+  }
+}

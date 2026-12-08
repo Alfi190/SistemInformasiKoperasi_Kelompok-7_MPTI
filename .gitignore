@@ -1,0 +1,25 @@
+# Dependencies
+node_modules/
+
+# Build & TypeScript cache
+client/dist/
+server/dist/
+*.tsbuildinfo
+
+# Environment & secrets
+.env
+.env.*
+
+# Local runtime SQLite database (auto-created & seeded via server/src/db/seed.ts)
+database/*.db
+database/*.db-wal
+database/*.db-shm
+
+# Local uploaded attachments
+server/uploads/*
+!server/uploads/.gitkeep
+
+# OS & editor artifacts
+.DS_Store
+Thumbs.db
+*.log
