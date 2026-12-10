@@ -1,6 +1,7 @@
 import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { apiFetch, clearAuthSession, getStoredUser, getToken } from './lib/api';
 import { AppLayout, ALLOWED_NAVS_BY_ROLE } from './components/AppLayout';
+import { FeedbackPopupHost } from './components/FeedbackPopupHost';
 import { LoginPage } from './pages/LoginPage';
 import type { AuthUser, NavKey, NotificationFocus, PolicyConfig } from './types';
 
@@ -51,12 +52,15 @@ export function App() {
 
   if (!user) {
     return (
-      <LoginPage
-        onSuccess={(loggedInUser) => {
-          setUser(loggedInUser);
-          setActiveNav('dashboard');
-        }}
-      />
+      <>
+        <FeedbackPopupHost />
+        <LoginPage
+          onSuccess={(loggedInUser) => {
+            setUser(loggedInUser);
+            setActiveNav('dashboard');
+          }}
+        />
+      </>
     );
   }
 
@@ -85,13 +89,15 @@ export function App() {
   };
 
   return (
-    <AppLayout
-      user={user}
-      activeNav={effectiveNav}
-      onSelectNav={handleSelectNav}
-      onSelectNotification={handleSelectNotification}
-      onLogout={handleLogout}
-    >
+    <>
+      <FeedbackPopupHost />
+      <AppLayout
+        user={user}
+        activeNav={effectiveNav}
+        onSelectNav={handleSelectNav}
+        onSelectNotification={handleSelectNotification}
+        onLogout={handleLogout}
+      >
       <Suspense
         fallback={
           <div role="status" className="rounded-lg border border-[#CBD5E1] bg-white p-6 text-sm text-[#475569]">
@@ -133,6 +139,7 @@ export function App() {
         )}
       </Suspense>
     </AppLayout>
+    </>
   );
 }
 

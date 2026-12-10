@@ -14,6 +14,7 @@ import {
   X,
 } from 'lucide-react';
 import { apiFetch } from '../lib/api';
+import { showFeedbackPopup } from './FeedbackPopupHost';
 import { NotificationBell } from './NotificationBell';
 import type { AuthUser, NavKey, NotificationFocus, UserRole } from '../types';
 
@@ -120,6 +121,10 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [showPwdModal]);
+
+  useEffect(() => {
+    if (pwdMsg) showFeedbackPopup(pwdMsg.type, pwdMsg.text);
+  }, [pwdMsg]);
 
   const handleChangePassword = async (e: React.FormEvent) => {
     e.preventDefault();

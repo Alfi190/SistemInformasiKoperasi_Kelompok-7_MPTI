@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { CheckCircle2, FileText, Search, Upload, UserCheck, AlertCircle, Pencil, Paperclip } from 'lucide-react';
 import { apiFetch, formatDateID, formatRp, openAuthenticatedAttachment } from '../lib/api';
 import { DocumentModal } from '../components/DocumentModal';
+import { showFeedbackPopup } from '../components/FeedbackPopupHost';
 import type { AuthUser, NotificationFocus, PolicyConfig } from '../types';
 
 interface PegawaiCheckResult {
@@ -97,6 +98,10 @@ export const AnggotaPage: React.FC<AnggotaPageProps> = ({ user, policy, focusTar
         .catch(() => {});
     }
   };
+
+  useEffect(() => {
+    if (feedback) showFeedbackPopup(feedback.type, feedback.text);
+  }, [feedback]);
 
   useEffect(() => {
     loadMembers();

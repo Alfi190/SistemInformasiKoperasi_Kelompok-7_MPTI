@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { AlertCircle, CheckCircle2, Upload, UserPlus, X } from 'lucide-react';
 import { apiFetch, formatDateID, formatRp, setAuthSession } from '../lib/api';
 import { DocumentModal } from '../components/DocumentModal';
+import { showFeedbackPopup } from '../components/FeedbackPopupHost';
 import type { AuthUser, PolicyConfig } from '../types';
 
 interface LoginPageProps {
@@ -110,6 +111,14 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess }) => {
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [showRegModal, o1Modal]);
+
+  useEffect(() => {
+    if (error) showFeedbackPopup('err', error, 'Gagal Masuk');
+  }, [error]);
+
+  useEffect(() => {
+    if (regFeedback) showFeedbackPopup(regFeedback.type, regFeedback.text);
+  }, [regFeedback]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

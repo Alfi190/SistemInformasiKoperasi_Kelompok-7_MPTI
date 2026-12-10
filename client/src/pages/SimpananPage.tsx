@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { AlertCircle, CheckCircle2, FileText, Paperclip, Upload } from 'lucide-react';
 import { apiFetch, formatDateID, formatRp, getCurrentPeriode, openAuthenticatedAttachment, terbilangID } from '../lib/api';
 import { DocumentModal } from '../components/DocumentModal';
+import { showFeedbackPopup } from '../components/FeedbackPopupHost';
 import type { AuthUser, NotificationFocus, PolicyConfig } from '../types';
 
 interface AnggotaOption {
@@ -110,6 +111,10 @@ export const SimpananPage: React.FC<SimpananPageProps> = ({ user, policy, focusT
         .catch(() => {});
     }
   };
+
+  useEffect(() => {
+    if (feedback) showFeedbackPopup(feedback.type, feedback.text);
+  }, [feedback]);
 
   useEffect(() => {
     loadMembers();

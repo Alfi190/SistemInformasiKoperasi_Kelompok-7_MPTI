@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { AlertCircle, CheckCircle2, FileText, Paperclip, Upload } from 'lucide-react';
 import { apiFetch, formatDateID, formatRp, openAuthenticatedAttachment } from '../lib/api';
 import { DocumentModal } from '../components/DocumentModal';
+import { showFeedbackPopup } from '../components/FeedbackPopupHost';
 import type { AuthUser, NotificationFocus, PolicyConfig } from '../types';
 
 interface PinjamanPrefill {
@@ -116,6 +117,10 @@ export const PinjamanPage: React.FC<PinjamanPageProps> = ({ user, policy, mode, 
       setFeedback({ type: 'err', text: (err as Error).message });
     }
   };
+
+  useEffect(() => {
+    if (feedback) showFeedbackPopup(feedback.type, feedback.text);
+  }, [feedback]);
 
   useEffect(() => {
     loadAll();

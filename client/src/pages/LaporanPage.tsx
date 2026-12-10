@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { CheckCircle2, FileSpreadsheet, Printer } from 'lucide-react';
 import { apiFetch, downloadAuthenticatedFile, getCurrentPeriode } from '../lib/api';
 import { DocumentModal } from '../components/DocumentModal';
+import { showFeedbackPopup } from '../components/FeedbackPopupHost';
 import type { AuthUser, PolicyConfig } from '../types';
 
 interface ReportCatalogItem {
@@ -57,6 +58,14 @@ export const LaporanPage: React.FC<LaporanPageProps> = ({ user, policy }) => {
     }
   }, [user.role]);
 
+  useEffect(() => {
+    if (statusMsg) showFeedbackPopup('ok', statusMsg);
+  }, [statusMsg]);
+
+  useEffect(() => {
+    if (errorMsg) showFeedbackPopup('err', errorMsg);
+  }, [errorMsg]);
+
   const buildQuery = () => {
     const q = new URLSearchParams();
     if (periode) q.set('periode', periode);
@@ -105,6 +114,7 @@ export const LaporanPage: React.FC<LaporanPageProps> = ({ user, policy }) => {
   };
 
   const handlePengesahanO9 = async (status: 'Disahkan' | 'Perlu Perbaikan') => {
+    setStatusMsg(null);
     setErrorMsg(null);
     try {
       const targetPeriode = periode.trim() || getCurrentPeriode();

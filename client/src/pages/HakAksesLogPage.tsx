@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { CheckCircle2, Settings, ShieldCheck, Users, Activity } from 'lucide-react';
 import { apiFetch, formatRp } from '../lib/api';
+import { showFeedbackPopup } from '../components/FeedbackPopupHost';
 import type { AuthUser, PolicyConfig, UserRole } from '../types';
 
 interface UserRow {
@@ -76,6 +77,14 @@ export const HakAksesLogPage: React.FC<HakAksesLogPageProps> = ({ user, policy, 
   const [editGaji, setEditGaji] = useState('0');
   const [editPotongan, setEditPotongan] = useState('0');
   const [editStatusPegawai, setEditStatusPegawai] = useState<'Aktif' | 'Non-Aktif'>('Aktif');
+
+  useEffect(() => {
+    if (msg) showFeedbackPopup('ok', msg);
+  }, [msg]);
+
+  useEffect(() => {
+    if (err) showFeedbackPopup('err', err);
+  }, [err]);
 
   useEffect(() => {
     setPolicyForm(policy);

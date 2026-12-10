@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { FileSpreadsheet, Printer, Wallet } from 'lucide-react';
 import { apiFetch, downloadAuthenticatedFile, formatDateID, formatRp } from '../lib/api';
 import { DocumentModal } from '../components/DocumentModal';
+import { showFeedbackPopup } from '../components/FeedbackPopupHost';
 import type { AuthUser, CooperativeSummary, MemberBalance, PolicyConfig } from '../types';
 
 interface SaldoResponse {
@@ -38,6 +39,10 @@ export const SaldoKoperasiPage: React.FC<SaldoKoperasiPageProps> = ({ user, poli
   useEffect(() => {
     loadSaldo(kodeDept);
   }, [kodeDept]);
+
+  useEffect(() => {
+    if (errorMsg) showFeedbackPopup('err', errorMsg);
+  }, [errorMsg]);
 
   const handleOpenO4 = async () => {
     setErrorMsg(null);
