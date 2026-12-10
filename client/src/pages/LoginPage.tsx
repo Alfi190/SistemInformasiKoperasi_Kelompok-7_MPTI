@@ -234,130 +234,135 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess }) => {
   };
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center bg-[#F8FAFC] text-[#0F172A] p-4 sm:p-6">
-      {/* Sampul Arsip Biru & Putih */}
-      <div className="w-full max-w-4xl overflow-hidden rounded-lg border border-[#CBD5E1] bg-white grid grid-cols-1 md:grid-cols-12">
-        {/* Left Institutional Blue Cover */}
-        <div className="md:col-span-5 flex flex-col justify-between bg-[#1E3A8A] border-b-4 md:border-b-0 md:border-r-4 border-[#60A5FA] px-7 py-10 text-white">
-          <div>
-            <div className="font-ledger inline-block rounded-xs border border-[#60A5FA] bg-[#172554] px-2.5 py-1 text-[11px] font-semibold tracking-wider text-[#DBEAFE]">
-              SISTEM KOPERASI • PT ABC
+    <div className="min-h-screen flex flex-col items-center justify-center bg-[#F8FAFC] text-[#0F172A] px-4 py-5 sm:px-6">
+      <div className="w-full max-w-[920px] space-y-3.5">
+        {/* Sampul Arsip Biru & Putih */}
+        <div className="overflow-hidden rounded-lg border border-[#CBD5E1] bg-white grid grid-cols-1 md:grid-cols-12">
+          {/* Left Institutional Blue Cover */}
+          <div className="md:col-span-5 flex flex-col justify-between bg-[#1E3A8A] border-b-2 md:border-b-0 md:border-r-2 border-[#3B82F6] px-7 py-7 sm:px-8 sm:py-8 text-white">
+            <div>
+              <div className="font-ledger inline-block rounded-xs border border-[#60A5FA]/80 bg-[#172554] px-2.5 py-1 text-[11px] font-semibold tracking-wider text-[#DBEAFE]">
+                SISTEM KOPERASI • PT ABC
+              </div>
+              <h1 className="mt-4 text-2xl sm:text-[26px] leading-tight font-extrabold tracking-tight text-white">
+                SI KOPERASI KARYAWAN
+              </h1>
+              <p className="mt-2.5 text-[13px] leading-relaxed text-[#DBEAFE]">
+                Pencatatan keanggotaan, simpanan pokok/wajib/sukarela, permohonan pinjaman, dan realisasi cicilan karyawan PT ABC.
+              </p>
             </div>
-            <h1 className="mt-5 text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
-              SI KOPERASI KARYAWAN
-            </h1>
-            <p className="mt-2 text-sm leading-relaxed text-[#DBEAFE]">
-              Pencatatan keanggotaan, simpanan pokok/wajib/sukarela, permohonan pinjaman, dan realisasi cicilan karyawan PT ABC.
-            </p>
+
+            <div className="mt-7 border-t border-white/25 pt-4 space-y-1 text-xs text-[#DBEAFE]">
+              <div className="font-semibold text-white">Integrasi Terpusat</div>
+              <div>SI Personalia PT ABC &amp; Divisi Penggajian</div>
+              <div className="font-ledger text-[11px] font-medium text-[#BFDBFE] pt-0.5">Padang, Sumatera Barat</div>
+            </div>
           </div>
 
-          <div className="mt-8 border-t border-white/20 pt-4 space-y-1.5 text-xs text-[#DBEAFE]">
-            <div className="font-semibold text-white">Integrasi Terpusat</div>
-            <div>SI Personalia PT ABC &amp; Divisi Penggajian</div>
-            <div className="font-ledger text-[11px] text-[#93C5FD] pt-1">Padang, Sumatera Barat</div>
+          {/* Right Login Form */}
+          <div className="md:col-span-7 flex flex-col justify-center px-7 py-7 sm:px-9 sm:py-8">
+            <div>
+              <h2 className="text-xl sm:text-[22px] font-bold tracking-tight text-[#0F172A]">Masuk ke Sistem Koperasi</h2>
+              <p className="mt-1 text-[13px] leading-snug text-[#475569]">
+                Gunakan Nama Lengkap, NIP, No. Anggota, atau username petugas/pengurus yang terdaftar.
+              </p>
+            </div>
+
+            {error && (
+              <div className="mt-4 rounded-md border border-[#FECACA] bg-[#FEF2F2] px-3.5 py-2.5 text-xs font-medium text-[#991B1B]">
+                {error}
+              </div>
+            )}
+
+            <form onSubmit={handleSubmit} className="mt-5 space-y-3.5">
+              <div>
+                <label className="block text-[13px] font-semibold text-[#0F172A] mb-1.5">Nama / NIP / Username</label>
+                <input
+                  type="text"
+                  className="input-editable"
+                  placeholder="contoh: Andi Pratama, 19980412001, atau petugas01"
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                  required
+                />
+              </div>
+
+              <div>
+                <label className="block text-[13px] font-semibold text-[#0F172A] mb-1.5">Password</label>
+                <input
+                  type="password"
+                  className="input-editable"
+                  placeholder="Masukkan password akun Anda"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  required
+                />
+              </div>
+
+              <div className="rounded-md border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2 text-xs text-[#475569]">
+                Peran Akses: Petugas, Pengurus, dan Anggota
+              </div>
+
+              <button
+                type="submit"
+                disabled={loading}
+                className="w-full rounded-md bg-[#1E3A8A] py-2.5 min-h-[42px] text-sm font-semibold tracking-wide text-white hover:bg-[#1E40AF] transition-colors duration-150 disabled:opacity-60"
+              >
+                {loading ? 'MEMVERIFIKASI AKUN...' : 'MASUK KE SISTEM'}
+              </button>
+            </form>
+
+            <div className="mt-5 pt-4 border-t border-[#E2E8F0] flex flex-wrap items-center justify-between gap-2.5 text-xs">
+              <span className="text-[#475569]">Karyawan aktif belum menjadi anggota?</span>
+              <button
+                type="button"
+                onClick={() => {
+                  resetRegForm();
+                  setRegFeedback(null);
+                  setShowRegModal(true);
+                }}
+                className="inline-flex items-center gap-1.5 rounded-md border border-[#0369A1] bg-[#EFF6FF] px-3.5 py-2 min-h-[40px] font-semibold text-[#0369A1] hover:bg-[#DBEAFE] transition-colors duration-150"
+              >
+                <UserPlus className="h-3.5 w-3.5" /> Daftar Anggota Baru [I1]
+              </button>
+            </div>
           </div>
         </div>
 
-        {/* Right Login Form */}
-        <div className="md:col-span-7 flex flex-col justify-center px-7 py-10 sm:px-10">
-          <h2 className="text-xl sm:text-2xl font-bold text-[#0F172A]">Masuk ke Sistem Koperasi</h2>
-          <p className="mt-1 text-sm text-[#475569]">
-            Gunakan Nama Lengkap, NIP, No. Anggota, atau username petugas/pengurus yang terdaftar.
-          </p>
-
-          {error && (
-            <div className="mt-4 rounded-md border border-[#FECACA] bg-[#FEF2F2] px-3.5 py-2.5 text-xs font-medium text-[#991B1B]">
-              {error}
+        {/* Akun Pengelola & Info Akun Anggota (hanya tampil pada mode pengembangan DEV) */}
+        {import.meta.env.DEV && (
+          <div className="rounded-lg border border-[#CBD5E1] bg-white px-5 py-3.5 space-y-2.5">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+              <div className="text-xs text-[#475569]">
+                <span className="font-semibold text-[#1E3A8A]">Akun Pengelola Pengembangan</span> (password:{' '}
+                <code className="font-ledger rounded-xs border border-[#CBD5E1]/70 bg-[#EFF4FA] px-1.5 py-0.5 text-[11px] font-semibold text-[#0F172A]">password123</code>):
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                {DEMO_ACCOUNTS.map((acc) => (
+                  <button
+                    key={acc.username}
+                    type="button"
+                    onClick={() => {
+                      setUsername(acc.username);
+                      setPassword(acc.password);
+                    }}
+                    className="rounded-md border border-[#CBD5E1] bg-[#F8FAFC] px-3 py-1.5 min-h-[36px] text-xs font-medium text-[#0F172A] hover:border-[#1E3A8A] hover:bg-[#EFF6FF] hover:text-[#1E3A8A] transition-colors duration-150"
+                  >
+                    {acc.label} ({acc.username})
+                  </button>
+                ))}
+              </div>
             </div>
-          )}
-
-          <form onSubmit={handleSubmit} className="mt-6 space-y-4">
-            <div>
-              <label className="block text-sm font-semibold text-[#0F172A] mb-1.5">Nama / NIP / Username</label>
-              <input
-                type="text"
-                className="input-editable"
-                placeholder="contoh: Andi Pratama, 19980412001, atau petugas01"
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                required
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-semibold text-[#0F172A] mb-1.5">Password</label>
-              <input
-                type="password"
-                className="input-editable"
-                placeholder="Masukkan password akun Anda"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-              />
-            </div>
-
-            <p className="text-xs text-[#475569]">
-              Peran Akses: Petugas, Pengurus, dan Anggota
+            <p className="border-t border-[#EFF4FA] pt-2 text-xs leading-relaxed text-[#475569]">
+              Akun anggota awal aktif memakai NIP (
+              <code className="font-ledger rounded-xs border border-[#CBD5E1]/70 bg-[#EFF4FA] px-1 py-0.5 text-[11px] font-semibold text-[#0F172A]">19980412001</code> s.d.{' '}
+              <code className="font-ledger rounded-xs border border-[#CBD5E1]/70 bg-[#EFF4FA] px-1 py-0.5 text-[11px] font-semibold text-[#0F172A]">19971209005</code>, password:{' '}
+              <code className="font-ledger rounded-xs border border-[#CBD5E1]/70 bg-[#EFF4FA] px-1 py-0.5 text-[11px] font-semibold text-[#0F172A]">password123</code>). Karyawan lain mendaftar lewat{' '}
+              <strong className="text-[#0F172A]">Daftar Anggota Baru [I1]</strong> dengan setoran awal Simpanan Pokok.
             </p>
-
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full rounded-md bg-[#1E3A8A] py-3 min-h-[44px] text-sm font-semibold tracking-wide text-white hover:bg-[#1E40AF] transition-colors duration-150 disabled:opacity-60"
-            >
-              {loading ? 'MEMVERIFIKASI AKUN...' : 'MASUK KE SISTEM'}
-            </button>
-          </form>
-
-          <div className="mt-6 pt-4 border-t border-[#CBD5E1] flex flex-wrap items-center justify-between gap-2 text-xs">
-            <span className="text-[#475569]">Karyawan aktif belum menjadi anggota?</span>
-            <button
-              type="button"
-              onClick={() => {
-                resetRegForm();
-                setRegFeedback(null);
-                setShowRegModal(true);
-              }}
-              className="inline-flex items-center gap-1.5 rounded-md border border-[#0369A1] bg-[#EFF6FF] px-3 py-2 min-h-[44px] font-semibold text-[#0369A1] hover:bg-[#DBEAFE] transition-colors duration-150"
-            >
-              <UserPlus className="h-3.5 w-3.5" /> Daftar Anggota Baru [I1]
-            </button>
           </div>
-        </div>
+        )}
       </div>
-
-      {/* Akun Pengelola & Info Akun Anggota (hanya tampil pada mode pengembangan DEV) */}
-      {import.meta.env.DEV && (
-        <div className="mt-5 w-full max-w-4xl rounded-lg border border-[#CBD5E1] bg-white px-5 py-3.5 space-y-2">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="text-xs text-[#475569]">
-              <span className="font-semibold text-[#1E3A8A]">Akun Pengelola Pengembangan</span> (password:{' '}
-              <code className="font-ledger rounded-xs bg-[#EFF4FA] px-1.5 py-0.5 text-[#0F172A]">password123</code>):
-            </div>
-            <div className="flex flex-wrap gap-2">
-              {DEMO_ACCOUNTS.map((acc) => (
-                <button
-                  key={acc.username}
-                  type="button"
-                  onClick={() => {
-                    setUsername(acc.username);
-                    setPassword(acc.password);
-                  }}
-                  className="rounded-md border border-[#CBD5E1] bg-[#F8FAFC] px-3 py-1.5 min-h-[38px] text-xs font-medium text-[#0F172A] hover:border-[#1E3A8A] hover:bg-[#EFF6FF] hover:text-[#1E3A8A] transition-colors duration-150"
-                >
-                  {acc.label} ({acc.username})
-                </button>
-              ))}
-            </div>
-          </div>
-          <p className="text-xs text-[#475569]">
-            Akun anggota awal aktif memakai NIP (<code className="font-ledger rounded-xs bg-[#EFF4FA] px-1">19980412001</code> s.d.{' '}
-            <code className="font-ledger rounded-xs bg-[#EFF4FA] px-1">19971209005</code>, password:{' '}
-            <code className="font-ledger rounded-xs bg-[#EFF4FA] px-1">password123</code>). Karyawan lain mendaftar lewat{' '}
-            <strong>Daftar Anggota Baru [I1]</strong> dengan setoran awal Simpanan Pokok.
-          </p>
-        </div>
-      )}
 
       {/* Modal Pendaftaran Daring Calon Anggota [I1] */}
       {showRegModal && (
