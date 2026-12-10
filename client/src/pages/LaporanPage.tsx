@@ -46,6 +46,8 @@ export const LaporanPage: React.FC<LaporanPageProps> = ({ user, policy }) => {
   const [docModal, setDocModal] = useState<{ code: string; payload: Record<string, unknown> } | null>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [catatanO9, setCatatanO9] = useState('');
+  const [savingO9, setSavingO9] = useState(false);
 
   useEffect(() => {
     apiFetch<{ departemen: Array<{ kode_dept: string; nama_dept: string }> }>('/api/departemen')
@@ -116,15 +118,28 @@ export const LaporanPage: React.FC<LaporanPageProps> = ({ user, policy }) => {
   const handlePengesahanO9 = async (status: 'Disahkan' | 'Perlu Perbaikan') => {
     setStatusMsg(null);
     setErrorMsg(null);
+    const trimmedCatatan = catatanO9.trim();
+    if (status === 'Perlu Perbaikan' && !trimmedCatatan) {
+      setErrorMsg('Catatan perbaikan wajib diisi saat menandai Laporan [O9] Perlu Perbaikan agar Petugas mengetahui bagian yang perlu diperbaiki.');
+      return;
+    }
+    setSavingO9(true);
     try {
       const targetPeriode = periode.trim() || getCurrentPeriode();
       const res = await apiFetch<{ message: string }>('/api/reports/o9/pengesahan', {
         method: 'POST',
-        body: JSON.stringify({ periode_laporan: targetPeriode, status_pengesahan: status }),
+        body: JSON.stringify({
+          periode_laporan: targetPeriode,
+          status_pengesahan: status,
+          catatan: trimmedCatatan || undefined,
+        }),
       });
       setStatusMsg(res.message);
+      setCatatanO9('');
     } catch (e) {
       setErrorMsg((e as Error).message);
+    } finally {
+      setSavingO9(false);
     }
   };
 
@@ -212,23 +227,42 @@ export const LaporanPage: React.FC<LaporanPageProps> = ({ user, policy }) => {
 
         {/* Pengesahan [O9] toolbar strictly for Pengurus / Pimpinan */}
         {user.role === 'Pengurus' && (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] px-4 py-2.5 text-xs">
-            <span className="text-[#0F172A]">
-              <strong>Pengesahan Laporan Operasional [O9]</strong> (Periode {periode.trim() || getCurrentPeriode()}):
-            </span>
-            <div className="flex gap-2">
-              <button
-                onClick={() => handlePengesahanO9('Disahkan')}
-                className="rounded-md bg-[#1E3A8A] px-3 py-2 min-h-[40px] font-semibold text-white hover:bg-[#1E40AF]"
-              >
-                Sahkan [O9]
-              </button>
-              <button
-                onClick={() => handlePengesahanO9('Perlu Perbaikan')}
-                className="rounded-md bg-[#0369A1] px-3 py-2 min-h-[40px] font-semibold text-white hover:bg-[#075985]"
-              >
-                Tandai Perlu Perbaikan
-              </button>
+          <div className="rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] px-4 py-3 text-xs space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-[#0F172A]">
+                <strong>Pengesahan Laporan Operasional [O9]</strong> (Periode {periode.trim() || getCurrentPeriode()}):
+              </span>
+              <span className="text-[11px] text-[#475569]">
+                Catatan ikut tercatat di Audit Trail &amp; dikirim real-time ke notifikasi Petugas.
+              </span>
+            </div>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <input
+                type="text"
+                maxLength={300}
+                className="input-editable flex-1 min-w-[240px] bg-white text-xs"
+                placeholder="Catatan pengesahan / rincian perbaikan (wajib diisi jika Perlu Perbaikan)"
+                value={catatanO9}
+                onChange={(e) => setCatatanO9(e.target.value)}
+              />
+              <div className="flex flex-wrap gap-2 shrink-0">
+                <button
+                  type="button"
+                  disabled={savingO9}
+                  onClick={() => handlePengesahanO9('Disahkan')}
+                  className="rounded-md bg-[#1E3A8A] px-3.5 py-2 min-h-[40px] font-semibold text-white hover:bg-[#1E40AF] transition-colors duration-150 disabled:opacity-60"
+                >
+                  Sahkan [O9]
+                </button>
+                <button
+                  type="button"
+                  disabled={savingO9}
+                  onClick={() => handlePengesahanO9('Perlu Perbaikan')}
+                  className="rounded-md bg-[#0369A1] px-3.5 py-2 min-h-[40px] font-semibold text-white hover:bg-[#075985] transition-colors duration-150 disabled:opacity-60"
+                >
+                  Tandai Perlu Perbaikan
+                </button>
+              </div>
             </div>
           </div>
         )}

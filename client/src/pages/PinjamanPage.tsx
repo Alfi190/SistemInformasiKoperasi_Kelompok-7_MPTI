@@ -162,11 +162,19 @@ export const PinjamanPage: React.FC<PinjamanPageProps> = ({ user, policy, mode, 
     };
   }, [focusTarget?.nonce, loans.length, mode]);
 
+  const loadPrefill = async (noAnggota: string) => {
+    if (!noAnggota) return;
+    try {
+      const pf = await apiFetch<PinjamanPrefill>(`/api/pinjaman/prefill/${encodeURIComponent(noAnggota)}`);
+      setPrefill(pf);
+    } catch {
+      // Ignore transient prefill error
+    }
+  };
+
   useEffect(() => {
     if (!selectedAnggota) return;
-    apiFetch<PinjamanPrefill>(`/api/pinjaman/prefill/${encodeURIComponent(selectedAnggota)}`)
-      .then(setPrefill)
-      .catch(() => {});
+    loadPrefill(selectedAnggota);
   }, [selectedAnggota]);
 
   const selectLoanForDecision = (loan: PinjamanRow) => {
@@ -193,10 +201,49 @@ export const PinjamanPage: React.FC<PinjamanPageProps> = ({ user, policy, mode, 
     }
   };
 
+  const estNominal = Number(nominalDiajukan || 0);
+  const estTenor = Math.max(1, Number(tenorBulan || 12));
+  const estCicilan = estNominal > 0 ? Math.round(estNominal / estTenor) + Math.round((estNominal * policy.bunga_default_persen) / 100) : 0;
+
+  const sisaPlafonTersedia = prefill ? (prefill.sisa_plafon_tersedia ?? prefill.plafon_maksimal) : null;
+  const saldoKasTersedia =
+    prefill && user.role !== 'Anggota' && prefill.saldo_kas_koperasi !== null
+      ? prefill.saldo_kas_koperasi
+      : null;
+  const kapasitasAngsuranTersisa = prefill
+    ? (prefill.kapasitas_angsuran_tersisa ?? prefill.kapasitas_angsuran_maks)
+    : null;
+
+  const exceedsPlafon = estNominal > 0 && sisaPlafonTersedia !== null && estNominal > sisaPlafonTersedia;
+  const exceedsKas = estNominal > 0 && saldoKasTersedia !== null && estNominal > saldoKasTersedia;
+  const exceedsKapasitas = estCicilan > 0 && kapasitasAngsuranTersisa !== null && estCicilan > kapasitasAngsuranTersisa;
+  const hasNominalViolation = exceedsPlafon || exceedsKas || exceedsKapasitas;
+
   const handleSubmitPengajuan = async (e: React.FormEvent) => {
     e.preventDefault();
     setFeedback(null);
     if (!prefill) return;
+    if (exceedsPlafon && sisaPlafonTersedia !== null) {
+      setFeedback({
+        type: 'err',
+        text: `Nominal diajukan (${formatRp(estNominal)}) melebihi Sisa Plafon Tersedia (${formatRp(sisaPlafonTersedia)} dari Plafon ${prefill.policy.plafon_persen}% sebesar ${formatRp(prefill.plafon_maksimal)}).`,
+      });
+      return;
+    }
+    if (exceedsKas && saldoKasTersedia !== null) {
+      setFeedback({
+        type: 'err',
+        text: `Nominal diajukan (${formatRp(estNominal)}) melebihi Saldo Kas Koperasi tersedia saat ini (${formatRp(saldoKasTersedia)}).`,
+      });
+      return;
+    }
+    if (exceedsKapasitas && kapasitasAngsuranTersisa !== null) {
+      setFeedback({
+        type: 'err',
+        text: `Estimasi angsuran (${formatRp(estCicilan)}/bln) melebihi sisa kapasitas angsuran (${policy.rasio_gaji_maks_persen}% gaji bersih: ${formatRp(kapasitasAngsuranTersisa)}/bln). Coba perpanjang tenor atau kurangi nominal.`,
+      });
+      return;
+    }
     if (!dokFile) {
       setFeedback({ type: 'err', text: 'Dokumen pendukung (slip gaji & KTA) wajib diunggah.' });
       return;
@@ -221,7 +268,7 @@ export const PinjamanPage: React.FC<PinjamanPageProps> = ({ user, policy, mode, 
       setNominalDiajukan('');
       setTujuan('');
       setDokFile(null);
-      await loadAll();
+      await Promise.all([loadAll(), loadPrefill(selectedAnggota)]);
     } catch (err) {
       setFeedback({ type: 'err', text: (err as Error).message });
     } finally {
@@ -281,10 +328,6 @@ export const PinjamanPage: React.FC<PinjamanPageProps> = ({ user, policy, mode, 
 
   const activeLoanForDecision = loans.find((l) => l.no_pinjaman === selectedLoanNo);
   const pendingLoans = loans.filter((l) => l.status_pinjaman === 'Diajukan');
-
-  const estNominal = Number(nominalDiajukan || 0);
-  const estTenor = Math.max(1, Number(tenorBulan || 12));
-  const estCicilan = estNominal > 0 ? Math.round(estNominal / estTenor) + Math.round((estNominal * policy.bunga_default_persen) / 100) : 0;
 
   return (
     <div className="space-y-6">
@@ -396,32 +439,90 @@ export const PinjamanPage: React.FC<PinjamanPageProps> = ({ user, policy, mode, 
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-12 items-center gap-2">
-                <label className="sm:col-span-4 text-sm font-semibold text-[#0F172A]">Nominal Diajukan (Rp) *</label>
+              <div className="grid grid-cols-1 sm:grid-cols-12 items-start gap-2">
+                <label className="sm:col-span-4 pt-2.5 text-sm font-semibold text-[#0F172A]">Nominal Diajukan (Rp) *</label>
                 <div className="sm:col-span-8">
                   <input
                     type="number"
-                    min={100000}
-                    step={50000}
-                    className="input-editable font-ledger"
-                    placeholder="Nominal <= Sisa Plafon & <= Saldo Kas"
+                    min={1000}
+                    step={1000}
+                    aria-invalid={hasNominalViolation}
+                    className={`input-editable font-ledger ${
+                      hasNominalViolation
+                        ? 'border-[#991B1B] bg-[#FEF2F2]/50 text-[#991B1B] focus:border-[#991B1B]'
+                        : ''
+                    }`}
+                    placeholder={
+                      user.role === 'Anggota'
+                        ? 'Nominal <= Sisa Plafon Tersedia'
+                        : 'Nominal <= Sisa Plafon & <= Saldo Kas'
+                    }
                     value={nominalDiajukan}
                     onChange={(e) => setNominalDiajukan(e.target.value)}
                     required
                   />
-                  {estCicilan > 0 && prefill && (
-                    <p
-                      className={`mt-1 font-ledger text-[11px] font-medium ${
-                        estCicilan <= (prefill.kapasitas_angsuran_tersisa ?? prefill.kapasitas_angsuran_maks)
-                          ? 'text-[#1E3A8A]'
-                          : 'text-[#991B1B]'
+
+                  {prefill && estNominal === 0 && sisaPlafonTersedia !== null && sisaPlafonTersedia <= 0 && (
+                    <p className="mt-1.5 flex items-start gap-1.5 font-ledger text-[11px] font-medium text-[#991B1B]">
+                      <AlertCircle className="h-3.5 w-3.5 shrink-0 mt-0.5" />
+                      <span>Sisa Plafon Tersedia saat ini Rp 0. Tambah simpanan atau selesaikan pinjaman aktif terlebih dahulu.</span>
+                    </p>
+                  )}
+
+                  {prefill && estNominal > 0 && (
+                    <div
+                      className={`mt-2 rounded-md border px-3 py-2 space-y-1 font-ledger text-[11px] font-medium ${
+                        hasNominalViolation
+                          ? 'border-[#FECACA] bg-[#FEF2F2]'
+                          : 'border-[#BFDBFE] bg-[#EFF6FF]/60'
                       }`}
                     >
-                      Estimasi cicilan ({policy.bunga_default_persen}%/bln): {formatRp(estCicilan)}/bln &bull;{' '}
-                      {estCicilan <= (prefill.kapasitas_angsuran_tersisa ?? prefill.kapasitas_angsuran_maks)
-                        ? `Memenuhi batas <= ${policy.rasio_gaji_maks_persen}% gaji bersih`
-                        : `Melebihi sisa kapasitas ${policy.rasio_gaji_maks_persen}% gaji bersih!`}
-                    </p>
+                      {sisaPlafonTersedia !== null && (
+                        <p className={`flex items-start gap-1.5 ${exceedsPlafon ? 'text-[#991B1B]' : 'text-[#1E3A8A]'}`}>
+                          {exceedsPlafon ? (
+                            <AlertCircle className="h-3.5 w-3.5 shrink-0 mt-0.5" />
+                          ) : (
+                            <CheckCircle2 className="h-3.5 w-3.5 shrink-0 mt-0.5" />
+                          )}
+                          <span>
+                            {exceedsPlafon
+                              ? `Melebihi Sisa Plafon Tersedia (${formatRp(sisaPlafonTersedia)} dari Plafon ${prefill.policy.plafon_persen}% sebesar ${formatRp(prefill.plafon_maksimal)})!`
+                              : `Sesuai Sisa Plafon Tersedia (${formatRp(sisaPlafonTersedia)})`}
+                          </span>
+                        </p>
+                      )}
+
+                      {saldoKasTersedia !== null && (
+                        <p className={`flex items-start gap-1.5 ${exceedsKas ? 'text-[#991B1B]' : 'text-[#1E3A8A]'}`}>
+                          {exceedsKas ? (
+                            <AlertCircle className="h-3.5 w-3.5 shrink-0 mt-0.5" />
+                          ) : (
+                            <CheckCircle2 className="h-3.5 w-3.5 shrink-0 mt-0.5" />
+                          )}
+                          <span>
+                            {exceedsKas
+                              ? `Melebihi Saldo Kas Koperasi tersedia (${formatRp(saldoKasTersedia)})!`
+                              : `Saldo Kas Koperasi mencukupi (${formatRp(saldoKasTersedia)})`}
+                          </span>
+                        </p>
+                      )}
+
+                      {estCicilan > 0 && kapasitasAngsuranTersisa !== null && (
+                        <p className={`flex items-start gap-1.5 ${exceedsKapasitas ? 'text-[#991B1B]' : 'text-[#1E3A8A]'}`}>
+                          {exceedsKapasitas ? (
+                            <AlertCircle className="h-3.5 w-3.5 shrink-0 mt-0.5" />
+                          ) : (
+                            <CheckCircle2 className="h-3.5 w-3.5 shrink-0 mt-0.5" />
+                          )}
+                          <span>
+                            Estimasi cicilan ({policy.bunga_default_persen}%/bln): {formatRp(estCicilan)}/bln &bull;{' '}
+                            {exceedsKapasitas
+                              ? `Melebihi sisa kapasitas ${policy.rasio_gaji_maks_persen}% gaji bersih (${formatRp(kapasitasAngsuranTersisa)}/bln)!`
+                              : `Memenuhi batas <= ${policy.rasio_gaji_maks_persen}% gaji bersih`}
+                          </span>
+                        </p>
+                      )}
+                    </div>
                   )}
                 </div>
               </div>
