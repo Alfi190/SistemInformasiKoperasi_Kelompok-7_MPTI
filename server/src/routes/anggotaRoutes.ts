@@ -679,6 +679,16 @@ router.patch('/anggota/:no_anggota', requireAuth, requireRole('Petugas'), (req: 
     });
   });
 
+  let settlementHrd: {
+    no_anggota: string;
+    sisa_pinjaman: number;
+    saldo_simpanan: number;
+    potong_simpanan: number;
+    potong_pesangon_hrd: number;
+    sisa_simpanan_dikembalikan: number;
+  } | null = null;
+  let extraMessage = '';
+
   if (existing.status_anggota !== 'Aktif' && nextStatus === 'Aktif') {
     notifyMember(noAnggota, {
       judul: 'Pendaftaran Anggota Anda Diterima',
@@ -689,9 +699,50 @@ router.patch('/anggota/:no_anggota', requireAuth, requireRole('Petugas'), (req: 
       referensi_id: noAnggota,
     });
   } else if (existing.status_anggota === 'Aktif' && nextStatus === 'Non-Aktif') {
+    const bal = getMemberBalances({ no_anggota: noAnggota })[0];
+    let memberWarningSuffix = '';
+    if (bal && bal.sisa_pinjaman > 0) {
+      const sisaPinjaman = bal.sisa_pinjaman;
+      const saldoSimpanan = bal.saldo_simpanan;
+      const potongSimpanan = Math.min(sisaPinjaman, saldoSimpanan);
+      const potongPesangonHrd = Math.max(0, sisaPinjaman - saldoSimpanan);
+      const sisaSimpananDikembalikan = Math.max(0, saldoSimpanan - sisaPinjaman);
+
+      settlementHrd = {
+        no_anggota: noAnggota,
+        sisa_pinjaman: sisaPinjaman,
+        saldo_simpanan: saldoSimpanan,
+        potong_simpanan: potongSimpanan,
+        potong_pesangon_hrd: potongPesangonHrd,
+        sisa_simpanan_dikembalikan: sisaSimpananDikembalikan,
+      };
+
+      const detailSettlement = `Sisa pinjaman Rp ${sisaPinjaman.toLocaleString('id-ID')} diperhitungkan melalui potongan Saldo Simpanan Rp ${potongSimpanan.toLocaleString('id-ID')} + potongan uang pesangon/gaji terakhir melalui HRD Rp ${potongPesangonHrd.toLocaleString('id-ID')}.`;
+      extraMessage = ` Perhatian Penyelesaian Resign/HRD: ${detailSettlement}`;
+      memberWarningSuffix = ` ${detailSettlement}`;
+
+      recordLog({
+        id_user: req.user!.id_user,
+        aktivitas: 'Penyelesaian Pinjaman Resign via Simpanan & HRD',
+        keterangan: `Keanggotaan ${existing.nama} (${noAnggota}) dinonaktifkan dengan pinjaman belum lunas. ${detailSettlement}`,
+        kategori: 'SI_PERSONALIA',
+        referensi_id: noAnggota,
+        nominal_perubahan: sisaPinjaman,
+      });
+
+      notifyRole('Pengurus', {
+        judul: 'Penyelesaian Pinjaman Anggota Non-Aktif / Resign',
+        pesan: `${existing.nama} (${noAnggota}) dinonaktifkan dengan pinjaman aktif. ${detailSettlement}`,
+        tipe: 'warning',
+        kategori: 'PINJAMAN',
+        target_nav: 'pinjaman',
+        referensi_id: noAnggota,
+      });
+    }
+
     notifyMember(noAnggota, {
       judul: 'Status Keanggotaan Dinonaktifkan',
-      pesan: `Status keanggotaan Anda (${noAnggota}) diubah menjadi Non-Aktif oleh Petugas Koperasi.`,
+      pesan: `Status keanggotaan Anda (${noAnggota}) diubah menjadi Non-Aktif oleh Petugas Koperasi.${memberWarningSuffix}`,
       tipe: 'warning',
       kategori: 'KEANGGOTAAN',
       target_nav: 'anggota',
@@ -699,7 +750,10 @@ router.patch('/anggota/:no_anggota', requireAuth, requireRole('Petugas'), (req: 
     });
   }
 
-  res.json({ message: `Data anggota berhasil diperbarui (Status: ${nextStatus}).` });
+  res.json({
+    message: `Data anggota berhasil diperbarui (Status: ${nextStatus}).${extraMessage}`,
+    settlement_hrd: settlementHrd,
+  });
 });
 
 export default router;

@@ -2,7 +2,9 @@ import { Router } from 'express';
 import bcrypt from 'bcryptjs';
 import { db, runInTransaction } from '../db/database.js';
 import { requireAuth, requireRole, type AuthedRequest, type UserRole } from '../middleware/auth.js';
+import { getMemberBalances } from '../services/balanceService.js';
 import { recordLog } from '../services/logService.js';
+import { notifyRole } from '../services/notificationService.js';
 import { getPolicy, updatePolicy } from '../services/policyService.js';
 
 const router = Router();
@@ -147,8 +149,9 @@ router.patch('/pegawai/:nip', requireAuth, requireRole('Pengurus'), (req: Authed
     return;
   }
 
+  const nextStatusPegawai = status_pegawai ?? existing.status_pegawai;
   db.prepare(`UPDATE pegawai SET status_pegawai = ?, gaji_bersih = ?, potongan_berjalan = ? WHERE nip = ?`).run(
-    status_pegawai ?? existing.status_pegawai,
+    nextStatusPegawai,
     nextGaji,
     nextPotongan,
     nip
@@ -157,12 +160,82 @@ router.patch('/pegawai/:nip', requireAuth, requireRole('Pengurus'), (req: Authed
   recordLog({
     id_user: req.user!.id_user,
     aktivitas: 'Pembaruan Data Simulasi SI Personalia / Penggajian',
-    keterangan: `Data pegawai ${existing.nama} (${nip}) diperbarui.`,
+    keterangan: `Data pegawai ${existing.nama} (${nip}) diperbarui (status: ${nextStatusPegawai}).`,
     kategori: 'SI_PERSONALIA',
     referensi_id: nip,
   });
 
-  res.json({ message: 'Data pegawai berhasil diperbarui.' });
+  let settlementHrd: {
+    no_anggota: string;
+    sisa_pinjaman: number;
+    saldo_simpanan: number;
+    potong_simpanan: number;
+    potong_pesangon_hrd: number;
+    sisa_simpanan_dikembalikan: number;
+  } | null = null;
+  let extraMessage = '';
+
+  // Jika pegawai menjadi Non-Aktif (resign/berhenti) dan masih memiliki sisa pinjaman koperasi,
+  // hitung penyelesaian otomatis: potong saldo simpanan + uang pesangon/gaji terakhir melalui HRD.
+  if (existing.status_pegawai !== 'Non-Aktif' && nextStatusPegawai === 'Non-Aktif') {
+    const memberRow = db.prepare(`SELECT no_anggota FROM anggota WHERE nip = ?`).get(nip) as
+      | { no_anggota: string }
+      | undefined;
+    if (memberRow) {
+      const bal = getMemberBalances({ no_anggota: memberRow.no_anggota })[0];
+      if (bal && bal.sisa_pinjaman > 0) {
+        const sisaPinjaman = bal.sisa_pinjaman;
+        const saldoSimpanan = bal.saldo_simpanan;
+        const potongSimpanan = Math.min(sisaPinjaman, saldoSimpanan);
+        const potongPesangonHrd = Math.max(0, sisaPinjaman - saldoSimpanan);
+        const sisaSimpananDikembalikan = Math.max(0, saldoSimpanan - sisaPinjaman);
+
+        settlementHrd = {
+          no_anggota: memberRow.no_anggota,
+          sisa_pinjaman: sisaPinjaman,
+          saldo_simpanan: saldoSimpanan,
+          potong_simpanan: potongSimpanan,
+          potong_pesangon_hrd: potongPesangonHrd,
+          sisa_simpanan_dikembalikan: sisaSimpananDikembalikan,
+        };
+
+        const detailSettlement = `Sisa pinjaman Rp ${sisaPinjaman.toLocaleString('id-ID')} diselesaikan via potong Saldo Simpanan Rp ${potongSimpanan.toLocaleString('id-ID')} + potongan pesangon/gaji terakhir melalui HRD Rp ${potongPesangonHrd.toLocaleString('id-ID')}.`;
+        extraMessage = ` Perhatian Resign/HRD: ${detailSettlement}`;
+
+        recordLog({
+          id_user: req.user!.id_user,
+          aktivitas: 'Penyelesaian Pinjaman Resign via Simpanan & HRD',
+          keterangan: `Pegawai ${existing.nama} (${memberRow.no_anggota}) berstatus Non-Aktif dengan pinjaman belum lunas. ${detailSettlement}`,
+          kategori: 'SI_PERSONALIA',
+          referensi_id: memberRow.no_anggota,
+          nominal_perubahan: sisaPinjaman,
+        });
+
+        notifyRole('Petugas', {
+          judul: 'Tindak Lanjut Penyelesaian Pinjaman Karyawan Resign',
+          pesan: `${existing.nama} (${memberRow.no_anggota}) berstatus Non-Aktif di SI Personalia. ${detailSettlement}`,
+          tipe: 'warning',
+          kategori: 'PINJAMAN',
+          target_nav: 'pinjaman',
+          referensi_id: memberRow.no_anggota,
+        });
+
+        notifyRole('Pengurus', {
+          judul: 'Laporan Penyelesaian Pinjaman Resign via HRD',
+          pesan: `${existing.nama} (${memberRow.no_anggota}) berstatus Non-Aktif di SI Personalia. ${detailSettlement}`,
+          tipe: 'warning',
+          kategori: 'PINJAMAN',
+          target_nav: 'pinjaman',
+          referensi_id: memberRow.no_anggota,
+        });
+      }
+    }
+  }
+
+  res.json({
+    message: `Data pegawai berhasil diperbarui.${extraMessage}`,
+    settlement_hrd: settlementHrd,
+  });
 });
 
 // Users & Roles
@@ -319,10 +392,11 @@ router.get('/policy', requireAuth, (_req, res) => {
 router.put('/policy', requireAuth, requireRole('Pengurus'), (req: AuthedRequest, res) => {
   try {
     const next = updatePolicy(req.body);
+    const kelipatan = Number((next.plafon_persen / 100).toFixed(2));
     recordLog({
       id_user: req.user!.id_user,
       aktivitas: 'Pembaruan Kebijakan Koperasi',
-      keterangan: `Kebijakan diperbarui: SP Rp ${next.simpanan_pokok}, SW Rp ${next.simpanan_wajib}, Plafon ${next.plafon_persen}%, Rasio Gaji ${next.rasio_gaji_maks_persen}%, Bunga ${next.bunga_default_persen}%.`,
+      keterangan: `Kebijakan diperbarui: SP Rp ${next.simpanan_pokok}, SW Rp ${next.simpanan_wajib}, Plafon ${next.plafon_persen}% (${kelipatan}x simpanan), Rasio Gaji ${next.rasio_gaji_maks_persen}%, Bunga ${next.bunga_default_persen}%.`,
       kategori: 'SISTEM',
     });
     res.json({ message: 'Kebijakan koperasi berhasil disimpan.', policy: next });

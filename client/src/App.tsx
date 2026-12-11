@@ -17,7 +17,7 @@ const HakAksesLogPage = lazy(() => import('./pages/HakAksesLogPage').then((m) =>
 const DEFAULT_POLICY: PolicyConfig = {
   simpanan_pokok: 100000,
   simpanan_wajib: 50000,
-  plafon_persen: 80,
+  plafon_persen: 300,
   rasio_gaji_maks_persen: 35,
   bunga_default_persen: 1,
   kop_surat: {

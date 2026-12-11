@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { CheckCircle2, Settings, ShieldCheck, Users, Activity } from 'lucide-react';
-import { apiFetch, formatRp } from '../lib/api';
+import { apiFetch, formatPlafonLabel, formatRp } from '../lib/api';
 import { showFeedbackPopup } from '../components/FeedbackPopupHost';
 import type { AuthUser, PolicyConfig, UserRole } from '../types';
 
@@ -565,22 +565,35 @@ export const HakAksesLogPage: React.FC<HakAksesLogPageProps> = ({ user, policy, 
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-[#334155] mb-1">Plafon Maksimal Pinjaman (% Saldo)</label>
+              <label className="block text-xs font-medium text-[#334155] mb-1">
+                Plafon Maksimal Pinjaman (% Total Simpanan / Kelipatan)
+              </label>
               <input
                 type="number"
+                min={200}
+                max={500}
+                step={10}
                 className="input-editable font-ledger tabular-nums"
                 value={policyForm.plafon_persen}
                 onChange={(e) => setPolicyForm({ ...policyForm, plafon_persen: Number(e.target.value) })}
               />
+              <p className="mt-1 text-[11px] text-[#475569]">
+                Aktif: <strong className="text-[#1E3A8A]">{formatPlafonLabel(policyForm.plafon_persen)} total simpanan</strong> (rentang Kopkar: 200% - 500% / 2x - 5x).
+              </p>
             </div>
             <div>
-              <label className="block text-xs font-medium text-[#334155] mb-1">Batas Angsuran (% Gaji Bersih)</label>
+              <label className="block text-xs font-medium text-[#334155] mb-1">Batas Angsuran (% Gaji Bersih / THP)</label>
               <input
                 type="number"
+                min={1}
+                max={50}
                 className="input-editable font-ledger tabular-nums"
                 value={policyForm.rasio_gaji_maks_persen}
                 onChange={(e) => setPolicyForm({ ...policyForm, rasio_gaji_maks_persen: Number(e.target.value) })}
               />
+              <p className="mt-1 text-[11px] text-[#475569]">
+                Standar Kopkar: 30% - 35% dari gaji bersih (Take Home Pay) via potong gaji otomatis.
+              </p>
             </div>
             <div>
               <label className="block text-xs font-medium text-[#334155] mb-1">Bunga / Jasa Default (% / Bulan)</label>
@@ -604,6 +617,21 @@ export const HakAksesLogPage: React.FC<HakAksesLogPageProps> = ({ user, policy, 
               />
             </div>
           </div>
+          <div className="rounded-md border border-[#BFDBFE] bg-[#EFF6FF] p-3.5 text-xs text-[#1E3A8A] space-y-1">
+            <div className="font-bold">Ketentuan Pengaman Pinjaman Koperasi Karyawan (Kopkar)</div>
+            <ul className="list-disc pl-4 space-y-0.5 text-[#334155]">
+              <li>
+                Plafon pinjaman berbasis kelipatan total simpanan (<strong>2x - 5x / 200% - 500%</strong>) dengan tetap memvalidasi kecukupan Saldo Kas Koperasi.
+              </li>
+              <li>
+                Pengaman utama berupa <strong>potong gaji otomatis (SI Penggajian)</strong> dengan total angsuran maksimal <strong>{policyForm.rasio_gaji_maks_persen}%</strong> dari gaji bersih (Take Home Pay).
+              </li>
+              <li>
+                <strong>Klausul Resign / Berhenti Kerja:</strong> Apabila karyawan resign sebelum pinjaman lunas, sisa pinjaman dipotong langsung dari saldo simpanan anggota ditambah pemotongan uang pesangon/gaji terakhir melalui HRD.
+              </li>
+            </ul>
+          </div>
+
           <button
             type="submit"
             className="min-h-[42px] rounded-md bg-[#1E3A8A] px-6 py-2 text-xs font-semibold text-white hover:bg-[#1E40AF] transition"

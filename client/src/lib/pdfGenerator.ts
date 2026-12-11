@@ -1,6 +1,6 @@
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
-import { formatDateID, formatRp, terbilangID } from './api';
+import { formatDateID, formatPlafonLabel, formatRp, terbilangID } from './api';
 import type { PolicyConfig } from '../types';
 
 function drawKopSurat(doc: jsPDF, policy: PolicyConfig, title: string, subtitle: string): number {
@@ -255,12 +255,16 @@ export function generateOfficialPdf(code: string, payload: Record<string, unknow
             'Evaluasi Kebijakan Koperasi',
             isRejected
               ? `Ditolak: ${String(p.alasan_penolakan || '-')}`
-              : `Lolos (<= Plafon ${policy.plafon_persen}% & <= ${policy.rasio_gaji_maks_persen}% Gaji Bersih)`,
+              : `Lolos (<= Plafon ${formatPlafonLabel(policy.plafon_persen)} simpanan & <= ${policy.rasio_gaji_maks_persen}% Gaji Bersih / THP)`,
           ],
           ['Jumlah Disetujui', formatRp(Number(p.jumlah_pinjaman || 0))],
           ['Jangka Waktu / Nilai Cicilan', `${p.jumlah_cicilan_kali || 0} bulan | ${formatRp(Number(p.nilai_cicilan || 0))}/bln`],
           ['Tanggal Pencairan / Jatuh Tempo', `${formatDateID(String(p.tgl_pencairan || ''))} | Tgl ${p.tgl_jatuh_tempo_hari || 25} tiap bulan`],
           ['Metode Pembayaran', 'WAJIB POTONG GAJI LANGSUNG'],
+          [
+            'Ketentuan Resign / PHK (HRD)',
+            'Jika karyawan resign sebelum lunas, sisa pinjaman dipotong dari saldo simpanan + uang pesangon/gaji terakhir melalui HRD.',
+          ],
           ['Alasan Penolakan (jika ditolak)', String(p.alasan_penolakan || '-')],
         ],
       });
@@ -395,9 +399,15 @@ export function generateOfficialPdf(code: string, payload: Record<string, unknow
         14,
         lastY + 7
       );
+      doc.setFontSize(7.5);
+      doc.text(
+        'Ketentuan Resign: Jika karyawan resign sebelum lunas, sisa pinjaman dipotong dari saldo simpanan + uang pesangon/gaji terakhir via HRD.',
+        14,
+        lastY + 12
+      );
       drawSignatures(
         doc,
-        lastY + 10,
+        lastY + 16,
         policy.kop_surat.kota,
         sig.left_label || 'Diterima oleh, Anggota',
         sig.right_label || 'Disusun oleh, Pengurus Koperasi',

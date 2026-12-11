@@ -9,7 +9,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { apiFetch, formatRp, formatRpCompact } from '../lib/api';
+import { apiFetch, formatPlafonLabel, formatRp, formatRpCompact } from '../lib/api';
 import type { CooperativeSummary, MemberBalance, NavKey, PolicyConfig, UserRole } from '../types';
 
 interface DashboardData {
@@ -165,7 +165,9 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ policy, onNavigate
           </div>
 
           <div className="rounded-lg border border-[#CBD5E1] bg-[#EFF4FA] p-4">
-            <div className="text-xs font-semibold text-[#334155]">Sisa Pinjaman &amp; Plafon ({policy.plafon_persen}%)</div>
+            <div className="text-xs font-semibold text-[#334155]">
+              Sisa Pinjaman &amp; Plafon ({formatPlafonLabel(policy.plafon_persen)})
+            </div>
             <div className="mt-1.5 font-ledger text-xl font-bold text-[#0369A1]">
               {formatRp(member_balance.sisa_pinjaman)}
             </div>

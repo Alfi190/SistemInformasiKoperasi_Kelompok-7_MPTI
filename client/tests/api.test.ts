@@ -2,6 +2,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   formatDateID,
+  formatPlafonLabel,
   formatRp,
   formatRpCompact,
   getCurrentPeriode,
@@ -32,5 +33,12 @@ describe('SI Koperasi PT ABC - Client Utility Unit Tests', () => {
 
   it('returns current period in MM/YYYY format', () => {
     assert.match(getCurrentPeriode(), /^\d{2}\/\d{4}$/);
+  });
+
+  it('formats loan plafon percentage with multiplier label accurately', () => {
+    assert.equal(formatPlafonLabel(300), '300% (3x)');
+    assert.equal(formatPlafonLabel(250), '250% (2,5x)');
+    assert.equal(formatPlafonLabel(500), '500% (5x)');
+    assert.equal(formatPlafonLabel(0), '0%');
   });
 });

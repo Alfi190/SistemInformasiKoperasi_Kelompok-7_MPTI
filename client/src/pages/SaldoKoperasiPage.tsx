@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { FileSpreadsheet, Printer, Wallet } from 'lucide-react';
-import { apiFetch, downloadAuthenticatedFile, formatDateID, formatRp } from '../lib/api';
+import { apiFetch, downloadAuthenticatedFile, formatDateID, formatPlafonLabel, formatRp } from '../lib/api';
 import { DocumentModal } from '../components/DocumentModal';
 import { showFeedbackPopup } from '../components/FeedbackPopupHost';
 import type { AuthUser, CooperativeSummary, MemberBalance, PolicyConfig } from '../types';
@@ -185,7 +185,7 @@ export const SaldoKoperasiPage: React.FC<SaldoKoperasiPageProps> = ({ user, poli
                 <th className="px-3 py-2.5 text-right">Simp. Wajib</th>
                 <th className="px-3 py-2.5 text-right">Simp. Sukarela</th>
                 <th className="px-3 py-2.5 text-right">Total Simpanan</th>
-                <th className="px-3 py-2.5 text-right">Plafon Maks ({policy.plafon_persen}%)</th>
+                <th className="px-3 py-2.5 text-right">Plafon Maks ({formatPlafonLabel(policy.plafon_persen)})</th>
                 <th className="px-3 py-2.5 text-right">Sisa Pinjaman</th>
               </tr>
             </thead>

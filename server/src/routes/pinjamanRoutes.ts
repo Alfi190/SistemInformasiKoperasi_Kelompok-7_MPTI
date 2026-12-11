@@ -9,6 +9,11 @@ import { getPolicy } from '../services/policyService.js';
 
 const router = Router();
 
+function formatPlafonMul(persen: number): string {
+  const mul = persen / 100;
+  return Number.isInteger(mul) ? `${mul}x` : `${mul.toFixed(2).replace(/\.?0+$/, '').replace('.', ',')}x`;
+}
+
 function nextPinjamanNumber(): string {
   const year = String(new Date().getFullYear());
   const row = db
@@ -23,7 +28,7 @@ function buildPrefillData(noAnggota: string, excludeNoPinjaman?: string) {
   const member = db
     .prepare(`
       SELECT a.no_anggota, a.nip, a.status_anggota, p.nama, p.kode_dept, d.nama_dept, p.jabatan,
-             p.gaji_bersih, p.potongan_berjalan
+             p.status_pegawai, p.gaji_bersih, p.potongan_berjalan
       FROM anggota a
       JOIN pegawai p ON p.nip = a.nip
       JOIN departemen d ON d.kode_dept = p.kode_dept
@@ -38,6 +43,7 @@ function buildPrefillData(noAnggota: string, excludeNoPinjaman?: string) {
         kode_dept: string;
         nama_dept: string;
         jabatan: string;
+        status_pegawai: string;
         gaji_bersih: number;
         potongan_berjalan: number;
       }
@@ -96,6 +102,7 @@ function buildPrefillData(noAnggota: string, excludeNoPinjaman?: string) {
     nama_dept: member.nama_dept,
     jabatan: member.jabatan,
     status_anggota: member.status_anggota,
+    status_pegawai: member.status_pegawai,
     saldo_simpanan: bal?.saldo_simpanan || 0,
     plafon_maksimal: plafonMaksimal,
     sisa_pinjaman_aktif: sisaPinjamanAktif,
@@ -224,6 +231,13 @@ router.post('/', requireAuth, requireRole('Petugas', 'Anggota'), upload.single('
     fail(400, 'Anggota tidak ditemukan atau tidak berstatus Aktif.');
     return;
   }
+  if (prefill.status_pegawai !== 'Aktif') {
+    fail(
+      400,
+      'Pengajuan ditolak: status pegawai di SI Personalia adalah Non-Aktif (resign/berhenti) sehingga tidak memenuhi syarat potong gaji otomatis.'
+    );
+    return;
+  }
   if (!dokFilename) {
     fail(400, 'Dokumen pendukung (slip gaji & KTA) wajib diunggah.');
     return;
@@ -237,11 +251,11 @@ router.post('/', requireAuth, requireRole('Petugas', 'Anggota'), upload.single('
     return;
   }
 
-  // Validate against net Plafon Maksimal (after active + pending loans) and Saldo Kas Koperasi
+  // Validate against net Plafon Maksimal (kelipatan simpanan, after active + pending loans) and Saldo Kas Koperasi
   if (jumlahDiajukan > prefill.sisa_plafon_tersedia) {
     fail(
       400,
-      `Nominal diajukan (Rp ${jumlahDiajukan.toLocaleString('id-ID')}) melebihi Sisa Plafon Tersedia (Rp ${prefill.sisa_plafon_tersedia.toLocaleString('id-ID')} dari Plafon ${prefill.policy.plafon_persen}% sebesar Rp ${prefill.plafon_maksimal.toLocaleString('id-ID')}).`
+      `Nominal diajukan (Rp ${jumlahDiajukan.toLocaleString('id-ID')}) melebihi Sisa Plafon Tersedia (Rp ${prefill.sisa_plafon_tersedia.toLocaleString('id-ID')} dari Plafon ${prefill.policy.plafon_persen}% / ${formatPlafonMul(prefill.policy.plafon_persen)} simpanan sebesar Rp ${prefill.plafon_maksimal.toLocaleString('id-ID')}).`
     );
     return;
   }
@@ -435,6 +449,12 @@ router.post('/:no_pinjaman/keputusan', requireAuth, requireRole('Pengurus'), (re
     res.status(400).json({ error: `Tidak dapat menyetujui pinjaman karena anggota ${prefill.nama_anggota} berstatus Non-Aktif.` });
     return;
   }
+  if (prefill.status_pegawai !== 'Aktif') {
+    res.status(400).json({
+      error: `Tidak dapat menyetujui pinjaman karena status pegawai ${prefill.nama_anggota} di SI Personalia adalah Non-Aktif (resign/berhenti).`,
+    });
+    return;
+  }
 
   const approvedAmount = Number(jumlah_disetujui ?? loan.jumlah_diajukan);
   const approvedTenor = Number(tenor_bulan ?? loan.jumlah_cicilan_kali);
@@ -461,7 +481,7 @@ router.post('/:no_pinjaman/keputusan', requireAuth, requireRole('Pengurus'), (re
 
   if (approvedAmount > prefill.sisa_plafon_tersedia) {
     res.status(400).json({
-      error: `Jumlah disetujui (Rp ${approvedAmount.toLocaleString('id-ID')}) melebihi sisa plafon tersedia kebijakan ${prefill.policy.plafon_persen}% (Rp ${prefill.sisa_plafon_tersedia.toLocaleString('id-ID')}).`,
+      error: `Jumlah disetujui (Rp ${approvedAmount.toLocaleString('id-ID')}) melebihi sisa plafon tersedia kebijakan ${prefill.policy.plafon_persen}% / ${formatPlafonMul(prefill.policy.plafon_persen)} simpanan (Rp ${prefill.sisa_plafon_tersedia.toLocaleString('id-ID')}).`,
     });
     return;
   }

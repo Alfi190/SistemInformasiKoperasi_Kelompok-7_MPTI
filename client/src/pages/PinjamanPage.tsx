@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { AlertCircle, CheckCircle2, FileText, Paperclip, Upload } from 'lucide-react';
-import { apiFetch, formatDateID, formatRp, openAuthenticatedAttachment } from '../lib/api';
+import { apiFetch, formatDateID, formatPlafonLabel, formatRp, openAuthenticatedAttachment } from '../lib/api';
 import { DocumentModal } from '../components/DocumentModal';
 import { showFeedbackPopup } from '../components/FeedbackPopupHost';
 import type { AuthUser, NotificationFocus, PolicyConfig } from '../types';
@@ -11,6 +11,8 @@ interface PinjamanPrefill {
   nama_anggota: string;
   nama_dept: string;
   jabatan: string;
+  status_anggota?: string;
+  status_pegawai?: string;
   saldo_simpanan: number;
   plafon_maksimal: number;
   sisa_pinjaman_aktif: number;
@@ -223,10 +225,17 @@ export const PinjamanPage: React.FC<PinjamanPageProps> = ({ user, policy, mode, 
     e.preventDefault();
     setFeedback(null);
     if (!prefill) return;
+    if (prefill.status_pegawai === 'Non-Aktif') {
+      setFeedback({
+        type: 'err',
+        text: 'Pengajuan ditolak: status pegawai di SI Personalia adalah Non-Aktif (resign/berhenti) sehingga tidak memenuhi syarat potong gaji otomatis.',
+      });
+      return;
+    }
     if (exceedsPlafon && sisaPlafonTersedia !== null) {
       setFeedback({
         type: 'err',
-        text: `Nominal diajukan (${formatRp(estNominal)}) melebihi Sisa Plafon Tersedia (${formatRp(sisaPlafonTersedia)} dari Plafon ${prefill.policy.plafon_persen}% sebesar ${formatRp(prefill.plafon_maksimal)}).`,
+        text: `Nominal diajukan (${formatRp(estNominal)}) melebihi Sisa Plafon Tersedia (${formatRp(sisaPlafonTersedia)} dari Plafon ${formatPlafonLabel(prefill.policy.plafon_persen)} sebesar ${formatRp(prefill.plafon_maksimal)}).`,
       });
       return;
     }
@@ -390,7 +399,7 @@ export const PinjamanPage: React.FC<PinjamanPageProps> = ({ user, policy, mode, 
                       className="input-readonly font-ledger text-xs font-semibold text-[#1E3A8A]"
                       value={
                         prefill
-                          ? `Plafon ${prefill.policy.plafon_persen}% = ${formatRp(prefill.plafon_maksimal)} | Sisa Plafon Tersedia: ${formatRp(prefill.sisa_plafon_tersedia ?? prefill.plafon_maksimal)}`
+                          ? `Plafon ${formatPlafonLabel(prefill.policy.plafon_persen)} = ${formatRp(prefill.plafon_maksimal)} | Sisa Plafon Tersedia: ${formatRp(prefill.sisa_plafon_tersedia ?? prefill.plafon_maksimal)}`
                           : ''
                       }
                     />
@@ -462,6 +471,13 @@ export const PinjamanPage: React.FC<PinjamanPageProps> = ({ user, policy, mode, 
                     required
                   />
 
+                  {prefill?.status_pegawai === 'Non-Aktif' && (
+                    <p className="mt-1.5 flex items-start gap-1.5 font-ledger text-[11px] font-medium text-[#991B1B]">
+                      <AlertCircle className="h-3.5 w-3.5 shrink-0 mt-0.5" />
+                      <span>Status pegawai Non-Aktif (resign/berhenti) di SI Personalia. Pinjaman baru tidak dapat diajukan.</span>
+                    </p>
+                  )}
+
                   {prefill && estNominal === 0 && sisaPlafonTersedia !== null && sisaPlafonTersedia <= 0 && (
                     <p className="mt-1.5 flex items-start gap-1.5 font-ledger text-[11px] font-medium text-[#991B1B]">
                       <AlertCircle className="h-3.5 w-3.5 shrink-0 mt-0.5" />
@@ -486,7 +502,7 @@ export const PinjamanPage: React.FC<PinjamanPageProps> = ({ user, policy, mode, 
                           )}
                           <span>
                             {exceedsPlafon
-                              ? `Melebihi Sisa Plafon Tersedia (${formatRp(sisaPlafonTersedia)} dari Plafon ${prefill.policy.plafon_persen}% sebesar ${formatRp(prefill.plafon_maksimal)})!`
+                              ? `Melebihi Sisa Plafon Tersedia (${formatRp(sisaPlafonTersedia)} dari Plafon ${formatPlafonLabel(prefill.policy.plafon_persen)} sebesar ${formatRp(prefill.plafon_maksimal)})!`
                               : `Sesuai Sisa Plafon Tersedia (${formatRp(sisaPlafonTersedia)})`}
                           </span>
                         </p>
@@ -581,8 +597,8 @@ export const PinjamanPage: React.FC<PinjamanPageProps> = ({ user, policy, mode, 
               </div>
 
               <div className="pt-3 border-t border-[#CBD5E1] flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-                <p className="text-xs italic text-[#475569]">
-                  Sistem memvalidasi: nominal &le; Saldo Kas &amp; &le; plafon kebijakan, serta angsuran &le; {policy.rasio_gaji_maks_persen}% gaji bersih.
+                <p className="text-xs italic text-[#475569] leading-relaxed">
+                  Pengaman Kopkar: plafon {formatPlafonLabel(policy.plafon_persen)} total simpanan (&le; Saldo Kas), wajib potong gaji otomatis maks. {policy.rasio_gaji_maks_persen}% gaji bersih (Take Home Pay). Jika karyawan resign sebelum lunas, sisa pinjaman dipotong dari saldo simpanan + uang pesangon/gaji terakhir melalui HRD.
                 </p>
                 <div className="flex gap-3 shrink-0">
                   <button

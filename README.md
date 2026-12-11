@@ -7,8 +7,8 @@ Aplikasi web manajemen operasional **Koperasi Karyawan PT ABC** dengan 3 peran p
 ## Fitur Utama
 - **Keanggotaan `[I1]` -> `[O1]`:** Verifikasi NIP ke SI Personalia PT ABC, pendaftaran langsung oleh Petugas maupun pendaftaran mandiri daring (dengan verifikasi & aktivasi Petugas), serta cetak Kartu Keanggotaan `[O1]`.
 - **Simpanan `[I2]` & `[I3]` -> `[O2]` & `[O3]`:** Penarikan Simpanan Pokok & Wajib otomatis via Potong Gaji SI Penggajian, setoran Simpanan Sukarela, dan antrean verifikasi bukti setoran anggota.
-- **Saldo & Plafon Koperasi `[O4]`:** Pemantauan saldo simpanan individu, plafon pinjaman 80%, sisa piutang, dan saldo kas koperasi real-time.
-- **Pinjaman `[I4]` -> `[O5]`:** Pengajuan pinjaman dengan validasi plafon & rasio angsuran 35% gaji bersih, serta persetujuan/penolakan oleh Pengurus lengkap dengan pembentukan jadwal angsuran otomatis.
+- **Saldo & Plafon Koperasi `[O4]`:** Pemantauan saldo simpanan individu, plafon pinjaman berbasis kelipatan simpanan 200%-500% (default 300% / 3x total simpanan), sisa piutang, dan saldo kas koperasi real-time.
+- **Pinjaman `[I4]` -> `[O5]`:** Pengajuan pinjaman dengan validasi plafon kelipatan simpanan, saldo kas, dan pengaman potong gaji otomatis maks. 35% gaji bersih (Take Home Pay), persetujuan/penolakan Pengurus, jadwal angsuran otomatis, serta penyelesaian kewajiban resign melalui potongan saldo simpanan + uang pesangon/gaji terakhir via HRD.
 - **Cicilan & Potong Gaji `[I5]` & `[I6]` -> `[O6]` & `[O7]`:** Realisasi potong gaji cicilan tunggal/batch bulanan, pemberitahuan potong gaji tertunda `[O6]`, pelunasan manual `[I6]`, dan verifikasi bukti bayar anggota.
 - **Laporan `[O8]` & `[O9]` & Pengawasan Pengurus:** Ekspor PDF & Excel (`[O1]`-`[O9]`), pengesahan laporan operasional `[O9]`, pengelolaan pegawai SI Personalia, akun pengelola, kebijakan koperasi, dan log aktivitas.
 - **Notifikasi Real-Time (SSE):** Lonceng notifikasi + pop-up toast real-time untuk Anggota, Petugas, dan Pengurus beserta navigasi langsung ke data terkait.

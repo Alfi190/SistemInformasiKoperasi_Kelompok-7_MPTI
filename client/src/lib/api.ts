@@ -101,6 +101,14 @@ export function terbilangID(nilai: number): string {
   return `${convert(n).trim()} Rupiah`;
 }
 
+export function formatPlafonLabel(persen: number): string {
+  const num = Number(persen || 0);
+  if (!Number.isFinite(num) || num <= 0) return '0%';
+  const mul = num / 100;
+  const mulStr = Number.isInteger(mul) ? `${mul}x` : `${mul.toFixed(2).replace(/\.?0+$/, '').replace('.', ',')}x`;
+  return `${num}% (${mulStr})`;
+}
+
 export function getCurrentPeriode(): string {
   const now = new Date();
   return `${String(now.getMonth() + 1).padStart(2, '0')}/${now.getFullYear()}`;

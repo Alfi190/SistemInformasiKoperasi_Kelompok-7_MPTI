@@ -245,10 +245,10 @@ describe('SI Koperasi PT ABC - End-to-End API & Security Audit Tests', () => {
     const pengurusLogin = await login('pengurus01', 'password123');
     const petugasLogin = await login('petugas01', 'password123');
 
-    // Andi balance is now 3,000,000 => 80% plafon = 2,400,000
-    // Apply loan #1: Rp 1,600,000 for 3 months (est cicilan = 533,333 + 16,000 = 549,333)
+    // Andi balance is now 3,000,000 => 300% (3x) kelipatan simpanan plafon = 9,000,000
+    // Apply loan #1: Rp 4,600,000 (> 100% savings, within 3x plafon & 35% THP) for 3 months (est cicilan = 1,533,333 + 46,000 = 1,579,333)
     const fd1 = new FormData();
-    fd1.append('jumlah_diajukan', '1600000');
+    fd1.append('jumlah_diajukan', '4600000');
     fd1.append('tenor_bulan', '3');
     fd1.append('tujuan_pinjaman', 'Renovasi');
     fd1.append('dokumen_pendukung', makePngBlob(), 'slip.png');
@@ -282,10 +282,10 @@ describe('SI Koperasi PT ABC - End-to-End API & Security Audit Tests', () => {
     });
     assert.equal(okDecRes.status, 200);
 
-    // Loan #2 exceeding remaining plafon (2,400,000 - 1,600,000 = 800,000) must fail
+    // Loan #2 exceeding remaining 300% plafon (9,000,000 - 4,600,000 = 4,400,000) while <= Kas & <= 35% THP must fail
     const fd2 = new FormData();
-    fd2.append('jumlah_diajukan', '1000000');
-    fd2.append('tenor_bulan', '3');
+    fd2.append('jumlah_diajukan', '4500000');
+    fd2.append('tenor_bulan', '24');
     fd2.append('dokumen_pendukung', makePngBlob(), 'slip2.png');
     const l2Res = await fetch(`${baseUrl}/api/pinjaman`, {
       method: 'POST',
@@ -298,8 +298,8 @@ describe('SI Koperasi PT ABC - End-to-End API & Security Audit Tests', () => {
     const fdOut = new FormData();
     fdOut.append('no_pinjaman', l1Json.no_pinjaman);
     fdOut.append('angsuran_ke', '2');
-    fdOut.append('pokok_dibayar', '533333');
-    fdOut.append('jasa_dibayar', '16000');
+    fdOut.append('pokok_dibayar', '1533333');
+    fdOut.append('jasa_dibayar', '46000');
     fdOut.append('cara_bayar', 'Transfer');
     fdOut.append('bukti_bayar', makePngBlob(), 'b2.png');
     const outRes = await fetch(`${baseUrl}/api/cicilan/manual`, {
@@ -367,8 +367,8 @@ describe('SI Koperasi PT ABC - End-to-End API & Security Audit Tests', () => {
     });
     assert.equal(selfDisable.status, 400);
 
-    // Invalid policy rejected
-    const badPolicy = await fetch(`${baseUrl}/api/policy`, {
+    // Invalid policy rejected (must be within 200%-500% kelipatan simpanan and 1%-50% THP)
+    const badPolicyLow = await fetch(`${baseUrl}/api/policy`, {
       method: 'PUT',
       headers: {
         'Content-Type': 'application/json',
@@ -376,7 +376,46 @@ describe('SI Koperasi PT ABC - End-to-End API & Security Audit Tests', () => {
       },
       body: JSON.stringify({ plafon_persen: 150 }),
     });
-    assert.equal(badPolicy.status, 400);
+    assert.equal(badPolicyLow.status, 400);
+
+    const badPolicyHigh = await fetch(`${baseUrl}/api/policy`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${pengurusLogin.data.token}`,
+      },
+      body: JSON.stringify({ plafon_persen: 600 }),
+    });
+    assert.equal(badPolicyHigh.status, 400);
+
+    const badRasio = await fetch(`${baseUrl}/api/policy`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${pengurusLogin.data.token}`,
+      },
+      body: JSON.stringify({ rasio_gaji_maks_persen: 70 }),
+    });
+    assert.equal(badRasio.status, 400);
+
+    // Valid policy update within 200%-500% succeeds, then restore to default 300%
+    const okPolicyUpdate = await fetch(`${baseUrl}/api/policy`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${pengurusLogin.data.token}`,
+      },
+      body: JSON.stringify({ plafon_persen: 400 }),
+    });
+    assert.equal(okPolicyUpdate.status, 200);
+    await fetch(`${baseUrl}/api/policy`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${pengurusLogin.data.token}`,
+      },
+      body: JSON.stringify({ plafon_persen: 300 }),
+    });
 
     // Pengurus logs include RIWAYAT_SALDO
     const pengurusLogsRes = await fetch(`${baseUrl}/api/logs`, {
@@ -839,5 +878,113 @@ describe('SI Koperasi PT ABC - End-to-End API & Security Audit Tests', () => {
 
     const wrongPass = await login('Andi Pratama', 'salah123');
     assert.equal(wrongPass.status, 401);
+  });
+
+  it('14. Kelipatan simpanan (3x) loan > savings triggers HRD resign settlement calculation and blocks resigned loan', async () => {
+    const rahmatLogin = await login('19950325003', 'password123');
+    const pengurusLogin = await login('pengurus01', 'password123');
+    const petugasLogin = await login('petugas01', 'password123');
+
+    // Rahmat has Rp 2,500,000 savings -> 300% (3x) plafon = Rp 7,500,000. Borrow Rp 4,000,000 (> savings).
+    const fdLoan = new FormData();
+    fdLoan.append('jumlah_diajukan', '4000000');
+    fdLoan.append('tenor_bulan', '6');
+    fdLoan.append('tujuan_pinjaman', 'Biaya Pendidikan Anak');
+    fdLoan.append('dokumen_pendukung', makePngBlob(), 'slip-rahmat.png');
+    const applyRes = await fetch(`${baseUrl}/api/pinjaman`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${rahmatLogin.data.token}` },
+      body: fdLoan,
+    });
+    assert.equal(applyRes.status, 201);
+    const applyJson = (await applyRes.json()) as any;
+
+    const approveRes = await fetch(`${baseUrl}/api/pinjaman/${encodeURIComponent(applyJson.no_pinjaman)}/keputusan`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${pengurusLogin.data.token}`,
+      },
+      body: JSON.stringify({ keputusan: 'Disetujui' }),
+    });
+    assert.equal(approveRes.status, 200);
+
+    // HRD/Pengurus marks Rahmat as Non-Aktif (resign) -> settlement splits savings (2.5M) + HRD severance/last salary (1.5M)
+    const resignRes = await fetch(`${baseUrl}/api/pegawai/19950325003`, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${pengurusLogin.data.token}`,
+      },
+      body: JSON.stringify({ status_pegawai: 'Non-Aktif' }),
+    });
+    assert.equal(resignRes.status, 200);
+    const resignJson = (await resignRes.json()) as any;
+    assert.ok(resignJson.settlement_hrd, 'Expected HRD settlement breakdown for resigned employee with unpaid loan');
+    assert.equal(resignJson.settlement_hrd.sisa_pinjaman, 4000000);
+    assert.equal(resignJson.settlement_hrd.saldo_simpanan, 2500000);
+    assert.equal(resignJson.settlement_hrd.potong_simpanan, 2500000);
+    assert.equal(resignJson.settlement_hrd.potong_pesangon_hrd, 1500000);
+    assert.equal(resignJson.settlement_hrd.sisa_simpanan_dikembalikan, 0);
+    assert.match(resignJson.message, /pesangon\/gaji terakhir melalui HRD/i);
+
+    // Petugas must receive notification about resign settlement
+    const petugasNotifsRes = await fetch(`${baseUrl}/api/notifikasi`, {
+      headers: { Authorization: `Bearer ${petugasLogin.data.token}` },
+    });
+    const petugasNotifs = (await petugasNotifsRes.json()) as any;
+    assert.ok(
+      petugasNotifs.notifications.some(
+        (n: any) => n.judul === 'Tindak Lanjut Penyelesaian Pinjaman Karyawan Resign' && n.referensi_id === 'AGT-2026-0003'
+      ),
+      'Petugas should receive real-time resign settlement notification'
+    );
+
+    // Resigned employee (status_pegawai = Non-Aktif) must be blocked from applying for a new loan
+    const fdBlocked = new FormData();
+    fdBlocked.append('jumlah_diajukan', '500000');
+    fdBlocked.append('tenor_bulan', '3');
+    fdBlocked.append('dokumen_pendukung', makePngBlob(), 'slip-resign.png');
+    const blockedRes = await fetch(`${baseUrl}/api/pinjaman`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${rahmatLogin.data.token}` },
+      body: fdBlocked,
+    });
+    assert.equal(blockedRes.status, 400);
+    const blockedJson = (await blockedRes.json()) as any;
+    assert.match(blockedJson.error, /Non-Aktif|resign/i);
+
+    // Monthly payroll deduction [I5] must reject resigned employee and exclude them from batch payroll
+    const tarikResignRes = await fetch(`${baseUrl}/api/cicilan/tarik-penggajian`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${petugasLogin.data.token}`,
+      },
+      body: JSON.stringify({ no_pinjaman: applyJson.no_pinjaman, cicilan_ke: 1, allow_early: true }),
+    });
+    assert.equal(tarikResignRes.status, 400);
+    const tarikResignJson = (await tarikResignRes.json()) as any;
+    assert.match(tarikResignJson.error, /Non-Aktif|resign|HRD/i);
+
+    const batchResignRes = await fetch(`${baseUrl}/api/cicilan/batch/preview?periode=12/2099`, {
+      headers: { Authorization: `Bearer ${petugasLogin.data.token}` },
+    });
+    assert.equal(batchResignRes.status, 200);
+    const batchResignJson = (await batchResignRes.json()) as any;
+    assert.ok(
+      !batchResignJson.items.some((it: any) => it.no_pinjaman === applyJson.no_pinjaman),
+      'Resigned employee loan must be excluded from automatic monthly payroll batch'
+    );
+
+    // Restore Rahmat status to Aktif
+    await fetch(`${baseUrl}/api/pegawai/19950325003`, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${pengurusLogin.data.token}`,
+      },
+      body: JSON.stringify({ status_pegawai: 'Aktif' }),
+    });
   });
 });

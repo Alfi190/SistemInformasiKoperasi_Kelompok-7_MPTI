@@ -69,7 +69,7 @@ router.post('/tarik-penggajian', requireAuth, requireRole('Petugas'), (req: Auth
 
   const loan = db
     .prepare(`
-      SELECT pj.*, a.nip, pg.nama AS nama_anggota, pg.gaji_bersih, pg.potongan_berjalan
+      SELECT pj.*, a.nip, pg.nama AS nama_anggota, pg.status_pegawai, pg.gaji_bersih, pg.potongan_berjalan
       FROM pinjaman pj
       JOIN anggota a ON a.no_anggota = pj.no_anggota
       JOIN pegawai pg ON pg.nip = a.nip
@@ -81,6 +81,7 @@ router.post('/tarik-penggajian', requireAuth, requireRole('Petugas'), (req: Auth
         no_anggota: string;
         nip: string;
         nama_anggota: string;
+        status_pegawai: string;
         jumlah_pinjaman: number;
         jumlah_cicilan_kali: number;
         nilai_cicilan: number;
@@ -97,6 +98,12 @@ router.post('/tarik-penggajian', requireAuth, requireRole('Petugas'), (req: Auth
   }
   if (loan.status_pinjaman !== 'Aktif/Dicairkan') {
     res.status(400).json({ error: `Pinjaman ${no_pinjaman} berstatus '${loan.status_pinjaman}', bukan Aktif/Dicairkan.` });
+    return;
+  }
+  if (loan.status_pegawai !== 'Aktif') {
+    res.status(400).json({
+      error: `Potong gaji bulanan tidak dapat diproses: status pegawai ${loan.nama_anggota} di SI Personalia adalah Non-Aktif (resign/berhenti). Selesaikan sisa pinjaman melalui pelunasan manual / pemotongan saldo simpanan & pesangon/gaji terakhir melalui HRD [I6].`,
+    });
     return;
   }
 
@@ -313,7 +320,7 @@ function buildCicilanBatch(periode: string) {
       FROM pinjaman pj
       JOIN anggota a ON a.no_anggota = pj.no_anggota
       JOIN pegawai pg ON pg.nip = a.nip
-      WHERE pj.status_pinjaman = 'Aktif/Dicairkan'
+      WHERE pj.status_pinjaman = 'Aktif/Dicairkan' AND pg.status_pegawai = 'Aktif'
       ORDER BY pj.no_pinjaman ASC
     `)
     .all() as Array<{

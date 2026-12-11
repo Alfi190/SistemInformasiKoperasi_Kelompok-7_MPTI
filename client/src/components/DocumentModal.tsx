@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { Download, Printer, X } from 'lucide-react';
-import { formatDateID, formatRp, terbilangID } from '../lib/api';
+import { formatDateID, formatPlafonLabel, formatRp, terbilangID } from '../lib/api';
 import type { PolicyConfig } from '../types';
 
 interface DocumentModalProps {
@@ -340,8 +340,8 @@ export const DocumentModal: React.FC<DocumentModalProps> = ({ open, code, payloa
                           </div>
                         ) : (
                           <>
-                            <div>Cek Saldo Kas &amp; Plafon: [v] Lolos (&le; Saldo Kas Koperasi &amp; &le; Plafon {policy.plafon_persen}%)</div>
-                            <div>Verifikasi Slip Gaji: [v] Terverifikasi SI Penggajian (Angsuran &le; {policy.rasio_gaji_maks_persen}% Gaji Bersih)</div>
+                            <div>Cek Saldo Kas &amp; Plafon: [v] Lolos (&le; Saldo Kas Koperasi &amp; &le; Plafon {formatPlafonLabel(policy.plafon_persen)} total simpanan)</div>
+                            <div>Verifikasi Slip Gaji: [v] Terverifikasi SI Penggajian (Potong Gaji Otomatis, Angsuran &le; {policy.rasio_gaji_maks_persen}% Gaji Bersih / THP)</div>
                           </>
                         )}
                       </div>
@@ -353,6 +353,11 @@ export const DocumentModal: React.FC<DocumentModalProps> = ({ open, code, payloa
                         <div>Tanggal Pencairan: <strong>{formatDateID(String(p.tgl_pencairan || ''))}</strong></div>
                         <div>Alasan Penolakan: <strong>{String(p.alasan_penolakan || '-')}</strong></div>
                       </div>
+                      {!isRejected && (
+                        <div className="border-t border-dashed border-slate-300 pt-2 text-[11px] text-slate-700">
+                          <strong>Ketentuan Penyelesaian Resign / Berhenti Kerja:</strong> Apabila anggota mengundurkan diri (resign) atau berhenti bekerja sebelum pinjaman lunas, sisa kewajiban pinjaman dipotong langsung dari saldo simpanan anggota dan apabila masih terdapat kekurangan akan dipotong dari uang pesangon/gaji terakhir melalui HRD PT ABC.
+                        </div>
+                      )}
                     </div>
                   );
                 })
@@ -499,6 +504,9 @@ export const DocumentModal: React.FC<DocumentModalProps> = ({ open, code, payloa
                     <div className="flex justify-between font-semibold text-slate-700 pt-1">
                       <span>Sisa Cicilan: {String(rem.sisa_jumlah_cicilan ?? 0)} kali</span>
                       <span>Sisa Pokok Pinjaman: {formatRp(Number(rem.sisa_pokok_pinjaman ?? 0))}</span>
+                    </div>
+                    <div className="text-[11px] text-slate-600 border-t border-dashed border-slate-300 pt-1.5">
+                      Catatan Kopkar: Angsuran dilakukan via potong gaji otomatis (maks. {policy.rasio_gaji_maks_persen}% gaji bersih). Jika karyawan resign sebelum lunas, sisa pinjaman dipotong dari saldo simpanan + uang pesangon/gaji terakhir melalui HRD.
                     </div>
                   </div>
                 );

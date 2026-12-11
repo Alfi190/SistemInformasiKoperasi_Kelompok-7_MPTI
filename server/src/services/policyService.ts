@@ -22,7 +22,7 @@ export interface PolicyConfig {
 const DEFAULT_POLICY: PolicyConfig = {
   simpanan_pokok: 100000,
   simpanan_wajib: 50000,
-  plafon_persen: 80,
+  plafon_persen: 300,
   rasio_gaji_maks_persen: 35,
   bunga_default_persen: 1,
   kop_surat: {
@@ -61,14 +61,14 @@ export function validatePolicyInput(next: PolicyConfig): void {
     [Number.isFinite(next.simpanan_pokok) && next.simpanan_pokok > 0, 'Simpanan Pokok harus lebih besar dari Rp 0.'],
     [Number.isFinite(next.simpanan_wajib) && next.simpanan_wajib > 0, 'Simpanan Wajib harus lebih besar dari Rp 0.'],
     [
-      Number.isFinite(next.plafon_persen) && next.plafon_persen > 0 && next.plafon_persen <= 100,
-      'Plafon maksimal pinjaman harus antara 1% sampai 100%.',
+      Number.isFinite(next.plafon_persen) && next.plafon_persen >= 200 && next.plafon_persen <= 500,
+      'Plafon maksimal pinjaman (kelipatan simpanan) harus antara 200% (2x) sampai 500% (5x) total simpanan.',
     ],
     [
       Number.isFinite(next.rasio_gaji_maks_persen) &&
         next.rasio_gaji_maks_persen > 0 &&
-        next.rasio_gaji_maks_persen <= 100,
-      'Batas angsuran terhadap gaji bersih harus antara 1% sampai 100%.',
+        next.rasio_gaji_maks_persen <= 50,
+      'Batas angsuran terhadap gaji bersih (Take Home Pay) harus antara 1% sampai 50% (standar Kopkar: 30% - 35%).',
     ],
     [
       Number.isFinite(next.bunga_default_persen) &&
