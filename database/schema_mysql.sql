@@ -55,7 +55,7 @@ CREATE TABLE `user` (
   id_user INT AUTO_INCREMENT PRIMARY KEY,
   username VARCHAR(50) NOT NULL UNIQUE,
   password_hash VARCHAR(255) NOT NULL,
-  role ENUM('Admin', 'Petugas', 'Pengurus', 'Anggota') NOT NULL,
+  role ENUM('Petugas', 'Pimpinan', 'Anggota') NOT NULL,
   status_akun ENUM('Aktif', 'Non-Aktif') NOT NULL DEFAULT 'Aktif',
   id_petugas INT UNIQUE,
   no_anggota VARCHAR(15) UNIQUE,

@@ -17,7 +17,7 @@ router.post('/login', (req, res) => {
     id_user: number;
     username: string;
     password_hash: string;
-    role: 'Petugas' | 'Pengurus' | 'Anggota';
+    role: 'Petugas' | 'Pimpinan' | 'Anggota';
     status_akun: string;
   };
 
@@ -38,7 +38,7 @@ router.post('/login', (req, res) => {
           WHERE LOWER(TRIM(COALESCE(p.nama_petugas, pg.nama, ''))) = LOWER(?)
              OR LOWER(TRIM(COALESCE(a.no_anggota, ''))) = LOWER(?)
              OR LOWER(TRIM(COALESCE(a.email, pg.email, ''))) = LOWER(?)
-          ORDER BY CASE u.role WHEN 'Pengurus' THEN 1 WHEN 'Petugas' THEN 2 ELSE 3 END, u.id_user ASC
+          ORDER BY CASE u.role WHEN 'Pimpinan' THEN 1 WHEN 'Petugas' THEN 2 ELSE 3 END, u.id_user ASC
         `)
         .all(cleanUser, cleanUser, cleanUser) as LoginRow[]);
 
@@ -52,7 +52,7 @@ router.post('/login', (req, res) => {
 
   if (!matchedActive) {
     if (activeCandidates.length === 0) {
-      res.status(403).json({ error: 'Akun Anda berstatus Non-Aktif. Hubungi Pengurus Koperasi.' });
+      res.status(403).json({ error: 'Akun Anda berstatus Non-Aktif. Hubungi Pimpinan Koperasi.' });
       return;
     }
     res.status(401).json({ error: 'Password salah.' });

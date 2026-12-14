@@ -14,7 +14,7 @@ router.get('/departemen', requireAuth, (_req, res) => {
   res.json({ departemen: rows });
 });
 
-router.get('/pegawai', requireAuth, requireRole('Petugas', 'Pengurus'), (_req, res) => {
+router.get('/pegawai', requireAuth, requireRole('Petugas', 'Pimpinan'), (_req, res) => {
   const rows = db
     .prepare(`
       SELECT p.*, d.nama_dept, a.no_anggota
@@ -27,8 +27,8 @@ router.get('/pegawai', requireAuth, requireRole('Petugas', 'Pengurus'), (_req, r
   res.json({ pegawai: rows });
 });
 
-// Add new real employee to SI Personalia / SI Penggajian (Pengurus only)
-router.post('/pegawai', requireAuth, requireRole('Pengurus'), (req: AuthedRequest, res) => {
+// Add new real employee to SI Personalia / SI Penggajian (Pimpinan only)
+router.post('/pegawai', requireAuth, requireRole('Pimpinan'), (req: AuthedRequest, res) => {
   const {
     nip,
     nama,
@@ -121,8 +121,8 @@ router.post('/pegawai', requireAuth, requireRole('Pengurus'), (req: AuthedReques
   res.status(201).json({ message: `Pegawai ${cleanNama} (NIP ${cleanNip}) berhasil ditambahkan ke SI Personalia.` });
 });
 
-// Allow Pengurus to simulate SI Personalia / SI Penggajian state changes on a Pegawai (helpful for live demos)
-router.patch('/pegawai/:nip', requireAuth, requireRole('Pengurus'), (req: AuthedRequest, res) => {
+// Allow Pimpinan to simulate SI Personalia / SI Penggajian state changes on a Pegawai (helpful for live demos)
+router.patch('/pegawai/:nip', requireAuth, requireRole('Pimpinan'), (req: AuthedRequest, res) => {
   const nip = String(req.params.nip);
   const { status_pegawai, gaji_bersih, potongan_berjalan } = req.body as {
     status_pegawai?: 'Aktif' | 'Non-Aktif';
@@ -220,7 +220,7 @@ router.patch('/pegawai/:nip', requireAuth, requireRole('Pengurus'), (req: Authed
           referensi_id: memberRow.no_anggota,
         });
 
-        notifyRole('Pengurus', {
+        notifyRole('Pimpinan', {
           judul: 'Laporan Penyelesaian Pinjaman Resign via HRD',
           pesan: `${existing.nama} (${memberRow.no_anggota}) berstatus Non-Aktif di SI Personalia. ${detailSettlement}`,
           tipe: 'warning',
@@ -239,7 +239,7 @@ router.patch('/pegawai/:nip', requireAuth, requireRole('Pengurus'), (req: Authed
 });
 
 // Users & Roles
-router.get('/users', requireAuth, requireRole('Pengurus'), (_req, res) => {
+router.get('/users', requireAuth, requireRole('Pimpinan'), (_req, res) => {
   const rows = db
     .prepare(`
       SELECT u.id_user, u.username, u.role, u.status_akun, u.id_petugas, u.no_anggota,
@@ -254,7 +254,7 @@ router.get('/users', requireAuth, requireRole('Pengurus'), (_req, res) => {
   res.json({ users: rows });
 });
 
-router.post('/users', requireAuth, requireRole('Pengurus'), (req: AuthedRequest, res) => {
+router.post('/users', requireAuth, requireRole('Pimpinan'), (req: AuthedRequest, res) => {
   const { username, password, role, nama_petugas } = req.body as {
     username?: string;
     password?: string;
@@ -265,8 +265,8 @@ router.post('/users', requireAuth, requireRole('Pengurus'), (req: AuthedRequest,
     res.status(400).json({ error: 'Username, password, dan role wajib diisi.' });
     return;
   }
-  if (!['Petugas', 'Pengurus'].includes(role)) {
-    res.status(400).json({ error: 'Akun pengelola hanya boleh ber-role Petugas atau Pengurus. Akun Anggota dibuat otomatis melalui pendaftaran [I1].' });
+  if (!['Petugas', 'Pimpinan'].includes(role)) {
+    res.status(400).json({ error: 'Akun pengelola hanya boleh ber-role Petugas atau Pimpinan. Akun Anggota dibuat otomatis melalui pendaftaran [I1].' });
     return;
   }
   if (password.length < 6) {
@@ -293,7 +293,7 @@ router.post('/users', requireAuth, requireRole('Pengurus'), (req: AuthedRequest,
   recordLog({
     id_user: req.user!.id_user,
     aktivitas: 'Pembuatan Akun Pengguna Baru',
-    keterangan: `Akun ${username} dengan role ${role} dibuat oleh Pengurus.`,
+    keterangan: `Akun ${username} dengan role ${role} dibuat oleh Pimpinan.`,
     kategori: 'SISTEM',
     referensi_id: String(uInfo.lastInsertRowid),
   });
@@ -301,7 +301,7 @@ router.post('/users', requireAuth, requireRole('Pengurus'), (req: AuthedRequest,
   res.status(201).json({ message: 'Akun pengguna berhasil dibuat.' });
 });
 
-router.patch('/users/:id_user', requireAuth, requireRole('Pengurus'), (req: AuthedRequest, res) => {
+router.patch('/users/:id_user', requireAuth, requireRole('Pimpinan'), (req: AuthedRequest, res) => {
   const idUser = Number(req.params.id_user);
   const { role, status_akun, password } = req.body as {
     role?: UserRole;
@@ -309,7 +309,7 @@ router.patch('/users/:id_user', requireAuth, requireRole('Pengurus'), (req: Auth
     password?: string;
   };
 
-  if (role !== undefined && !['Petugas', 'Pengurus', 'Anggota'].includes(role)) {
+  if (role !== undefined && !['Petugas', 'Pimpinan', 'Anggota'].includes(role)) {
     res.status(400).json({ error: 'Role tidak valid.' });
     return;
   }
@@ -331,7 +331,7 @@ router.patch('/users/:id_user', requireAuth, requireRole('Pengurus'), (req: Auth
   }
 
   if (idUser === req.user!.id_user && (status_akun === 'Non-Aktif' || (role && role !== existing.role))) {
-    res.status(400).json({ error: 'Pengurus tidak dapat menonaktifkan atau mengubah role akunnya sendiri.' });
+    res.status(400).json({ error: 'Pimpinan tidak dapat menonaktifkan atau mengubah role akunnya sendiri.' });
     return;
   }
 
@@ -363,8 +363,8 @@ router.patch('/users/:id_user', requireAuth, requireRole('Pengurus'), (req: Auth
   res.json({ message: 'Akun berhasil diperbarui.' });
 });
 
-// Logs (Pengurus only)
-router.get('/logs', requireAuth, requireRole('Pengurus'), (req: AuthedRequest, res) => {
+// Logs (Pimpinan only)
+router.get('/logs', requireAuth, requireRole('Pimpinan'), (req: AuthedRequest, res) => {
   const kategori = typeof req.query.kategori === 'string' ? req.query.kategori : undefined;
   let q = `
     SELECT l.id_log, l.id_user, l.aktivitas, l.waktu_aktivitas, l.keterangan, l.kategori, l.referensi_id,
@@ -389,7 +389,7 @@ router.get('/policy', requireAuth, (_req, res) => {
   res.json({ policy: getPolicy() });
 });
 
-router.put('/policy', requireAuth, requireRole('Pengurus'), (req: AuthedRequest, res) => {
+router.put('/policy', requireAuth, requireRole('Pimpinan'), (req: AuthedRequest, res) => {
   try {
     const next = updatePolicy(req.body);
     const kelipatan = Number((next.plafon_persen / 100).toFixed(2));

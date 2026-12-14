@@ -119,8 +119,8 @@ function buildPrefillData(noAnggota: string, excludeNoPinjaman?: string) {
   };
 }
 
-// List loans (Petugas/Pengurus/Anggota)
-router.get('/', requireAuth, requireRole('Petugas', 'Pengurus', 'Anggota'), (req: AuthedRequest, res) => {
+// List loans (Petugas/Pimpinan/Anggota)
+router.get('/', requireAuth, requireRole('Petugas', 'Pimpinan', 'Anggota'), (req: AuthedRequest, res) => {
   const user = req.user!;
   const statusFilter = typeof req.query.status === 'string' ? req.query.status : undefined;
 
@@ -167,7 +167,7 @@ router.get('/', requireAuth, requireRole('Petugas', 'Pengurus', 'Anggota'), (req
 });
 
 // Prefill info BEFORE loan application [I4] (Anggota does not receive global cash balance)
-router.get('/prefill/:no_anggota', requireAuth, requireRole('Petugas', 'Pengurus', 'Anggota'), (req: AuthedRequest, res) => {
+router.get('/prefill/:no_anggota', requireAuth, requireRole('Petugas', 'Pimpinan', 'Anggota'), (req: AuthedRequest, res) => {
   const noAnggota = String(req.params.no_anggota);
   const isAnggota = req.user!.role === 'Anggota';
   if (isAnggota && req.user!.no_anggota !== noAnggota) {
@@ -324,9 +324,9 @@ router.post('/', requireAuth, requireRole('Petugas', 'Anggota'), upload.single('
     throw err;
   }
 
-  notifyRole('Pengurus', {
+  notifyRole('Pimpinan', {
     judul: 'Permohonan Pinjaman Butuh Keputusan',
-    pesan: `${prefill.nama_anggota} (${noAnggota}) mengajukan pinjaman ${noPinjaman} sebesar Rp ${jumlahDiajukan.toLocaleString('id-ID')} (${tenor} bulan). Menunggu keputusan Pengurus.`,
+    pesan: `${prefill.nama_anggota} (${noAnggota}) mengajukan pinjaman ${noPinjaman} sebesar Rp ${jumlahDiajukan.toLocaleString('id-ID')} (${tenor} bulan). Menunggu keputusan Pimpinan.`,
     tipe: 'warning',
     kategori: 'VERIFIKASI',
     target_nav: 'keputusan',
@@ -334,13 +334,13 @@ router.post('/', requireAuth, requireRole('Petugas', 'Anggota'), upload.single('
   });
 
   res.status(201).json({
-    message: `Permohonan pinjaman ${noPinjaman} berhasil diajukan dan menunggu keputusan Pimpinan / Pengurus.`,
+    message: `Permohonan pinjaman ${noPinjaman} berhasil diajukan dan menunggu keputusan Pimpinan.`,
     no_pinjaman: noPinjaman,
   });
 });
 
-// Decision by Pimpinan / Pengurus [O5] (Pengurus only)
-router.post('/:no_pinjaman/keputusan', requireAuth, requireRole('Pengurus'), (req: AuthedRequest, res) => {
+// Decision by Pimpinan [O5] (Pimpinan only)
+router.post('/:no_pinjaman/keputusan', requireAuth, requireRole('Pimpinan'), (req: AuthedRequest, res) => {
   const noPinjaman = String(req.params.no_pinjaman);
   const {
     keputusan,
@@ -421,7 +421,7 @@ router.post('/:no_pinjaman/keputusan', requireAuth, requireRole('Pengurus'), (re
 
     notifyMember(loan.no_anggota, {
       judul: 'Permohonan Pinjaman Anda Ditolak',
-      pesan: `Permohonan pinjaman ${noPinjaman} sebesar Rp ${Number(loan.jumlah_diajukan).toLocaleString('id-ID')} ditolak oleh Pengurus. Alasan: ${alasan}`,
+      pesan: `Permohonan pinjaman ${noPinjaman} sebesar Rp ${Number(loan.jumlah_diajukan).toLocaleString('id-ID')} ditolak oleh Pimpinan. Alasan: ${alasan}`,
       tipe: 'danger',
       kategori: 'PINJAMAN',
       target_nav: 'pinjaman',
@@ -561,8 +561,8 @@ router.post('/:no_pinjaman/keputusan', requireAuth, requireRole('Pengurus'), (re
     referensi_id: noPinjaman,
   });
   notifyRole('Petugas', {
-    judul: 'Pinjaman Baru Disetujui Pengurus',
-    pesan: `Pinjaman ${noPinjaman} atas nama ${prefill.nama_anggota} (Rp ${approvedAmount.toLocaleString('id-ID')}, ${approvedTenor} bln) telah disetujui Pengurus dan jadwal cicilan telah aktif.`,
+    judul: 'Pinjaman Baru Disetujui Pimpinan',
+    pesan: `Pinjaman ${noPinjaman} atas nama ${prefill.nama_anggota} (Rp ${approvedAmount.toLocaleString('id-ID')}, ${approvedTenor} bln) telah disetujui Pimpinan dan jadwal cicilan telah aktif.`,
     tipe: 'info',
     kategori: 'PINJAMAN',
     target_nav: 'cicilan',

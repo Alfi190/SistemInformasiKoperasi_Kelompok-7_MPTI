@@ -34,7 +34,7 @@
 
 | No | NIP | Nama Lengkap | Departemen | Jabatan | Gaji Bersih | Potongan Berjalan | No. Telp | Email | Catatan |
 |---:|---|---|---|---|---:|---:|---|---|---|
-| 1 | `19850902092` | Hendra Wijaya | Keuangan & Akuntansi (`DEPT-FIN`) | Ketua / Pimpinan Koperasi | Rp 16.000.000 | Rp 0 | 081234567892 | hendra.wijaya@ptabc.co.id | Pengurus |
+| 1 | `19850902092` | Hendra Wijaya | Keuangan & Akuntansi (`DEPT-FIN`) | Ketua / Pimpinan Koperasi | Rp 16.000.000 | Rp 0 | 081234567892 | hendra.wijaya@ptabc.co.id | Pimpinan |
 | 2 | `19910410028` | Yudi Hartono | Operasional & Produksi (`DEPT-OPS`) | Koordinator K3 Pabrik | Rp 9.600.000 | Rp 450.000 | 081234567828 | yudi.hartono@ptabc.co.id | Calon anggota siap daftar |
 | 3 | `19910822010` | Gunawan Saputra | Operasional & Produksi (`DEPT-OPS`) | Kepala Regu Gudang | Rp 10.200.000 | Rp 600.000 | 081234567810 | gunawan.saputra@ptabc.co.id | Calon anggota siap daftar |
 | 4 | `19920906023` | Taufik Hidayat | Teknologi Informasi (`DEPT-IT`) | Network & Security Engineer | Rp 11.800.000 | Rp 600.000 | 081234567823 | taufik.hidayat@ptabc.co.id | Calon anggota siap daftar |
@@ -75,7 +75,7 @@
 
 | No | NIP | Nama Lengkap | Tempat, Tgl Lahir | L/P | Departemen | Jabatan | Alamat | No. Telp | Email | Gaji Bersih | Potongan Berjalan | Status Pegawai | Status Koperasi |
 |---:|---|---|---|---|---|---|---|---|---|---:|---:|---|---|
-| 1 | `19850902092` | Hendra Wijaya | Jakarta, 1985-09-02 | L | Keuangan & Akuntansi | Ketua / Pimpinan Koperasi | Jl. Khatib Sulaiman Blok A1, Padang Utara, Padang | 081234567892 | hendra.wijaya@ptabc.co.id | Rp 16.000.000 | Rp 0 | Aktif | Pengelola (Pengurus) |
+| 1 | `19850902092` | Hendra Wijaya | Jakarta, 1985-09-02 | L | Keuangan & Akuntansi | Ketua / Pimpinan Koperasi | Jl. Khatib Sulaiman Blok A1, Padang Utara, Padang | 081234567892 | hendra.wijaya@ptabc.co.id | Rp 16.000.000 | Rp 0 | Aktif | Pengelola (Pimpinan) |
 | 2 | `19891224018` | Oki Prasetya | Purwokerto, 1989-12-24 | L | Operasional & Produksi | Manajer Kontrol Kualitas | Jl. Raya Siteba No. 19, Nanggalo, Padang | 081234567818 | oki.prasetya@ptabc.co.id | Rp 15.500.000 | Rp 1.200.000 | Aktif | Anggota (`AGT-2026-0008` - Aktif) |
 | 3 | `19900211015` | Lukman Hakim | Makassar, 1990-02-11 | L | Keuangan & Akuntansi | Senior Auditor Internal | Jl. Pemuda No. 9, Padang Barat, Padang | 081234567815 | lukman.hakim@ptabc.co.id | Rp 13.800.000 | Rp 1.000.000 | Aktif | Anggota (`AGT-2026-0006` - Aktif) |
 | 4 | `19900614091` | Rina Kusuma | Jakarta, 1990-06-14 | P | Personalia & Umum | Petugas Administrasi Koperasi | Jl. Koperasi No. 1, Padang Timur, Padang | 098765 | rina@gmail.com | Rp 8.500.000 | Rp 0 | Aktif | Anggota (`AGT-2026-0009` - Aktif) / Pengelola (Petugas) |

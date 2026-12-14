@@ -29,13 +29,13 @@ interface AppLayoutProps {
 
 export const ALLOWED_NAVS_BY_ROLE: Record<UserRole, NavKey[]> = {
   Petugas: ['dashboard', 'anggota', 'simpanan', 'saldo', 'pinjaman', 'cicilan', 'laporan'],
-  Pengurus: ['dashboard', 'anggota', 'saldo', 'keputusan', 'laporan', 'admin'],
+  Pimpinan: ['dashboard', 'anggota', 'saldo', 'keputusan', 'laporan', 'admin'],
   Anggota: ['dashboard', 'anggota', 'simpanan', 'saldo', 'pinjaman', 'cicilan', 'laporan'],
 };
 
 const ROLE_SCOPE_SUMMARY: Record<UserRole, string> = {
   Petugas: 'Pendaftaran [I1], Simpanan [I2/I3], Pinjaman [I4], Cicilan [I5/I6]',
-  Pengurus: 'Keputusan Pinjaman [O5], Saldo [O4], Pengesahan [O9], Akun & Kebijakan',
+  Pimpinan: 'Keputusan Pinjaman [O5], Saldo [O4], Pengesahan [O9], Akun & Kebijakan',
   Anggota: 'Data Diri, Setoran Sukarela [I3], Pinjaman [I4], & Output [O1–O8]',
 };
 
@@ -67,7 +67,7 @@ const MENU_LABELS_BY_ROLE: Record<UserRole, Partial<Record<NavKey, string>>> = {
     cicilan: 'Cicilan & Potong Gaji',
     laporan: 'Laporan (Output [O1–O8])',
   },
-  Pengurus: {
+  Pimpinan: {
     dashboard: 'Dashboard Eksekutif',
     anggota: 'Data Anggota',
     saldo: 'Saldo Koperasi [O4]',

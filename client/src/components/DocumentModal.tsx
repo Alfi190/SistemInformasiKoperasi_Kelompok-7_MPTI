@@ -336,7 +336,7 @@ export const DocumentModal: React.FC<DocumentModalProps> = ({ open, code, payloa
                         <div className="font-bold mb-1">A. Hasil Evaluasi Sistem &amp; Kelayakan Kebijakan Koperasi</div>
                         {isRejected ? (
                           <div className="text-red-700">
-                            [x] Permohonan ditolak oleh Pimpinan / Pengurus Koperasi. Alasan: <strong>{String(p.alasan_penolakan || '-')}</strong>
+                            [x] Permohonan ditolak oleh Pimpinan Koperasi. Alasan: <strong>{String(p.alasan_penolakan || '-')}</strong>
                           </div>
                         ) : (
                           <>

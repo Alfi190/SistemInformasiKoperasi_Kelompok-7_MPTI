@@ -47,7 +47,7 @@ CREATE TABLE IF NOT EXISTS user (
   id_user INTEGER PRIMARY KEY AUTOINCREMENT,
   username TEXT NOT NULL UNIQUE,
   password_hash TEXT NOT NULL,
-  role TEXT NOT NULL CHECK (role IN ('Petugas', 'Pengurus', 'Anggota')),
+  role TEXT NOT NULL CHECK (role IN ('Petugas', 'Pimpinan', 'Anggota')),
   status_akun TEXT NOT NULL DEFAULT 'Aktif' CHECK (status_akun IN ('Aktif', 'Non-Aktif')),
   id_petugas INTEGER UNIQUE,
   no_anggota TEXT UNIQUE,

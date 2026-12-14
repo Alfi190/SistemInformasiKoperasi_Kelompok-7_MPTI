@@ -63,7 +63,7 @@ function getSystemUserIdFallback(): number {
 
 function getPimpinanName(): string {
   const row = db
-    .prepare(`SELECT nama_petugas FROM petugas WHERE peran = 'Pengurus' ORDER BY id_petugas ASC LIMIT 1`)
+    .prepare(`SELECT nama_petugas FROM petugas WHERE peran = 'Pimpinan' ORDER BY id_petugas ASC LIMIT 1`)
     .get() as { nama_petugas: string } | undefined;
   return row?.nama_petugas || 'Hendra Wijaya';
 }
@@ -460,7 +460,7 @@ function handleRegisterMember(
         signatories: {
           left_label: 'Penerima (Anggota)',
           left_name: String(created.nama || pegawai.nama),
-          right_label: 'Pengurus Koperasi (Arsip Cetak Kode: N)',
+          right_label: 'Pimpinan Koperasi (Arsip Cetak Kode: N)',
           right_name: pimpinanName,
         },
       },
@@ -730,7 +730,7 @@ router.patch('/anggota/:no_anggota', requireAuth, requireRole('Petugas'), (req: 
         nominal_perubahan: sisaPinjaman,
       });
 
-      notifyRole('Pengurus', {
+      notifyRole('Pimpinan', {
         judul: 'Penyelesaian Pinjaman Anggota Non-Aktif / Resign',
         pesan: `${existing.nama} (${noAnggota}) dinonaktifkan dengan pinjaman aktif. ${detailSettlement}`,
         tipe: 'warning',

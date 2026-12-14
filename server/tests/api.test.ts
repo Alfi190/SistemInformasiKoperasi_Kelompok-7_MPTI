@@ -242,7 +242,7 @@ describe('SI Koperasi PT ABC - End-to-End API & Security Audit Tests', () => {
 
   it('4. Multi-loan plafon check, NaN rejection, sequential installment, rounding, and [O7] accuracy', async () => {
     const andiLogin = await login('19980412001', 'password123');
-    const pengurusLogin = await login('pengurus01', 'password123');
+    const pimpinanLogin = await login('pimpinan01', 'password123');
     const petugasLogin = await login('petugas01', 'password123');
 
     // Andi balance is now 3,000,000 => 300% (3x) kelipatan simpanan plafon = 9,000,000
@@ -265,7 +265,7 @@ describe('SI Koperasi PT ABC - End-to-End API & Security Audit Tests', () => {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        Authorization: `Bearer ${pengurusLogin.data.token}`,
+        Authorization: `Bearer ${pimpinanLogin.data.token}`,
       },
       body: JSON.stringify({ keputusan: 'Disetujui', jumlah_disetujui: 'not-a-number' }),
     });
@@ -276,7 +276,7 @@ describe('SI Koperasi PT ABC - End-to-End API & Security Audit Tests', () => {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        Authorization: `Bearer ${pengurusLogin.data.token}`,
+        Authorization: `Bearer ${pimpinanLogin.data.token}`,
       },
       body: JSON.stringify({ keputusan: 'Disetujui' }),
     });
@@ -351,17 +351,17 @@ describe('SI Koperasi PT ABC - End-to-End API & Security Audit Tests', () => {
     }
   });
 
-  it('5. Reports Excel O8 includes schedule, Admin account removed, Pengurus self-disable guard, and policy validation', async () => {
+  it('5. Reports Excel O8 includes schedule, Admin account removed, Pimpinan self-disable guard, and policy validation', async () => {
     const adminAttempt = await login('admin', 'password123');
     assert.equal(adminAttempt.status, 401);
-    const pengurusLogin = await login('pengurus01', 'password123');
+    const pimpinanLogin = await login('pimpinan01', 'password123');
 
-    // Pengurus cannot deactivate self
-    const selfDisable = await fetch(`${baseUrl}/api/users/${pengurusLogin.data.user.id_user}`, {
+    // Pimpinan cannot deactivate self
+    const selfDisable = await fetch(`${baseUrl}/api/users/${pimpinanLogin.data.user.id_user}`, {
       method: 'PATCH',
       headers: {
         'Content-Type': 'application/json',
-        Authorization: `Bearer ${pengurusLogin.data.token}`,
+        Authorization: `Bearer ${pimpinanLogin.data.token}`,
       },
       body: JSON.stringify({ status_akun: 'Non-Aktif' }),
     });
@@ -372,7 +372,7 @@ describe('SI Koperasi PT ABC - End-to-End API & Security Audit Tests', () => {
       method: 'PUT',
       headers: {
         'Content-Type': 'application/json',
-        Authorization: `Bearer ${pengurusLogin.data.token}`,
+        Authorization: `Bearer ${pimpinanLogin.data.token}`,
       },
       body: JSON.stringify({ plafon_persen: 150 }),
     });
@@ -382,7 +382,7 @@ describe('SI Koperasi PT ABC - End-to-End API & Security Audit Tests', () => {
       method: 'PUT',
       headers: {
         'Content-Type': 'application/json',
-        Authorization: `Bearer ${pengurusLogin.data.token}`,
+        Authorization: `Bearer ${pimpinanLogin.data.token}`,
       },
       body: JSON.stringify({ plafon_persen: 600 }),
     });
@@ -392,7 +392,7 @@ describe('SI Koperasi PT ABC - End-to-End API & Security Audit Tests', () => {
       method: 'PUT',
       headers: {
         'Content-Type': 'application/json',
-        Authorization: `Bearer ${pengurusLogin.data.token}`,
+        Authorization: `Bearer ${pimpinanLogin.data.token}`,
       },
       body: JSON.stringify({ rasio_gaji_maks_persen: 70 }),
     });
@@ -403,7 +403,7 @@ describe('SI Koperasi PT ABC - End-to-End API & Security Audit Tests', () => {
       method: 'PUT',
       headers: {
         'Content-Type': 'application/json',
-        Authorization: `Bearer ${pengurusLogin.data.token}`,
+        Authorization: `Bearer ${pimpinanLogin.data.token}`,
       },
       body: JSON.stringify({ plafon_persen: 400 }),
     });
@@ -412,32 +412,32 @@ describe('SI Koperasi PT ABC - End-to-End API & Security Audit Tests', () => {
       method: 'PUT',
       headers: {
         'Content-Type': 'application/json',
-        Authorization: `Bearer ${pengurusLogin.data.token}`,
+        Authorization: `Bearer ${pimpinanLogin.data.token}`,
       },
       body: JSON.stringify({ plafon_persen: 300 }),
     });
 
-    // Pengurus logs include RIWAYAT_SALDO
-    const pengurusLogsRes = await fetch(`${baseUrl}/api/logs`, {
-      headers: { Authorization: `Bearer ${pengurusLogin.data.token}` },
+    // Pimpinan logs include RIWAYAT_SALDO
+    const pimpinanLogsRes = await fetch(`${baseUrl}/api/logs`, {
+      headers: { Authorization: `Bearer ${pimpinanLogin.data.token}` },
     });
-    assert.equal(pengurusLogsRes.status, 200);
-    const pengurusLogsJson = (await pengurusLogsRes.json()) as any;
-    assert.equal(pengurusLogsJson.logs.some((l: any) => l.kategori === 'RIWAYAT_SALDO'), true);
+    assert.equal(pimpinanLogsRes.status, 200);
+    const pimpinanLogsJson = (await pimpinanLogsRes.json()) as any;
+    assert.equal(pimpinanLogsJson.logs.some((l: any) => l.kategori === 'RIWAYAT_SALDO'), true);
 
-    // Pengurus O1 includes simpok nominal
-    const pengurusO1Res = await fetch(`${baseUrl}/api/reports/data/O1`, {
-      headers: { Authorization: `Bearer ${pengurusLogin.data.token}` },
+    // Pimpinan O1 includes simpok nominal
+    const pimpinanO1Res = await fetch(`${baseUrl}/api/reports/data/O1`, {
+      headers: { Authorization: `Bearer ${pimpinanLogin.data.token}` },
     });
-    const pengurusO1Json = (await pengurusO1Res.json()) as any;
-    assert.notEqual(pengurusO1Json.items[0].simpok_nominal, null);
+    const pimpinanO1Json = (await pimpinanO1Res.json()) as any;
+    assert.notEqual(pimpinanO1Json.items[0].simpok_nominal, null);
 
     // Excel export O8 rejects query token & works with Bearer header containing schedule rows
-    const noHeaderExcel = await fetch(`${baseUrl}/api/reports/export/excel?code=O8&token=${encodeURIComponent(pengurusLogin.data.token)}`);
+    const noHeaderExcel = await fetch(`${baseUrl}/api/reports/export/excel?code=O8&token=${encodeURIComponent(pimpinanLogin.data.token)}`);
     assert.equal(noHeaderExcel.status, 401);
 
     const o8ExcelRes = await fetch(`${baseUrl}/api/reports/export/excel?code=O8`, {
-      headers: { Authorization: `Bearer ${pengurusLogin.data.token}` },
+      headers: { Authorization: `Bearer ${pimpinanLogin.data.token}` },
     });
     assert.equal(o8ExcelRes.status, 200);
     const buf = Buffer.from(await o8ExcelRes.arrayBuffer());
@@ -468,7 +468,7 @@ describe('SI Koperasi PT ABC - End-to-End API & Security Audit Tests', () => {
 
   it('7. [NEW-01 & NEW-03] Tarik-penggajian blocked while manual payment is pending verification; rejection resets bukti_bayar', async () => {
     const andiLogin = await login('19980412001', 'password123');
-    const pengurusLogin = await login('pengurus01', 'password123');
+    const pimpinanLogin = await login('pimpinan01', 'password123');
     const petugasLogin = await login('petugas01', 'password123');
 
     // Create & approve a fresh 3-month loan so Tests 7 & 8 are independent
@@ -488,7 +488,7 @@ describe('SI Koperasi PT ABC - End-to-End API & Security Audit Tests', () => {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        Authorization: `Bearer ${pengurusLogin.data.token}`,
+        Authorization: `Bearer ${pimpinanLogin.data.token}`,
       },
       body: JSON.stringify({ keputusan: 'Disetujui', jumlah_disetujui: 900000 }),
     });
@@ -607,13 +607,13 @@ describe('SI Koperasi PT ABC - End-to-End API & Security Audit Tests', () => {
     assert.ok(confJson.confirmed_count + confJson.delayed_count >= 1);
   });
 
-  it('9. [NEW-04 & NEW-08] Pengurus role change syncs petugas.peran; empty no_telp rejected; menunggu_aktivasi exposed', async () => {
-    const pengurusLogin = await login('pengurus01', 'password123');
+  it('9. [NEW-04 & NEW-08] Pimpinan role change syncs petugas.peran; empty no_telp rejected; menunggu_aktivasi exposed', async () => {
+    const pimpinanLogin = await login('pimpinan01', 'password123');
     const petugasLogin = await login('petugas01', 'password123');
 
     // Update Petugas role -> verify petugas.peran updated too, then revert back
     const usersRes = await fetch(`${baseUrl}/api/users`, {
-      headers: { Authorization: `Bearer ${pengurusLogin.data.token}` },
+      headers: { Authorization: `Bearer ${pimpinanLogin.data.token}` },
     });
     assert.equal(usersRes.status, 200);
     const usersJson = (await usersRes.json()) as any;
@@ -624,20 +624,20 @@ describe('SI Koperasi PT ABC - End-to-End API & Security Audit Tests', () => {
       method: 'PATCH',
       headers: {
         'Content-Type': 'application/json',
-        Authorization: `Bearer ${pengurusLogin.data.token}`,
+        Authorization: `Bearer ${pimpinanLogin.data.token}`,
       },
-      body: JSON.stringify({ role: 'Pengurus' }),
+      body: JSON.stringify({ role: 'Pimpinan' }),
     });
     assert.equal(roleUpdateRes.status, 200);
     const petugasRow = dbRef.prepare(`SELECT peran FROM petugas WHERE id_petugas = ?`).get(petugasUser.id_petugas) as any;
-    assert.equal(petugasRow.peran, 'Pengurus');
+    assert.equal(petugasRow.peran, 'Pimpinan');
 
     // Revert role back to Petugas
     await fetch(`${baseUrl}/api/users/${petugasUser.id_user}`, {
       method: 'PATCH',
       headers: {
         'Content-Type': 'application/json',
-        Authorization: `Bearer ${pengurusLogin.data.token}`,
+        Authorization: `Bearer ${pimpinanLogin.data.token}`,
       },
       body: JSON.stringify({ role: 'Petugas' }),
     });
@@ -662,10 +662,10 @@ describe('SI Koperasi PT ABC - End-to-End API & Security Audit Tests', () => {
   });
 
   it('10. [NEW-07 & RES-03] Period-filtered O4 and formatted Excel headers for O1, O7, O9', async () => {
-    const pengurusLogin = await login('pengurus01', 'password123');
+    const pimpinanLogin = await login('pimpinan01', 'password123');
 
     const o4PastRes = await fetch(`${baseUrl}/api/reports/data/O4?periode=01/2020`, {
-      headers: { Authorization: `Bearer ${pengurusLogin.data.token}` },
+      headers: { Authorization: `Bearer ${pimpinanLogin.data.token}` },
     });
     assert.equal(o4PastRes.status, 200);
     const o4PastJson = (await o4PastRes.json()) as any;
@@ -678,7 +678,7 @@ describe('SI Koperasi PT ABC - End-to-End API & Security Audit Tests', () => {
       ['O9', 'Komponen Operasional'],
     ] as const) {
       const excelRes = await fetch(`${baseUrl}/api/reports/export/excel?code=${code}`, {
-        headers: { Authorization: `Bearer ${pengurusLogin.data.token}` },
+        headers: { Authorization: `Bearer ${pimpinanLogin.data.token}` },
       });
       assert.equal(excelRes.status, 200);
       const wb = new ExcelJS.Workbook();
@@ -715,9 +715,9 @@ describe('SI Koperasi PT ABC - End-to-End API & Security Audit Tests', () => {
     assert.equal(typeof pgJson.items[0].cukup_gaji, 'boolean');
   });
 
-  it('12. [REALTIME] SSE and persisted notifications reach Petugas, Pengurus, and Anggota cleanly', async () => {
+  it('12. [REALTIME] SSE and persisted notifications reach Petugas, Pimpinan, and Anggota cleanly', async () => {
     const petugasLogin = await login('petugas01', 'password123');
-    const pengurusLogin = await login('pengurus01', 'password123');
+    const pimpinanLogin = await login('pimpinan01', 'password123');
     const anggotaLogin = await login('19960811002', 'password123');
 
     // Open real-time SSE stream as Petugas
@@ -782,7 +782,7 @@ describe('SI Koperasi PT ABC - End-to-End API & Security Audit Tests', () => {
       });
       assert.equal(verRes.status, 200);
 
-      // 3. Anggota applies Loan -> Pengurus receives notification
+      // 3. Anggota applies Loan -> Pimpinan receives notification
       const fdLoan = new FormData();
       fdLoan.append('no_anggota', 'AGT-2026-0002');
       fdLoan.append('jumlah_diajukan', '800000');
@@ -799,26 +799,26 @@ describe('SI Koperasi PT ABC - End-to-End API & Security Audit Tests', () => {
       const loanJson = (await loanRes.json()) as any;
 
       const pengNotifsRes = await fetch(`${baseUrl}/api/notifikasi`, {
-        headers: { Authorization: `Bearer ${pengurusLogin.data.token}` },
+        headers: { Authorization: `Bearer ${pimpinanLogin.data.token}` },
       });
       assert.equal(pengNotifsRes.status, 200);
       const pengNotifs = (await pengNotifsRes.json()) as any;
       const loanReqNotif = pengNotifs.notifications.find(
         (n: any) => n.referensi_id === loanJson.no_pinjaman && n.target_nav === 'keputusan'
       );
-      assert.ok(loanReqNotif, 'Pengurus should receive loan decision notification');
+      assert.ok(loanReqNotif, 'Pimpinan should receive loan decision notification');
 
-      // 4. Pengurus approves Loan -> Anggota receives approval notification & Petugas receives active installment notice
+      // 4. Pimpinan approves Loan -> Anggota receives approval notification & Petugas receives active installment notice
       const decRes = await fetch(`${baseUrl}/api/pinjaman/${encodeURIComponent(loanJson.no_pinjaman)}/keputusan`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${pengurusLogin.data.token}`,
+          Authorization: `Bearer ${pimpinanLogin.data.token}`,
         },
         body: JSON.stringify({ keputusan: 'Disetujui', jumlah_disetujui: 800000, tenor_bulan: 3 }),
       });
       assert.equal(decRes.status, 200);
-      await readUntilMatch('Pinjaman Baru Disetujui Pengurus');
+      await readUntilMatch('Pinjaman Baru Disetujui Pimpinan');
 
       const angNotifsRes = await fetch(`${baseUrl}/api/notifikasi`, {
         headers: { Authorization: `Bearer ${anggotaLogin.data.token}` },
@@ -834,7 +834,7 @@ describe('SI Koperasi PT ABC - End-to-End API & Security Audit Tests', () => {
       );
       assert.ok(
         !angNotifs.notifications.some((n: any) => n.id_notifikasi === loanReqNotif.id_notifikasi),
-        'Anggota must not see Pengurus notifications'
+        'Anggota must not see Pimpinan notifications'
       );
 
       // 5. Mark single read & read-all
@@ -870,7 +870,7 @@ describe('SI Koperasi PT ABC - End-to-End API & Security Audit Tests', () => {
 
     const byManagerName = await login('Hendra Wijaya', 'password123');
     assert.equal(byManagerName.status, 200);
-    assert.equal(byManagerName.data.user.role, 'Pengurus');
+    assert.equal(byManagerName.data.user.role, 'Pimpinan');
 
     const byNoAnggota = await login('AGT-2026-0001', 'password123');
     assert.equal(byNoAnggota.status, 200);
@@ -882,7 +882,7 @@ describe('SI Koperasi PT ABC - End-to-End API & Security Audit Tests', () => {
 
   it('14. Kelipatan simpanan (3x) loan > savings triggers HRD resign settlement calculation and blocks resigned loan', async () => {
     const rahmatLogin = await login('19950325003', 'password123');
-    const pengurusLogin = await login('pengurus01', 'password123');
+    const pimpinanLogin = await login('pimpinan01', 'password123');
     const petugasLogin = await login('petugas01', 'password123');
 
     // Rahmat has Rp 2,500,000 savings -> 300% (3x) plafon = Rp 7,500,000. Borrow Rp 4,000,000 (> savings).
@@ -903,18 +903,18 @@ describe('SI Koperasi PT ABC - End-to-End API & Security Audit Tests', () => {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        Authorization: `Bearer ${pengurusLogin.data.token}`,
+        Authorization: `Bearer ${pimpinanLogin.data.token}`,
       },
       body: JSON.stringify({ keputusan: 'Disetujui' }),
     });
     assert.equal(approveRes.status, 200);
 
-    // HRD/Pengurus marks Rahmat as Non-Aktif (resign) -> settlement splits savings (2.5M) + HRD severance/last salary (1.5M)
+    // HRD/Pimpinan marks Rahmat as Non-Aktif (resign) -> settlement splits savings (2.5M) + HRD severance/last salary (1.5M)
     const resignRes = await fetch(`${baseUrl}/api/pegawai/19950325003`, {
       method: 'PATCH',
       headers: {
         'Content-Type': 'application/json',
-        Authorization: `Bearer ${pengurusLogin.data.token}`,
+        Authorization: `Bearer ${pimpinanLogin.data.token}`,
       },
       body: JSON.stringify({ status_pegawai: 'Non-Aktif' }),
     });
@@ -982,7 +982,7 @@ describe('SI Koperasi PT ABC - End-to-End API & Security Audit Tests', () => {
       method: 'PATCH',
       headers: {
         'Content-Type': 'application/json',
-        Authorization: `Bearer ${pengurusLogin.data.token}`,
+        Authorization: `Bearer ${pimpinanLogin.data.token}`,
       },
       body: JSON.stringify({ status_pegawai: 'Aktif' }),
     });

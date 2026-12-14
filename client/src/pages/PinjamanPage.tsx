@@ -90,7 +90,7 @@ export const PinjamanPage: React.FC<PinjamanPageProps> = ({ user, policy, mode, 
   const [docModal, setDocModal] = useState<{ code: string; payload: Record<string, unknown> } | null>(null);
   const [realtimeKas, setRealtimeKas] = useState<number | null>(null);
 
-  const canDecide = user.role === 'Pengurus';
+  const canDecide = user.role === 'Pimpinan';
   const canApply = user.role === 'Petugas' || user.role === 'Anggota';
 
   const loadAll = async () => {
@@ -625,7 +625,7 @@ export const PinjamanPage: React.FC<PinjamanPageProps> = ({ user, policy, mode, 
           </div>
         )}
 
-        {/* Right Card (or main card in Keputusan mode): FORM KEPUTUSAN PINJAMAN (PIMPINAN / PENGURUS) [O5] */}
+        {/* Right Card (or main card in Keputusan mode): FORM KEPUTUSAN PINJAMAN (PIMPINAN) [O5] */}
         {canDecide && (
           <div
             id="pinjaman-keputusan-section"
@@ -633,7 +633,7 @@ export const PinjamanPage: React.FC<PinjamanPageProps> = ({ user, policy, mode, 
           >
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#CBD5E1] bg-[#EFF4FA] px-6 py-3.5 text-[#0F172A]">
               <h2 className="text-sm sm:text-base font-bold tracking-wide text-[#1E3A8A]">
-                FORM KEPUTUSAN PINJAMAN (PIMPINAN / PENGURUS)
+                FORM KEPUTUSAN PINJAMAN (PIMPINAN)
               </h2>
               <span className="font-ledger text-[11px] font-semibold text-[#334155]">OUTPUT [O5]</span>
             </div>

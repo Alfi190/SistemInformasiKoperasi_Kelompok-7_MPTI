@@ -17,8 +17,8 @@ function nextKuitansiNumber(): string {
   return `KWT-${year}-${String(seq).padStart(4, '0')}`;
 }
 
-// List installments (filterable by no_pinjaman, status_cicilan, status_potong_gaji; Pengurus/Petugas/Anggota)
-router.get('/', requireAuth, requireRole('Petugas', 'Pengurus', 'Anggota'), (req: AuthedRequest, res) => {
+// List installments (filterable by no_pinjaman, status_cicilan, status_potong_gaji; Pimpinan/Petugas/Anggota)
+router.get('/', requireAuth, requireRole('Petugas', 'Pimpinan', 'Anggota'), (req: AuthedRequest, res) => {
   const user = req.user!;
   const { no_pinjaman, status_cicilan } = req.query as { no_pinjaman?: string; status_cicilan?: string };
 
@@ -523,7 +523,7 @@ router.post('/batch/confirm', requireAuth, requireRole('Petugas'), (req: AuthedR
       });
     }
   }
-  notifyRole('Pengurus', {
+  notifyRole('Pimpinan', {
     judul: 'Batch Potong Gaji Cicilan Diproses',
     pesan: `Batch potong gaji cicilan periode ${cleanPeriode} (${confirmedCount} lunas, ${delayedCount} tertunda, total Rp ${totalTerpotong.toLocaleString('id-ID')}) selesai diproses Petugas.`,
     tipe: 'info',

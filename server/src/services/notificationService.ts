@@ -158,7 +158,7 @@ export function notifyMember(noAnggota: string, input: NotificationInput): void 
   }
 }
 
-export function notifyRole(role: 'Petugas' | 'Pengurus', input: NotificationInput): void {
+export function notifyRole(role: 'Petugas' | 'Pimpinan', input: NotificationInput): void {
   const users = db
     .prepare(`SELECT id_user FROM user WHERE role = ? AND status_akun = 'Aktif'`)
     .all(role) as Array<{ id_user: number }>;

@@ -15,17 +15,17 @@ interface ReportCatalogItem {
 }
 
 const REPORT_CATALOG: ReportCatalogItem[] = [
-  { code: 'O1', label: 'Kartu Keanggotaan Aktif & Daftar Anggota Koperasi', hakAkses: 'Anggota / Petugas / Pengurus', periodeLabel: 'Daftar / Bln', media: 'DB Digital (N)', roles: ['Petugas', 'Pengurus', 'Anggota'] },
-  { code: 'O2', label: 'Bukti Potongan Simpanan Pokok & Simpanan Wajib', hakAkses: 'Anggota / Petugas / Pengurus', periodeLabel: 'Per Periode / Tx', media: 'DB Digital (D)', roles: ['Petugas', 'Pengurus', 'Anggota'] },
-  { code: 'O3', label: 'Kuitansi Simpanan Sukarela Anggota', hakAkses: 'Anggota / Petugas / Pengurus', periodeLabel: 'Per Transaksi', media: 'DB Digital (D)', roles: ['Petugas', 'Pengurus', 'Anggota'] },
-  { code: 'O2-O3', label: 'Gabungan Simpanan Pokok-Wajib & Sukarela', hakAkses: 'Anggota / Petugas / Pengurus', periodeLabel: 'Per Transaksi', media: 'DB Digital (D)', roles: ['Petugas', 'Pengurus', 'Anggota'] },
-  { code: 'O4', label: 'Laporan Saldo Anggota & Laporan Saldo Koperasi', hakAkses: 'Anggota / Petugas / Pimpinan', periodeLabel: 'Real-Time', media: 'DB Digital', roles: ['Petugas', 'Pengurus', 'Anggota'] },
-  { code: 'O5', label: 'Surat Persetujuan & Bukti Pencairan Pinjaman', hakAkses: 'Anggota / Petugas / Pimpinan', periodeLabel: 'Pencairan', media: 'DB Digital (N)', roles: ['Petugas', 'Pengurus', 'Anggota'] },
-  { code: 'O6', label: 'Bukti Potongan Gaji / Pemberitahuan Tertunda', hakAkses: 'Anggota / Petugas / Pengurus', periodeLabel: 'Bulanan (PG)', media: 'DB Digital (D)', roles: ['Petugas', 'Pengurus', 'Anggota'] },
-  { code: 'O7', label: 'Kuitansi Pembayaran Cicilan & Sisa Pinjaman', hakAkses: 'Anggota / Petugas / Pengurus', periodeLabel: 'Per Cicilan', media: 'DB Digital (N)', roles: ['Petugas', 'Pengurus', 'Anggota'] },
-  { code: 'O8', label: 'Laporan Pinjaman & Cicilan Anggota (Individu)', hakAkses: 'Anggota Terkait / Petugas / Pengurus', periodeLabel: 'Per Periode', media: 'DB Digital', roles: ['Petugas', 'Pengurus', 'Anggota'] },
-  { code: 'O9', label: 'Laporan Operasional & Rekapitulasi Koperasi', hakAkses: 'Pimpinan / Pengurus', periodeLabel: 'Bulanan', media: 'DB Digital', roles: ['Pengurus'] },
-  { code: 'AUDIT', label: 'Riwayat Perubahan Saldo & Log Antarsistem (HR/Gaji)', hakAkses: 'Pengurus / Pimpinan', periodeLabel: 'Real-Time', media: 'Audit Trail', roles: ['Pengurus'] },
+  { code: 'O1', label: 'Kartu Keanggotaan Aktif & Daftar Anggota Koperasi', hakAkses: 'Anggota / Petugas / Pimpinan', periodeLabel: 'Daftar / Bln', media: 'DB Digital (N)', roles: ['Petugas', 'Pimpinan', 'Anggota'] },
+  { code: 'O2', label: 'Bukti Potongan Simpanan Pokok & Simpanan Wajib', hakAkses: 'Anggota / Petugas / Pimpinan', periodeLabel: 'Per Periode / Tx', media: 'DB Digital (D)', roles: ['Petugas', 'Pimpinan', 'Anggota'] },
+  { code: 'O3', label: 'Kuitansi Simpanan Sukarela Anggota', hakAkses: 'Anggota / Petugas / Pimpinan', periodeLabel: 'Per Transaksi', media: 'DB Digital (D)', roles: ['Petugas', 'Pimpinan', 'Anggota'] },
+  { code: 'O2-O3', label: 'Gabungan Simpanan Pokok-Wajib & Sukarela', hakAkses: 'Anggota / Petugas / Pimpinan', periodeLabel: 'Per Transaksi', media: 'DB Digital (D)', roles: ['Petugas', 'Pimpinan', 'Anggota'] },
+  { code: 'O4', label: 'Laporan Saldo Anggota & Laporan Saldo Koperasi', hakAkses: 'Anggota / Petugas / Pimpinan', periodeLabel: 'Real-Time', media: 'DB Digital', roles: ['Petugas', 'Pimpinan', 'Anggota'] },
+  { code: 'O5', label: 'Surat Persetujuan & Bukti Pencairan Pinjaman', hakAkses: 'Anggota / Petugas / Pimpinan', periodeLabel: 'Pencairan', media: 'DB Digital (N)', roles: ['Petugas', 'Pimpinan', 'Anggota'] },
+  { code: 'O6', label: 'Bukti Potongan Gaji / Pemberitahuan Tertunda', hakAkses: 'Anggota / Petugas / Pimpinan', periodeLabel: 'Bulanan (PG)', media: 'DB Digital (D)', roles: ['Petugas', 'Pimpinan', 'Anggota'] },
+  { code: 'O7', label: 'Kuitansi Pembayaran Cicilan & Sisa Pinjaman', hakAkses: 'Anggota / Petugas / Pimpinan', periodeLabel: 'Per Cicilan', media: 'DB Digital (N)', roles: ['Petugas', 'Pimpinan', 'Anggota'] },
+  { code: 'O8', label: 'Laporan Pinjaman & Cicilan Anggota (Individu)', hakAkses: 'Anggota Terkait / Petugas / Pimpinan', periodeLabel: 'Per Periode', media: 'DB Digital', roles: ['Petugas', 'Pimpinan', 'Anggota'] },
+  { code: 'O9', label: 'Laporan Operasional & Rekapitulasi Koperasi', hakAkses: 'Pimpinan', periodeLabel: 'Bulanan', media: 'DB Digital', roles: ['Pimpinan'] },
+  { code: 'AUDIT', label: 'Riwayat Perubahan Saldo & Log Antarsistem (HR/Gaji)', hakAkses: 'Pimpinan', periodeLabel: 'Real-Time', media: 'Audit Trail', roles: ['Pimpinan'] },
 ];
 
 interface LaporanPageProps {
@@ -35,7 +35,7 @@ interface LaporanPageProps {
 
 export const LaporanPage: React.FC<LaporanPageProps> = ({ user, policy }) => {
   const visibleCatalog = REPORT_CATALOG.filter((r) => r.roles.includes(user.role));
-  const defaultCode = user.role === 'Pengurus' ? 'O9' : 'O4';
+  const defaultCode = user.role === 'Pimpinan' ? 'O9' : 'O4';
 
   const [selectedCode, setSelectedCode] = useState(defaultCode);
   const [periode, setPeriode] = useState('');
@@ -225,8 +225,8 @@ export const LaporanPage: React.FC<LaporanPageProps> = ({ user, policy }) => {
           </button>
         </div>
 
-        {/* Pengesahan [O9] toolbar strictly for Pengurus / Pimpinan */}
-        {user.role === 'Pengurus' && (
+        {/* Pengesahan [O9] toolbar strictly for Pimpinan */}
+        {user.role === 'Pimpinan' && (
           <div className="rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] px-4 py-3 text-xs space-y-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-[#0F172A]">

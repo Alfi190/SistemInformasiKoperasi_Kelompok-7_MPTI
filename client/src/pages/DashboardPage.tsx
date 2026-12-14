@@ -246,7 +246,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ policy, onNavigate
   }
 
   // =========================================================================
-  // 3. TAMPILAN PETUGAS & PENGURUS (FINANSIAL KOPERASI, DIBEDAKAN KEWENANGANNYA)
+  // 3. TAMPILAN PETUGAS & PIMPINAN (FINANSIAL KOPERASI, DIBEDAKAN KEWENANGANNYA)
   // =========================================================================
   if (!summary) {
     return (
@@ -256,17 +256,17 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ policy, onNavigate
     );
   }
 
-  const isPengurus = role === 'Pengurus';
+  const isPimpinan = role === 'Pimpinan';
 
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#CBD5E1] pb-4">
         <div>
           <h1 className="text-2xl font-bold text-[#0F172A]">
-            {isPengurus ? 'Dashboard Eksekutif & Pengawasan Pimpinan' : 'Dashboard Operasional Petugas Koperasi'}
+            {isPimpinan ? 'Dashboard Eksekutif & Pengawasan Pimpinan' : 'Dashboard Operasional Petugas Koperasi'}
           </h1>
           <p className="text-sm text-[#334155] mt-0.5">
-            {isPengurus
+            {isPimpinan
               ? 'Pengawasan likuiditas kas, keputusan persetujuan pinjaman [O5], pengesahan laporan [O9], dan Audit Trail'
               : 'Pengelolaan pendaftaran [I1], transaksi simpanan [I2/I3], pengajuan pinjaman [I4], dan cicilan potong gaji [I5/I6]'}
           </p>
@@ -287,7 +287,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ policy, onNavigate
               <span>
                 Terdapat <strong>{data.pending_loans_count} permohonan pinjaman [I4]</strong> menunggu keputusan Pimpinan.
               </span>
-              {isPengurus ? (
+              {isPimpinan ? (
                 <button
                   onClick={() => onNavigate('keputusan')}
                   className="font-semibold underline hover:text-[#1E40AF] py-1 shrink-0"
@@ -309,7 +309,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ policy, onNavigate
               <span>
                 Terdapat <strong>{data.delayed_installments_count} cicilan tertunda [O6]</strong> perlu tindak lanjut manual [I6].
               </span>
-              {isPengurus ? (
+              {isPimpinan ? (
                 <button
                   onClick={() => onNavigate('laporan')}
                   className="font-semibold underline hover:text-[#0369A1] py-1 shrink-0"
@@ -350,10 +350,10 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ policy, onNavigate
             Buka Buku Saldo [O4]
           </button>
           <button
-            onClick={() => onNavigate(isPengurus ? 'keputusan' : 'simpanan')}
+            onClick={() => onNavigate(isPimpinan ? 'keputusan' : 'simpanan')}
             className="rounded-md border border-[#CBD5E1] bg-[#F8FAFC] px-4 py-2.5 min-h-[44px] text-xs font-semibold text-[#0F172A] hover:bg-[#EFF4FA] transition-colors duration-150"
           >
-            {isPengurus ? `Keputusan Pinjaman (${data.pending_loans_count})` : 'Kelola Simpanan [I2/I3]'}
+            {isPimpinan ? `Keputusan Pinjaman (${data.pending_loans_count})` : 'Kelola Simpanan [I2/I3]'}
           </button>
         </div>
       </div>
@@ -380,15 +380,15 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ policy, onNavigate
 
         <div className="rounded-lg border border-[#CBD5E1] bg-[#EFF4FA] p-4">
           <div className="text-xs font-semibold text-[#334155]">
-            {isPengurus ? 'Berkas Menunggu Keputusan [O5]' : 'Cicilan Terpotong Gaji [I5]'}
+            {isPimpinan ? 'Berkas Menunggu Keputusan [O5]' : 'Cicilan Terpotong Gaji [I5]'}
           </div>
           <div className="mt-1.5 font-ledger text-2xl font-bold text-[#0F172A]">
-            {isPengurus
+            {isPimpinan
               ? `${data.pending_loans_count} Berkas`
               : `${String(data.realisasi_potong_gaji_persen).replace('.', ',')}%`}
           </div>
           <div className="mt-1 text-xs text-[#334155]">
-            {isPengurus
+            {isPimpinan
               ? `Realisasi Potong Gaji: ${String(data.realisasi_potong_gaji_persen).replace('.', ',')}%`
               : 'Terkonfirmasi dari SI Penggajian'}
           </div>
@@ -423,13 +423,13 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ policy, onNavigate
         <div className="rounded-lg border border-[#CBD5E1] bg-white p-6">
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-base font-bold text-[#0F172A]">
-              {isPengurus ? 'Aktivitas & Audit Koperasi' : 'Aktivitas Operasional Terbaru'}
+              {isPimpinan ? 'Aktivitas & Audit Koperasi' : 'Aktivitas Operasional Terbaru'}
             </h2>
             <button
               onClick={() => onNavigate('laporan')}
               className="text-xs font-semibold text-[#1E3A8A] hover:underline py-1"
             >
-              {isPengurus ? 'Output [O1-O9]' : 'Output [O1-O8]'}
+              {isPimpinan ? 'Output [O1-O9]' : 'Output [O1-O8]'}
             </button>
           </div>
           <div className="divide-y divide-[#EFF4FA]">

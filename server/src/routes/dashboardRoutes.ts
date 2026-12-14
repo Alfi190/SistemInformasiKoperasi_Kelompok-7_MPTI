@@ -71,7 +71,7 @@ router.get('/', requireAuth, (req: AuthedRequest, res) => {
     return;
   }
 
-  // 3. PETUGAS & PENGURUS: Ringkasan Finansial & Operasional Koperasi
+  // 3. PETUGAS & PIMPINAN: Ringkasan Finansial & Operasional Koperasi
   const summary = getCooperativeSummary();
 
   const cicilanStats = db
@@ -90,7 +90,7 @@ router.get('/', requireAuth, (req: AuthedRequest, res) => {
 
   const chart = getSixMonthChartSeries(undefined);
 
-  // Petugas melihat log operasional transaksi & integrasi; Pengurus melihat seluruh log termasuk SISTEM
+  // Petugas melihat log operasional transaksi & integrasi; Pimpinan melihat seluruh log termasuk SISTEM
   const logs =
     user.role === 'Petugas'
       ? (db

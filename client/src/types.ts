@@ -1,4 +1,4 @@
-export type UserRole = 'Petugas' | 'Pengurus' | 'Anggota';
+export type UserRole = 'Petugas' | 'Pimpinan' | 'Anggota';
 
 export type NavKey =
   | 'dashboard'

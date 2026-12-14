@@ -4,7 +4,7 @@ import { getCooperativeSummary, getMemberBalances } from '../services/balanceSer
 
 const router = Router();
 
-router.get('/', requireAuth, requireRole('Petugas', 'Pengurus', 'Anggota'), (req: AuthedRequest, res) => {
+router.get('/', requireAuth, requireRole('Petugas', 'Pimpinan', 'Anggota'), (req: AuthedRequest, res) => {
   const user = req.user!;
   const kodeDept = typeof req.query.kode_dept === 'string' ? req.query.kode_dept : undefined;
   const isAnggota = user.role === 'Anggota';

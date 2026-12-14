@@ -11,7 +11,7 @@ const router = Router();
 
 const ALLOWED_REPORTS_BY_ROLE: Record<UserRole, string[]> = {
   Petugas: ['O1', 'O2', 'O3', 'O2-O3', 'O4', 'O5', 'O6', 'O7', 'O8'],
-  Pengurus: ['O1', 'O2', 'O3', 'O2-O3', 'O4', 'O5', 'O6', 'O7', 'O8', 'O9', 'AUDIT'],
+  Pimpinan: ['O1', 'O2', 'O3', 'O2-O3', 'O4', 'O5', 'O6', 'O7', 'O8', 'O9', 'AUDIT'],
   Anggota: ['O1', 'O2', 'O3', 'O2-O3', 'O4', 'O5', 'O6', 'O7', 'O8'],
 };
 
@@ -33,13 +33,13 @@ function getOfficialStaffNames(): { petugasName: string; pimpinanName: string } 
   const petugasRow = db
     .prepare(`SELECT nama_petugas FROM petugas WHERE peran = 'Petugas' ORDER BY id_petugas ASC LIMIT 1`)
     .get() as { nama_petugas: string } | undefined;
-  const pengurusRow = db
-    .prepare(`SELECT nama_petugas FROM petugas WHERE peran = 'Pengurus' ORDER BY id_petugas ASC LIMIT 1`)
+  const pimpinanRow = db
+    .prepare(`SELECT nama_petugas FROM petugas WHERE peran = 'Pimpinan' ORDER BY id_petugas ASC LIMIT 1`)
     .get() as { nama_petugas: string } | undefined;
 
   return {
     petugasName: petugasRow?.nama_petugas || 'Rina Kusuma',
-    pimpinanName: pengurusRow?.nama_petugas || 'Hendra Wijaya',
+    pimpinanName: pimpinanRow?.nama_petugas || 'Hendra Wijaya',
   };
 }
 
@@ -125,13 +125,13 @@ function buildReportPayload(
       ? {
           left_label: 'Penerima (Anggota)',
           left_name: String(items[0].nama || '-'),
-          right_label: 'Pengurus Koperasi (Arsip Cetak Kode: N)',
+          right_label: 'Pimpinan Koperasi (Arsip Cetak Kode: N)',
           right_name: pimpinanName,
         }
       : {
           left_label: 'Disusun oleh, Petugas Koperasi',
           left_name: user.role === 'Petugas' ? user.nama : petugasName,
-          right_label: 'Mengetahui, Pengurus / Pimpinan Koperasi',
+          right_label: 'Mengetahui, Pimpinan Koperasi',
           right_name: pimpinanName,
         };
 
@@ -191,13 +191,13 @@ function buildReportPayload(
       ? {
           left_label: items[0].kode_jenis === 'SS' ? 'Penyetor (Anggota)' : 'Penerima (Anggota)',
           left_name: String(items[0].nama_anggota || '-'),
-          right_label: 'Petugas / Pengurus Koperasi (Arsip Cetak: D)',
+          right_label: 'Petugas / Pimpinan Koperasi (Arsip Cetak: D)',
           right_name: String(items[0].nama_petugas || petugasName),
         }
       : {
           left_label: 'Disusun oleh, Petugas Koperasi',
           left_name: user.role === 'Petugas' ? user.nama : petugasName,
-          right_label: 'Mengetahui, Pengurus Koperasi (Arsip Cetak: D)',
+          right_label: 'Mengetahui, Pimpinan Koperasi (Arsip Cetak: D)',
           right_name: pimpinanName,
         };
 
@@ -226,7 +226,7 @@ function buildReportPayload(
     });
     const summary = getCooperativeSummary(filters.periode || undefined);
     const signatories = {
-      left_label: isAnggota ? 'Diterima oleh, Anggota' : 'Disusun oleh, Petugas / Pengurus Koperasi',
+      left_label: isAnggota ? 'Diterima oleh, Anggota' : 'Disusun oleh, Petugas / Pimpinan Koperasi',
       left_name: isAnggota ? (members[0]?.nama || user.nama) : user.role === 'Petugas' ? user.nama : petugasName,
       right_label: 'Mengetahui, Pimpinan Koperasi',
       right_name: pimpinanName,
@@ -280,7 +280,7 @@ function buildReportPayload(
     const signatories = {
       left_label: 'Penerima Dana (Anggota)',
       left_name: first ? String(first.nama_anggota || '-') : '-',
-      right_label: 'Mengesahkan, Pimpinan / Pengurus Koperasi',
+      right_label: 'Mengesahkan, Pimpinan Koperasi',
       right_name: first ? String(first.nama_petugas || pimpinanName) : pimpinanName,
     };
 
@@ -327,13 +327,13 @@ function buildReportPayload(
       ? {
           left_label: 'Penerima (Anggota)',
           left_name: String(items[0].nama_anggota || '-'),
-          right_label: 'Petugas / Pengurus Koperasi (Arsip Cetak: D)',
+          right_label: 'Petugas / Pimpinan Koperasi (Arsip Cetak: D)',
           right_name: String(items[0].nama_petugas || petugasName),
         }
       : {
           left_label: 'Dibuat oleh, Petugas Koperasi',
           left_name: user.role === 'Petugas' ? user.nama : petugasName,
-          right_label: 'Mengetahui, Pengurus Koperasi (Arsip Cetak: D)',
+          right_label: 'Mengetahui, Pimpinan Koperasi (Arsip Cetak: D)',
           right_name: pimpinanName,
         };
 
@@ -389,13 +389,13 @@ function buildReportPayload(
       ? {
           left_label: 'Pembayar (Anggota)',
           left_name: String(items[0].nama_anggota || '-'),
-          right_label: 'Petugas / Pengurus Koperasi (Arsip Cetak: N)',
+          right_label: 'Petugas / Pimpinan Koperasi (Arsip Cetak: N)',
           right_name: String(items[0].nama_petugas || petugasName),
         }
       : {
           left_label: 'Disusun oleh, Petugas Koperasi',
           left_name: user.role === 'Petugas' ? user.nama : petugasName,
-          right_label: 'Mengetahui, Pengurus Koperasi (Arsip Cetak: N)',
+          right_label: 'Mengetahui, Pimpinan Koperasi (Arsip Cetak: N)',
           right_name: pimpinanName,
         };
 
@@ -450,7 +450,7 @@ function buildReportPayload(
     const signatories = {
       left_label: 'Diterima oleh, Anggota',
       left_name: first ? String(first.nama_anggota || '-') : '-',
-      right_label: 'Disusun oleh, Pengurus Koperasi',
+      right_label: 'Disusun oleh, Pimpinan Koperasi',
       right_name: first ? String(first.nama_petugas || pimpinanName) : pimpinanName,
     };
 
@@ -497,10 +497,10 @@ function buildReportPayload(
       .get(lokRef) as { keterangan: string; waktu_aktivitas: string } | undefined;
 
     const signatories = {
-      left_label: 'Disusun oleh, Petugas / Pengurus Koperasi',
+      left_label: 'Disusun oleh, Petugas Koperasi',
       left_name: petugasName,
       right_label: 'Diperiksa & Disahkan oleh, Pimpinan Koperasi',
-      right_name: user.role === 'Pengurus' ? user.nama : pimpinanName,
+      right_name: user.role === 'Pimpinan' ? user.nama : pimpinanName,
     };
 
     return {
@@ -587,7 +587,7 @@ router.get('/data/:code', requireAuth, (req: AuthedRequest, res) => {
   res.json(result.data);
 });
 
-router.post('/o9/pengesahan', requireAuth, requireRole('Pengurus'), (req: AuthedRequest, res) => {
+router.post('/o9/pengesahan', requireAuth, requireRole('Pimpinan'), (req: AuthedRequest, res) => {
   const { periode_laporan, status_pengesahan, catatan } = req.body as {
     periode_laporan?: string;
     status_pengesahan?: 'Disahkan' | 'Perlu Perbaikan';
@@ -609,8 +609,8 @@ router.post('/o9/pengesahan', requireAuth, requireRole('Pengurus'), (req: Authed
   });
 
   notifyRole('Petugas', {
-    judul: status_pengesahan === 'Disahkan' ? 'Laporan [O9] Disahkan Pengurus' : 'Laporan [O9] Perlu Perbaikan',
-    pesan: `Laporan Operasional periode ${activePeriode} dinyatakan ${status_pengesahan} oleh Pengurus.${catatan ? ` Catatan: ${catatan}` : ''}`,
+    judul: status_pengesahan === 'Disahkan' ? 'Laporan [O9] Disahkan Pimpinan' : 'Laporan [O9] Perlu Perbaikan',
+    pesan: `Laporan Operasional periode ${activePeriode} dinyatakan ${status_pengesahan} oleh Pimpinan.${catatan ? ` Catatan: ${catatan}` : ''}`,
     tipe: status_pengesahan === 'Disahkan' ? 'success' : 'warning',
     kategori: 'LAPORAN',
     target_nav: 'laporan',

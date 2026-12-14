@@ -83,8 +83,8 @@ function buildBatchItems(periode: string) {
   };
 }
 
-// List savings transactions (Petugas/Pengurus/Anggota)
-router.get('/', requireAuth, requireRole('Petugas', 'Pengurus', 'Anggota'), (req: AuthedRequest, res) => {
+// List savings transactions (Petugas/Pimpinan/Anggota)
+router.get('/', requireAuth, requireRole('Petugas', 'Pimpinan', 'Anggota'), (req: AuthedRequest, res) => {
   const user = req.user!;
   const { kode_jenis, periode, no_anggota } = req.query as {
     kode_jenis?: string;
@@ -254,7 +254,7 @@ router.post('/potong-gaji/confirm', requireAuth, requireRole('Petugas'), (req: A
       referensi_id: batch.no_daftar_potongan,
     });
   }
-  notifyRole('Pengurus', {
+  notifyRole('Pimpinan', {
     judul: 'Potong Gaji Simpanan Periode Diproses',
     pesan: `Potong gaji simpanan periode ${cleanPeriode} (${pendingItems.length} anggota, total Rp ${batch.total_akumulasi.toLocaleString('id-ID')}) telah dikonfirmasi Petugas dan siap ditinjau di Laporan [O9].`,
     tipe: 'info',

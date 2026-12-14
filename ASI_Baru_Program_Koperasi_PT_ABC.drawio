@@ -34,7 +34,7 @@
         <mxCell id="c106" value="Sistem Informasi Koperasi&lt;br&gt;&lt;i style='font-weight:normal;font-size:12px'&gt;(Web + SQLite + SSE Real-Time + Audit)&lt;/i&gt;" style="html=1;whiteSpace=wrap;fontStyle=1;fontSize=14.5;fillColor=#ffffff;strokeColor=#000000;strokeWidth=2;" vertex="1" parent="1">
           <mxGeometry x="584" y="19" width="570" height="71" as="geometry" />
         </mxCell>
-        <mxCell id="c107" value="Pengurus / Pimpinan&lt;br&gt;&lt;i style='font-weight:normal;font-size:12px'&gt;(Keputusan, Kebijakan &amp; Akun)&lt;/i&gt;" style="html=1;whiteSpace=wrap;fontStyle=1;fontSize=14.5;fillColor=#ffffff;strokeColor=#000000;strokeWidth=2;" vertex="1" parent="1">
+        <mxCell id="c107" value="Pimpinan&lt;br&gt;&lt;i style='font-weight:normal;font-size:12px'&gt;(Keputusan, Kebijakan &amp; Akun)&lt;/i&gt;" style="html=1;whiteSpace=wrap;fontStyle=1;fontSize=14.5;fillColor=#ffffff;strokeColor=#000000;strokeWidth=2;" vertex="1" parent="1">
           <mxGeometry x="1154" y="19" width="190" height="71" as="geometry" />
         </mxCell>
         <mxCell id="c108" value="Sistem Penggajian&lt;br&gt;&lt;i style='font-weight:normal;font-size:12px'&gt;(sistem eksternal)&lt;/i&gt;" style="html=1;whiteSpace=wrap;fontStyle=1;fontSize=14.5;fillColor=#d9d9d9;strokeColor=#000000;strokeWidth=2;" vertex="1" parent="1">
@@ -49,7 +49,7 @@
         <mxCell id="b3" value="3. Perhitungan &amp; pemantauan saldo [O4]: agregasi real-time, plafon kelipatan 200%-500% (default 300%/3x simpanan) &amp; isolasi RBAC 3 peran" style="html=1;align=left;spacingLeft=8;verticalAlign=middle;fontStyle=3;fontSize=14;fillColor=#cfcfcf;strokeColor=#000000;strokeWidth=1;" vertex="1" parent="1">
           <mxGeometry x="14" y="1295" width="1710" height="34" as="geometry" />
         </mxCell>
-        <mxCell id="b4" value="4. Pengelolaan pinjaman [I4] -&gt; [O5]: validasi real-time plafon 3x, kas, 35% THP, guard pegawai aktif, keputusan Pengurus, klausul HRD &amp; SSE" style="html=1;align=left;spacingLeft=8;verticalAlign=middle;fontStyle=3;fontSize=14;fillColor=#cfcfcf;strokeColor=#000000;strokeWidth=1;" vertex="1" parent="1">
+        <mxCell id="b4" value="4. Pengelolaan pinjaman [I4] -&gt; [O5]: validasi real-time plafon 3x, kas, 35% THP, guard pegawai aktif, keputusan Pimpinan, klausul HRD &amp; SSE" style="html=1;align=left;spacingLeft=8;verticalAlign=middle;fontStyle=3;fontSize=14;fillColor=#cfcfcf;strokeColor=#000000;strokeWidth=1;" vertex="1" parent="1">
           <mxGeometry x="14" y="1781" width="1710" height="34" as="geometry" />
         </mxCell>
         <mxCell id="b5" value="5. Integrasi Sistem Penggajian untuk cicilan [I5] -&gt; [O6]: tarik tunggal (guard manual, early &amp; pegawai aktif) &amp; Batch Potong Gaji Bulanan (+ SSE)" style="html=1;align=left;spacingLeft=8;verticalAlign=middle;fontStyle=3;fontSize=14;fillColor=#cfcfcf;strokeColor=#000000;strokeWidth=1;" vertex="1" parent="1">
@@ -58,7 +58,7 @@
         <mxCell id="b6" value="6. Pembayaran cicilan terkonfirmasi / manual / pelunasan dipercepat &amp; HRD [I6] -&gt; [O7]: verifikasi Petugas (reset bila tolak), sisa pinjaman &amp; SSE" style="html=1;align=left;spacingLeft=8;verticalAlign=middle;fontStyle=3;fontSize=14;fillColor=#cfcfcf;strokeColor=#000000;strokeWidth=1;" vertex="1" parent="1">
           <mxGeometry x="14" y="3146" width="1710" height="34" as="geometry" />
         </mxCell>
-        <mxCell id="b7" value="7. Dokumen &amp; laporan keluaran [O8] &amp; [O9] (PDF &amp; Excel): klausul HRD [O8], rekap [O9] (+ mutasi), pengesahan &amp; catatan perbaikan Pengurus ke Petugas" style="html=1;align=left;spacingLeft=8;verticalAlign=middle;fontStyle=3;fontSize=14;fillColor=#cfcfcf;strokeColor=#000000;strokeWidth=1;" vertex="1" parent="1">
+        <mxCell id="b7" value="7. Dokumen &amp; laporan keluaran [O8] &amp; [O9] (PDF &amp; Excel): klausul HRD [O8], rekap [O9] (+ mutasi), pengesahan &amp; catatan perbaikan Pimpinan ke Petugas" style="html=1;align=left;spacingLeft=8;verticalAlign=middle;fontStyle=3;fontSize=14;fillColor=#cfcfcf;strokeColor=#000000;strokeWidth=1;" vertex="1" parent="1">
           <mxGeometry x="14" y="3636" width="1710" height="34" as="geometry" />
         </mxCell>
         <mxCell id="b8" value="8. Hak akses RBAC 3 peran, kebijakan (2x-5x &amp; 35% THP), penyelesaian resign via Simpanan + HRD, notifikasi real-time SSE, pop-up &amp; audit trail" style="html=1;align=left;spacingLeft=8;verticalAlign=middle;fontStyle=3;fontSize=14;fillColor=#cfcfcf;strokeColor=#000000;strokeWidth=1;" vertex="1" parent="1">

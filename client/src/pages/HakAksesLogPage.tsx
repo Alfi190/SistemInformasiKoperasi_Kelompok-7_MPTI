@@ -109,14 +109,14 @@ export const HakAksesLogPage: React.FC<HakAksesLogPageProps> = ({ user, policy, 
   };
 
   const loadUsers = () => {
-    if (user.role !== 'Pengurus') return;
+    if (user.role !== 'Pimpinan') return;
     apiFetch<{ users: UserRow[] }>('/api/users')
       .then((res) => setUsers(res.users))
       .catch(() => {});
   };
 
   const loadPegawai = () => {
-    if (user.role !== 'Pengurus') return;
+    if (user.role !== 'Pimpinan') return;
     apiFetch<{ pegawai: PegawaiRow[] }>('/api/pegawai')
       .then((res) => setPegawaiList(res.pegawai))
       .catch(() => {});
@@ -309,7 +309,7 @@ export const HakAksesLogPage: React.FC<HakAksesLogPageProps> = ({ user, policy, 
           >
             <Activity className="h-4 w-4" /> Log Aktivitas &amp; Integrasi
           </button>
-          {user.role === 'Pengurus' && (
+          {user.role === 'Pimpinan' && (
             <button
               onClick={() => setTab('users')}
               className={`inline-flex items-center gap-1.5 rounded-md min-h-[38px] px-3.5 py-2 text-xs font-semibold transition ${
@@ -321,7 +321,7 @@ export const HakAksesLogPage: React.FC<HakAksesLogPageProps> = ({ user, policy, 
               <Users className="h-4 w-4" /> Manajemen Akun User
             </button>
           )}
-          {user.role === 'Pengurus' && (
+          {user.role === 'Pimpinan' && (
             <button
               onClick={() => setTab('policy')}
               className={`inline-flex items-center gap-1.5 rounded-md min-h-[38px] px-3.5 py-2 text-xs font-semibold transition ${
@@ -333,7 +333,7 @@ export const HakAksesLogPage: React.FC<HakAksesLogPageProps> = ({ user, policy, 
               <Settings className="h-4 w-4" /> Kebijakan Koperasi
             </button>
           )}
-          {user.role === 'Pengurus' && (
+          {user.role === 'Pimpinan' && (
             <button
               onClick={() => setTab('pegawai')}
               className={`inline-flex items-center gap-1.5 rounded-md min-h-[38px] px-3.5 py-2 text-xs font-semibold transition ${
@@ -424,7 +424,7 @@ export const HakAksesLogPage: React.FC<HakAksesLogPageProps> = ({ user, policy, 
       )}
 
       {/* Tab 2: Users */}
-      {tab === 'users' && user.role === 'Pengurus' && (
+      {tab === 'users' && user.role === 'Pimpinan' && (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <div className="lg:col-span-2 ledger-card p-6">
             <h2 className="text-sm font-bold text-[#1E3A8A] mb-4">Daftar Akun Pengguna Sistem</h2>
@@ -489,7 +489,7 @@ export const HakAksesLogPage: React.FC<HakAksesLogPageProps> = ({ user, policy, 
           </div>
 
           <form onSubmit={handleCreateUser} className="ledger-card p-6 space-y-3">
-            <h2 className="text-sm font-bold text-[#1E3A8A]">Tambah Akun Petugas / Pengurus</h2>
+            <h2 className="text-sm font-bold text-[#1E3A8A]">Tambah Akun Petugas / Pimpinan</h2>
             <div>
               <label className="block text-xs font-medium text-[#334155] mb-1">Username *</label>
               <input
@@ -518,7 +518,7 @@ export const HakAksesLogPage: React.FC<HakAksesLogPageProps> = ({ user, policy, 
                 onChange={(e) => setNewUser({ ...newUser, role: e.target.value as UserRole })}
               >
                 <option value="Petugas">Petugas</option>
-                <option value="Pengurus">Pengurus</option>
+                <option value="Pimpinan">Pimpinan</option>
               </select>
             </div>
             <div>
@@ -644,7 +644,7 @@ export const HakAksesLogPage: React.FC<HakAksesLogPageProps> = ({ user, policy, 
       {/* Tab 4: SI Personalia & Penggajian Master Data */}
       {tab === 'pegawai' && (
         <div className="space-y-6">
-          {user.role === 'Pengurus' && (
+          {user.role === 'Pimpinan' && (
             <form onSubmit={handleCreatePegawai} className="ledger-card p-6 space-y-4">
               <h2 className="text-sm font-bold text-[#1E3A8A]">
                 Tambah Pegawai Real Baru ke SI Personalia &amp; SI Penggajian
@@ -802,7 +802,7 @@ export const HakAksesLogPage: React.FC<HakAksesLogPageProps> = ({ user, policy, 
                     <th className="px-3 py-2.5 text-right">Potongan Berjalan</th>
                     <th className="px-3 py-2.5 text-center">No. Anggota</th>
                     <th className="px-3 py-2.5 text-center">Status Pegawai</th>
-                    {user.role === 'Pengurus' && <th className="px-3 py-2.5 text-center">Simulasi</th>}
+                    {user.role === 'Pimpinan' && <th className="px-3 py-2.5 text-center">Simulasi</th>}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#DCE6F2]">
@@ -823,7 +823,7 @@ export const HakAksesLogPage: React.FC<HakAksesLogPageProps> = ({ user, policy, 
                           {p.status_pegawai}
                         </span>
                       </td>
-                      {user.role === 'Pengurus' && (
+                      {user.role === 'Pimpinan' && (
                         <td className="px-3 py-2 text-center space-x-2 whitespace-nowrap">
                           <button
                             onClick={() => handleTogglePegawaiStatus(p)}
@@ -848,7 +848,7 @@ export const HakAksesLogPage: React.FC<HakAksesLogPageProps> = ({ user, policy, 
                   ))}
                   {pegawaiList.length === 0 && (
                     <tr>
-                      <td colSpan={user.role === 'Pengurus' ? 8 : 7} className="px-3 py-6 text-center text-[#475569]">
+                      <td colSpan={user.role === 'Pimpinan' ? 8 : 7} className="px-3 py-6 text-center text-[#475569]">
                         Belum ada data induk pegawai dari SI Personalia.
                       </td>
                     </tr>
@@ -881,7 +881,7 @@ export const HakAksesLogPage: React.FC<HakAksesLogPageProps> = ({ user, policy, 
                   onChange={(e) => setEditUserRole(e.target.value as UserRole)}
                 >
                   <option value="Petugas">Petugas</option>
-                  <option value="Pengurus">Pengurus</option>
+                  <option value="Pimpinan">Pimpinan</option>
                   <option value="Admin">Admin</option>
                 </select>
               </div>

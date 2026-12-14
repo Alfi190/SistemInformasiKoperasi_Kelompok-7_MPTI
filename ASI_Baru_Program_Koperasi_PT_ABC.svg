@@ -27,7 +27,7 @@
   <text x="869" y="50" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="14.5" font-weight="700" fill="#000000">Sistem Informasi Koperasi</text>
   <text x="869" y="70" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-style="italic" fill="#1E293B">(Web + SQLite + SSE Real-Time + Audit)</text>
   <rect x="1154" y="19" width="190" height="71" fill="#ffffff" stroke="#000000" stroke-width="2" />
-  <text x="1249" y="50" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="14.5" font-weight="700" fill="#000000">Pengurus / Pimpinan</text>
+  <text x="1249" y="50" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="14.5" font-weight="700" fill="#000000">Pimpinan</text>
   <text x="1249" y="70" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-style="italic" fill="#1E293B">(Keputusan, Kebijakan &amp; Akun)</text>
   <rect x="1344" y="19" width="380" height="71" fill="#d9d9d9" stroke="#000000" stroke-width="2" />
   <text x="1534" y="50" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="14.5" font-weight="700" fill="#000000">Sistem Penggajian</text>
@@ -39,13 +39,13 @@
   <rect x="14" y="1295" width="1710" height="34" fill="#cfcfcf" stroke="#000000" stroke-width="1" />
   <text x="26" y="1317" font-family="Segoe UI, Arial, sans-serif" font-size="13.2" font-weight="700" font-style="italic" fill="#000000">3. Perhitungan &amp; pemantauan saldo [O4]: agregasi real-time, plafon kelipatan 200%-500% (default 300%/3x simpanan) &amp; isolasi RBAC 3 peran</text>
   <rect x="14" y="1781" width="1710" height="34" fill="#cfcfcf" stroke="#000000" stroke-width="1" />
-  <text x="26" y="1803" font-family="Segoe UI, Arial, sans-serif" font-size="13.2" font-weight="700" font-style="italic" fill="#000000">4. Pengelolaan pinjaman [I4] -&gt; [O5]: validasi real-time plafon 3x, kas, 35% THP, guard pegawai aktif, keputusan Pengurus, klausul HRD &amp; SSE</text>
+  <text x="26" y="1803" font-family="Segoe UI, Arial, sans-serif" font-size="13.2" font-weight="700" font-style="italic" fill="#000000">4. Pengelolaan pinjaman [I4] -&gt; [O5]: validasi real-time plafon 3x, kas, 35% THP, guard pegawai aktif, keputusan Pimpinan, klausul HRD &amp; SSE</text>
   <rect x="14" y="2706" width="1710" height="34" fill="#cfcfcf" stroke="#000000" stroke-width="1" />
   <text x="26" y="2728" font-family="Segoe UI, Arial, sans-serif" font-size="13.2" font-weight="700" font-style="italic" fill="#000000">5. Integrasi Sistem Penggajian untuk cicilan [I5] -&gt; [O6]: tarik tunggal (guard manual, early &amp; pegawai aktif) &amp; Batch Potong Gaji Bulanan (+ SSE)</text>
   <rect x="14" y="3146" width="1710" height="34" fill="#cfcfcf" stroke="#000000" stroke-width="1" />
   <text x="26" y="3168" font-family="Segoe UI, Arial, sans-serif" font-size="13.2" font-weight="700" font-style="italic" fill="#000000">6. Pembayaran cicilan terkonfirmasi / manual / pelunasan dipercepat &amp; HRD [I6] -&gt; [O7]: verifikasi Petugas (reset bila tolak), sisa pinjaman &amp; SSE</text>
   <rect x="14" y="3636" width="1710" height="34" fill="#cfcfcf" stroke="#000000" stroke-width="1" />
-  <text x="26" y="3658" font-family="Segoe UI, Arial, sans-serif" font-size="13.2" font-weight="700" font-style="italic" fill="#000000">7. Dokumen &amp; laporan keluaran [O8] &amp; [O9] (PDF &amp; Excel): klausul HRD [O8], rekap [O9] (+ mutasi), pengesahan &amp; catatan perbaikan Pengurus ke Petugas</text>
+  <text x="26" y="3658" font-family="Segoe UI, Arial, sans-serif" font-size="13.2" font-weight="700" font-style="italic" fill="#000000">7. Dokumen &amp; laporan keluaran [O8] &amp; [O9] (PDF &amp; Excel): klausul HRD [O8], rekap [O9] (+ mutasi), pengesahan &amp; catatan perbaikan Pimpinan ke Petugas</text>
   <rect x="14" y="4122" width="1710" height="34" fill="#cfcfcf" stroke="#000000" stroke-width="1" />
   <text x="26" y="4144" font-family="Segoe UI, Arial, sans-serif" font-size="13.2" font-weight="700" font-style="italic" fill="#000000">8. Hak akses RBAC 3 peran, kebijakan (2x-5x &amp; 35% THP), penyelesaian resign via Simpanan + HRD, notifikasi real-time SSE, pop-up &amp; audit trail</text>
   <polyline points="377,195 394,195 394,192 601,192" fill="none" stroke="#000000" stroke-width="1.25"  marker-end="url(#openArrow)" />

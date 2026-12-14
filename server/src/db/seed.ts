@@ -83,20 +83,20 @@ export function seedIfEmpty(): void {
 
     for (const e of employees) insertPegawai.run(...e);
 
-    // 3. Petugas & Pengurus Sistem
+    // 3. Petugas & Pimpinan Sistem
     const insertPetugas = db.prepare(`INSERT INTO petugas (nama_petugas, nip, peran) VALUES (?, ?, ?)`);
     const petugasId = Number(insertPetugas.run('Rina Kusuma', '19900614091', 'Petugas').lastInsertRowid);
-    const pengurusId = Number(insertPetugas.run('Hendra Wijaya', '19850902092', 'Pengurus').lastInsertRowid);
+    const pimpinanId = Number(insertPetugas.run('Hendra Wijaya', '19850902092', 'Pimpinan').lastInsertRowid);
     insertPetugas.run('Sistem Layanan Mandiri', null, 'Sistem');
 
-    // 4. Akun Login Awal Pengelola (Petugas & Pengurus)
+    // 4. Akun Login Awal Pengelola (Petugas & Pimpinan)
     // Catatan: Akun Anggota akan otomatis dibuat saat karyawan mendaftar melalui alur [I1] -> [O1].
     const insertUser = db.prepare(`
       INSERT INTO user (username, password_hash, role, status_akun, id_petugas, no_anggota)
       VALUES (?, ?, ?, ?, ?, ?)
     `);
     const petugasUserId = Number(insertUser.run('petugas01', passwordHash, 'Petugas', 'Aktif', petugasId, null).lastInsertRowid);
-    insertUser.run('pengurus01', passwordHash, 'Pengurus', 'Aktif', pengurusId, null);
+    insertUser.run('pimpinan01', passwordHash, 'Pimpinan', 'Aktif', pimpinanId, null);
 
     // 5. Referensi Jenis Simpanan (SP, SW, SS)
     const insertJenis = db.prepare(`INSERT INTO jenis_simpanan (kode_jenis, nama_jenis) VALUES (?, ?)`);

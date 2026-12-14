@@ -46,7 +46,7 @@ function canUserAccessUpload(user: NonNullable<AuthedRequest['user']>, filename:
     `)
     .get(filename) as { no_anggota: string } | undefined;
 
-  if (user.role === 'Petugas' || user.role === 'Pengurus') {
+  if (user.role === 'Petugas' || user.role === 'Pimpinan') {
     return Boolean(ktpRow || simpRow || pinjRow || cicRow);
   }
   const myNo = user.no_anggota;

@@ -2,7 +2,7 @@ import type { Request, Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
 import { db } from '../db/database.js';
 
-export type UserRole = 'Petugas' | 'Pengurus' | 'Anggota';
+export type UserRole = 'Petugas' | 'Pimpinan' | 'Anggota';
 
 export interface AuthUser {
   id_user: number;

@@ -135,7 +135,7 @@ export function generateOfficialPdf(code: string, payload: Record<string, unknow
       finalY,
       policy.kop_surat.kota,
       sig.left_label || 'Penerima (Anggota)',
-      sig.right_label || 'Pengurus Koperasi (Arsip Cetak Kode: N)',
+      sig.right_label || 'Pimpinan Koperasi (Arsip Cetak Kode: N)',
       sig.left_name || String(items[0]?.nama || ''),
       sig.right_name
     );
@@ -224,7 +224,7 @@ export function generateOfficialPdf(code: string, payload: Record<string, unknow
       doc,
       lastY,
       policy.kop_surat.kota,
-      sig.left_label || 'Disusun oleh, Pengurus Koperasi',
+      sig.left_label || 'Disusun oleh, Petugas Koperasi',
       sig.right_label || 'Mengetahui, Pimpinan Koperasi',
       sig.left_name,
       sig.right_name
@@ -250,7 +250,7 @@ export function generateOfficialPdf(code: string, payload: Record<string, unknow
           ['No. Permohonan / Pinjaman', String(p.no_pinjaman || '-')],
           ['Nomor Anggota / Nama', `${p.no_anggota || '-'} / ${p.nama_anggota || '-'}`],
           ['Nominal Diajukan', formatRp(Number(p.jumlah_diajukan || 0))],
-          ['Keputusan Pimpinan / Pengurus', isRejected ? 'DITOLAK' : 'DISETUJUI'],
+          ['Keputusan Pimpinan', isRejected ? 'DITOLAK' : 'DISETUJUI'],
           [
             'Evaluasi Kebijakan Koperasi',
             isRejected
@@ -292,7 +292,7 @@ export function generateOfficialPdf(code: string, payload: Record<string, unknow
       finalY,
       policy.kop_surat.kota,
       sig.left_label || 'Penerima Dana (Anggota)',
-      sig.right_label || 'Mengesahkan, Pimpinan / Pengurus',
+      sig.right_label || 'Mengesahkan, Pimpinan Koperasi',
       sig.left_name || String(items[0]?.nama_anggota || ''),
       sig.right_name
     );
@@ -410,7 +410,7 @@ export function generateOfficialPdf(code: string, payload: Record<string, unknow
         lastY + 16,
         policy.kop_surat.kota,
         sig.left_label || 'Diterima oleh, Anggota',
-        sig.right_label || 'Disusun oleh, Pengurus Koperasi',
+        sig.right_label || 'Disusun oleh, Pimpinan Koperasi',
         String(l.nama_anggota || sig.left_name || ''),
         sig.right_name
       );
@@ -452,7 +452,7 @@ export function generateOfficialPdf(code: string, payload: Record<string, unknow
       doc,
       finalY,
       policy.kop_surat.kota,
-      sig.left_label || 'Disusun oleh, Pengurus Koperasi',
+      sig.left_label || 'Disusun oleh, Petugas Koperasi',
       sig.right_label || 'Diperiksa & Disahkan, Pimpinan Koperasi',
       sig.left_name,
       sig.right_name
