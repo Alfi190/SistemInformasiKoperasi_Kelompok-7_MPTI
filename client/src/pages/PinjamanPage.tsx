@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AlertCircle, CheckCircle2, FileText, Paperclip, Upload } from 'lucide-react';
 import { apiFetch, formatDateID, formatPlafonLabel, formatRp, openAuthenticatedAttachment } from '../lib/api';
 import { DocumentModal } from '../components/DocumentModal';
@@ -60,9 +60,15 @@ interface PinjamanPageProps {
   focusTarget?: NotificationFocus | null;
 }
 
+function getTodayLocalIso(): string {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+}
+
 export const PinjamanPage: React.FC<PinjamanPageProps> = ({ user, policy, mode, focusTarget }) => {
   const [members, setMembers] = useState<Array<{ no_anggota: string; nama: string; nip: string }>>([]);
   const [loans, setLoans] = useState<PinjamanRow[]>([]);
+  const [loansLoaded, setLoansLoaded] = useState(false);
   const [highlightedRef, setHighlightedRef] = useState<string | null>(null);
 
   // [I4] Form Pengajuan state
@@ -70,7 +76,7 @@ export const PinjamanPage: React.FC<PinjamanPageProps> = ({ user, policy, mode, 
   const [prefill, setPrefill] = useState<PinjamanPrefill | null>(null);
   const [nominalDiajukan, setNominalDiajukan] = useState('');
   const [tenorBulan, setTenorBulan] = useState('12');
-  const [tglPengajuan, setTglPengajuan] = useState(new Date().toISOString().slice(0, 10));
+  const [tglPengajuan, setTglPengajuan] = useState(getTodayLocalIso);
   const [tujuan, setTujuan] = useState('');
   const [dokFile, setDokFile] = useState<File | null>(null);
   const [submittingLoan, setSubmittingLoan] = useState(false);
@@ -81,58 +87,133 @@ export const PinjamanPage: React.FC<PinjamanPageProps> = ({ user, policy, mode, 
   const [tenorKeputusan, setTenorKeputusan] = useState('');
   const [bungaKeputusan, setBungaKeputusan] = useState(String(policy.bunga_default_persen));
   const [nilaiCicilan, setNilaiCicilan] = useState('');
-  const [tglCair, setTglCair] = useState(new Date().toISOString().slice(0, 10));
+  const [tglCair, setTglCair] = useState(getTodayLocalIso);
   const [dueDay, setDueDay] = useState('25');
   const [alasanTolak, setAlasanTolak] = useState('');
   const [deciding, setDeciding] = useState(false);
+  const [pendingDecisionConfirm, setPendingDecisionConfirm] = useState<'Disetujui' | 'Ditolak' | null>(null);
 
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
   const [docModal, setDocModal] = useState<{ code: string; payload: Record<string, unknown> } | null>(null);
   const [realtimeKas, setRealtimeKas] = useState<number | null>(null);
 
+  const selectedAnggotaRef = useRef(selectedAnggota);
+  selectedAnggotaRef.current = selectedAnggota;
+  const selectedLoanNoRef = useRef(selectedLoanNo);
+  selectedLoanNoRef.current = selectedLoanNo;
+  const dokInputRef = useRef<HTMLInputElement | null>(null);
+  const prefillReqIdRef = useRef(0);
+  const handledFocusNonceRef = useRef<number | null>(null);
+  const mountedRef = useRef(true);
+
   const canDecide = user.role === 'Pimpinan';
   const canApply = user.role === 'Petugas' || user.role === 'Anggota';
 
-  const loadAll = async () => {
+  const resetDecisionForm = useCallback(() => {
+    setSelectedLoanNo('');
+    setJumlahDisetujui('');
+    setTenorKeputusan('');
+    setBungaKeputusan(String(policy.bunga_default_persen));
+    setNilaiCicilan('');
+    setAlasanTolak('');
+    setPendingDecisionConfirm(null);
+  }, [policy.bunga_default_persen]);
+
+  const selectLoanForDecision = useCallback(
+    (loan: PinjamanRow) => {
+      setSelectedLoanNo(loan.no_pinjaman);
+      setJumlahDisetujui(String(loan.jumlah_diajukan));
+      setTenorKeputusan(String(loan.jumlah_cicilan_kali));
+      const bunga = loan.bunga_persen ?? policy.bunga_default_persen;
+      setBungaKeputusan(String(bunga));
+      const est =
+        Math.ceil(loan.jumlah_diajukan / loan.jumlah_cicilan_kali) +
+        Math.round((loan.jumlah_diajukan * bunga) / 100);
+      setNilaiCicilan(String(est));
+      setAlasanTolak('');
+      setPendingDecisionConfirm(null);
+    },
+    [policy.bunga_default_persen]
+  );
+
+  const loadPrefill = useCallback(async (noAnggota: string) => {
+    if (!noAnggota) {
+      setPrefill(null);
+      return;
+    }
+    const reqId = ++prefillReqIdRef.current;
+    try {
+      const pf = await apiFetch<PinjamanPrefill>(`/api/pinjaman/prefill/${encodeURIComponent(noAnggota)}`);
+      if (!mountedRef.current || reqId !== prefillReqIdRef.current) return;
+      setPrefill(pf);
+    } catch {
+      // Ignore transient prefill error
+    }
+  }, []);
+
+  const loadAll = useCallback(async () => {
     try {
       const [mRes, lRes, sRes] = await Promise.all([
         apiFetch<{ anggota: Array<{ no_anggota: string; nama: string; nip: string }> }>('/api/anggota'),
         apiFetch<{ pinjaman: PinjamanRow[] }>('/api/pinjaman'),
         apiFetch<{ koperasi_summary: { saldo_kas_koperasi: number } | null }>('/api/saldo'),
       ]);
+      if (!mountedRef.current) return;
       setMembers(mRes.anggota);
       setLoans(lRes.pinjaman);
+      setLoansLoaded(true);
       if (sRes.koperasi_summary) {
         setRealtimeKas(sRes.koperasi_summary.saldo_kas_koperasi);
       }
 
       const initialAnggota = user.no_anggota || mRes.anggota[0]?.no_anggota || '';
-      if (!selectedAnggota && initialAnggota) {
+      if (!selectedAnggotaRef.current && initialAnggota) {
         setSelectedAnggota(initialAnggota);
+      } else if (canApply && selectedAnggotaRef.current) {
+        loadPrefill(selectedAnggotaRef.current);
       }
 
-      const pending = lRes.pinjaman.find((l) => l.status_pinjaman === 'Diajukan');
-      if (pending) {
-        selectLoanForDecision(pending);
+      if (canDecide) {
+        const pendingList = lRes.pinjaman.filter((l) => l.status_pinjaman === 'Diajukan');
+        const currentSel = selectedLoanNoRef.current;
+        if (!currentSel) {
+          if (pendingList.length > 0) {
+            selectLoanForDecision(pendingList[0]);
+          }
+        } else if (!pendingList.some((l) => l.no_pinjaman === currentSel)) {
+          resetDecisionForm();
+          if (pendingList.length > 0) {
+            selectLoanForDecision(pendingList[0]);
+          }
+        }
       }
     } catch (err) {
-      setFeedback({ type: 'err', text: (err as Error).message });
+      if (mountedRef.current) {
+        setFeedback({ type: 'err', text: (err as Error).message });
+      }
     }
-  };
+  }, [canApply, canDecide, loadPrefill, resetDecisionForm, selectLoanForDecision, user.no_anggota]);
 
   useEffect(() => {
     if (feedback) showFeedbackPopup(feedback.type, feedback.text);
   }, [feedback]);
 
   useEffect(() => {
+    mountedRef.current = true;
     loadAll();
     const onRealtime = () => loadAll();
     window.addEventListener('koperasi:realtime-update', onRealtime);
-    return () => window.removeEventListener('koperasi:realtime-update', onRealtime);
-  }, []);
+    return () => {
+      mountedRef.current = false;
+      window.removeEventListener('koperasi:realtime-update', onRealtime);
+    };
+  }, [loadAll]);
 
   useEffect(() => {
-    if (!focusTarget) return;
+    if (!focusTarget || !loansLoaded) return;
+    if (handledFocusNonceRef.current === focusTarget.nonce) return;
+    handledFocusNonceRef.current = focusTarget.nonce;
+
     const refId = focusTarget.referensiId;
     setHighlightedRef(refId);
 
@@ -162,50 +243,47 @@ export const PinjamanPage: React.FC<PinjamanPageProps> = ({ user, policy, mode, 
       window.clearTimeout(scrollTimer);
       window.clearTimeout(clearTimer);
     };
-  }, [focusTarget?.nonce, loans.length, mode]);
-
-  const loadPrefill = async (noAnggota: string) => {
-    if (!noAnggota) return;
-    try {
-      const pf = await apiFetch<PinjamanPrefill>(`/api/pinjaman/prefill/${encodeURIComponent(noAnggota)}`);
-      setPrefill(pf);
-    } catch {
-      // Ignore transient prefill error
-    }
-  };
+  }, [focusTarget, loansLoaded, loans, mode, selectLoanForDecision]);
 
   useEffect(() => {
-    if (!selectedAnggota) return;
+    if (!selectedAnggota) {
+      setPrefill(null);
+      return;
+    }
+    setPrefill(null);
     loadPrefill(selectedAnggota);
-  }, [selectedAnggota]);
-
-  const selectLoanForDecision = (loan: PinjamanRow) => {
-    setSelectedLoanNo(loan.no_pinjaman);
-    setSelectedAnggota(loan.no_anggota);
-    setJumlahDisetujui(String(loan.jumlah_diajukan));
-    setTenorKeputusan(String(loan.jumlah_cicilan_kali));
-    setBungaKeputusan(String(loan.bunga_persen ?? policy.bunga_default_persen));
-    const est =
-      Math.round(loan.jumlah_diajukan / loan.jumlah_cicilan_kali) +
-      Math.round((loan.jumlah_diajukan * (loan.bunga_persen ?? policy.bunga_default_persen)) / 100);
-    setNilaiCicilan(String(est));
-    setAlasanTolak('');
-  };
+  }, [selectedAnggota, loadPrefill]);
 
   // Auto recalculate installment preview when amount/tenor/interest changes on Decision Form
   const recalcDecisionInstallment = (amtStr: string, tenorStr: string, bungaStr: string) => {
-    const amt = Number(amtStr || 0);
-    const t = Number(tenorStr || 1);
-    const b = Number(bungaStr || 0);
-    if (amt > 0 && t > 0) {
-      const cic = Math.round(amt / t) + Math.round((amt * b) / 100);
+    const amt = Number(amtStr);
+    const t = Number(tenorStr);
+    const b = Number(bungaStr);
+    if (
+      amtStr.trim() !== '' &&
+      tenorStr.trim() !== '' &&
+      bungaStr.trim() !== '' &&
+      Number.isFinite(amt) &&
+      amt > 0 &&
+      Number.isInteger(t) &&
+      t > 0 &&
+      Number.isFinite(b) &&
+      b >= 0
+    ) {
+      const cic = Math.ceil(amt / t) + Math.round((amt * b) / 100);
       setNilaiCicilan(String(cic));
+    } else {
+      setNilaiCicilan('');
     }
   };
 
+  const activePolicy = prefill?.policy ?? policy;
   const estNominal = Number(nominalDiajukan || 0);
   const estTenor = Math.max(1, Number(tenorBulan || 12));
-  const estCicilan = estNominal > 0 ? Math.round(estNominal / estTenor) + Math.round((estNominal * policy.bunga_default_persen) / 100) : 0;
+  const estCicilan =
+    Number.isFinite(estNominal) && estNominal > 0
+      ? Math.ceil(estNominal / estTenor) + Math.round((estNominal * activePolicy.bunga_default_persen) / 100)
+      : 0;
 
   const sisaPlafonTersedia = prefill ? (prefill.sisa_plafon_tersedia ?? prefill.plafon_maksimal) : null;
   const saldoKasTersedia =
@@ -249,7 +327,7 @@ export const PinjamanPage: React.FC<PinjamanPageProps> = ({ user, policy, mode, 
     if (exceedsKapasitas && kapasitasAngsuranTersisa !== null) {
       setFeedback({
         type: 'err',
-        text: `Estimasi angsuran (${formatRp(estCicilan)}/bln) melebihi sisa kapasitas angsuran (${policy.rasio_gaji_maks_persen}% gaji bersih: ${formatRp(kapasitasAngsuranTersisa)}/bln). Coba perpanjang tenor atau kurangi nominal.`,
+        text: `Estimasi angsuran (${formatRp(estCicilan)}/bln) melebihi sisa kapasitas angsuran (${activePolicy.rasio_gaji_maks_persen}% gaji bersih: ${formatRp(kapasitasAngsuranTersisa)}/bln). Coba perpanjang tenor atau kurangi nominal.`,
       });
       return;
     }
@@ -277,6 +355,7 @@ export const PinjamanPage: React.FC<PinjamanPageProps> = ({ user, policy, mode, 
       setNominalDiajukan('');
       setTujuan('');
       setDokFile(null);
+      if (dokInputRef.current) dokInputRef.current.value = '';
       await Promise.all([loadAll(), loadPrefill(selectedAnggota)]);
     } catch (err) {
       setFeedback({ type: 'err', text: (err as Error).message });
@@ -285,13 +364,59 @@ export const PinjamanPage: React.FC<PinjamanPageProps> = ({ user, policy, mode, 
     }
   };
 
-  const handleDecision = async (keputusan: 'Disetujui' | 'Ditolak') => {
+  const validateDecisionInputs = (keputusan: 'Disetujui' | 'Ditolak'): string | null => {
     if (!selectedLoanNo) {
-      setFeedback({ type: 'err', text: 'Pilih permohonan pinjaman berstatus Diajukan terlebih dahulu.' });
+      return 'Pilih permohonan pinjaman berstatus Diajukan terlebih dahulu.';
+    }
+    if (keputusan === 'Ditolak') {
+      if (!alasanTolak.trim()) {
+        return 'Alasan penolakan wajib diisi apabila keputusan DITOLAK.';
+      }
+      return null;
+    }
+    if (alasanTolak.trim()) {
+      return 'Kolom Alasan Penolakan sedang terisi. Kosongkan Alasan Penolakan jika ingin menyetujui, atau klik tombol Tolak untuk menolak pinjaman.';
+    }
+    const amt = Number(jumlahDisetujui);
+    const t = Number(tenorKeputusan);
+    const b = Number(bungaKeputusan);
+    const cic = Number(nilaiCicilan);
+    const dDay = Number(dueDay);
+    if (jumlahDisetujui.trim() === '' || !Number.isFinite(amt) || amt <= 0) {
+      return 'Jumlah Disetujui wajib diisi lebih besar dari Rp 0.';
+    }
+    if (tenorKeputusan.trim() === '' || !Number.isInteger(t) || t <= 0) {
+      return 'Tenor (bulan) wajib berupa bilangan bulat lebih besar dari 0.';
+    }
+    if (bungaKeputusan.trim() === '' || !Number.isFinite(b) || b < 0) {
+      return 'Jasa/Bunga (% per bulan) wajib diisi angka valid (>= 0).';
+    }
+    if (nilaiCicilan.trim() === '' || !Number.isFinite(cic) || cic <= 0) {
+      return 'Nilai Cicilan per bulan wajib diisi lebih besar dari Rp 0.';
+    }
+    if (dueDay.trim() === '' || !Number.isInteger(dDay) || dDay < 1 || dDay > 28) {
+      return 'Tanggal jatuh tempo wajib berupa angka 1 s.d. 28.';
+    }
+    if (!tglCair.trim()) {
+      return 'Tanggal pencairan wajib diisi.';
+    }
+    return null;
+  };
+
+  const requestDecisionConfirm = (keputusan: 'Disetujui' | 'Ditolak') => {
+    const err = validateDecisionInputs(keputusan);
+    if (err) {
+      setFeedback({ type: 'err', text: err });
       return;
     }
-    if (keputusan === 'Ditolak' && !alasanTolak.trim()) {
-      setFeedback({ type: 'err', text: 'Alasan penolakan wajib diisi apabila keputusan DITOLAK.' });
+    setPendingDecisionConfirm(keputusan);
+  };
+
+  const handleDecision = async (keputusan: 'Disetujui' | 'Ditolak') => {
+    setPendingDecisionConfirm(null);
+    const err = validateDecisionInputs(keputusan);
+    if (err) {
+      setFeedback({ type: 'err', text: err });
       return;
     }
 
@@ -300,20 +425,26 @@ export const PinjamanPage: React.FC<PinjamanPageProps> = ({ user, policy, mode, 
     try {
       const res = await apiFetch<{ message: string }>(`/api/pinjaman/${encodeURIComponent(selectedLoanNo)}/keputusan`, {
         method: 'POST',
-        body: JSON.stringify({
-          keputusan,
-          jumlah_disetujui: Number(jumlahDisetujui),
-          tenor_bulan: Number(tenorKeputusan),
-          bunga_persen: Number(bungaKeputusan),
-          nilai_cicilan: Number(nilaiCicilan),
-          tgl_pencairan: tglCair,
-          tgl_jatuh_tempo_hari: Number(dueDay),
-          alasan_penolakan: alasanTolak.trim(),
-        }),
+        body: JSON.stringify(
+          keputusan === 'Ditolak'
+            ? {
+                keputusan: 'Ditolak',
+                alasan_penolakan: alasanTolak.trim(),
+              }
+            : {
+                keputusan: 'Disetujui',
+                jumlah_disetujui: Number(jumlahDisetujui),
+                tenor_bulan: Number(tenorKeputusan),
+                bunga_persen: Number(bungaKeputusan),
+                nilai_cicilan: Number(nilaiCicilan),
+                tgl_pencairan: tglCair,
+                tgl_jatuh_tempo_hari: Number(dueDay),
+              }
+        ),
       });
       setFeedback({ type: 'ok', text: res.message });
       const decidedLoan = selectedLoanNo;
-      setSelectedLoanNo('');
+      resetDecisionForm();
       await loadAll();
       // Open [O5] automatically
       const payload = await apiFetch<Record<string, unknown>>(`/api/reports/data/O5?no_pinjaman=${encodeURIComponent(decidedLoan)}`);
@@ -434,7 +565,7 @@ export const PinjamanPage: React.FC<PinjamanPageProps> = ({ user, policy, mode, 
                     className="input-readonly font-ledger"
                     value={
                       prefill
-                        ? `Gaji Bersih: ${formatRp(prefill.gaji_bersih)} | Sisa Kapasitas (${policy.rasio_gaji_maks_persen}%): ${formatRp(prefill.kapasitas_angsuran_tersisa ?? prefill.kapasitas_angsuran_maks)}`
+                        ? `Gaji Bersih: ${formatRp(prefill.gaji_bersih)} | Sisa Kapasitas (${activePolicy.rasio_gaji_maks_persen}%): ${formatRp(prefill.kapasitas_angsuran_tersisa ?? prefill.kapasitas_angsuran_maks)}`
                         : ''
                     }
                   />
@@ -531,10 +662,10 @@ export const PinjamanPage: React.FC<PinjamanPageProps> = ({ user, policy, mode, 
                             <CheckCircle2 className="h-3.5 w-3.5 shrink-0 mt-0.5" />
                           )}
                           <span>
-                            Estimasi cicilan ({policy.bunga_default_persen}%/bln): {formatRp(estCicilan)}/bln &bull;{' '}
+                            Estimasi cicilan ({activePolicy.bunga_default_persen}%/bln): {formatRp(estCicilan)}/bln &bull;{' '}
                             {exceedsKapasitas
-                              ? `Melebihi sisa kapasitas ${policy.rasio_gaji_maks_persen}% gaji bersih (${formatRp(kapasitasAngsuranTersisa)}/bln)!`
-                              : `Memenuhi batas <= ${policy.rasio_gaji_maks_persen}% gaji bersih`}
+                              ? `Melebihi sisa kapasitas ${activePolicy.rasio_gaji_maks_persen}% gaji bersih (${formatRp(kapasitasAngsuranTersisa)}/bln)!`
+                              : `Memenuhi batas <= ${activePolicy.rasio_gaji_maks_persen}% gaji bersih`}
                           </span>
                         </p>
                       )}
@@ -591,14 +722,14 @@ export const PinjamanPage: React.FC<PinjamanPageProps> = ({ user, policy, mode, 
                     <span className="inline-flex items-center gap-1 rounded-xs bg-[#EFF4FA] border border-[#CBD5E1] px-2 py-0.5 text-xs font-semibold text-[#0F172A]">
                       <Upload className="h-3.5 w-3.5" /> Unggah
                     </span>
-                    <input type="file" accept=".pdf,.jpg,.jpeg,.png" className="hidden" onChange={(e) => setDokFile(e.target.files?.[0] || null)} />
+                    <input ref={dokInputRef} type="file" accept=".pdf,.jpg,.jpeg,.png" className="hidden" onChange={(e) => setDokFile(e.target.files?.[0] || null)} />
                   </label>
                 </div>
               </div>
 
               <div className="pt-3 border-t border-[#CBD5E1] flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-                <p className="text-xs italic text-[#475569] leading-relaxed">
-                  Pengaman Kopkar: plafon {formatPlafonLabel(policy.plafon_persen)} total simpanan (&le; Saldo Kas), wajib potong gaji otomatis maks. {policy.rasio_gaji_maks_persen}% gaji bersih (Take Home Pay). Jika karyawan resign sebelum lunas, sisa pinjaman dipotong dari saldo simpanan + uang pesangon/gaji terakhir melalui HRD.
+                  <p className="text-xs italic text-[#475569] leading-relaxed">
+                  Pengaman Kopkar: plafon {formatPlafonLabel(activePolicy.plafon_persen)} total simpanan (&le; Saldo Kas), wajib potong gaji otomatis maks. {activePolicy.rasio_gaji_maks_persen}% gaji bersih (Take Home Pay). Jika karyawan resign sebelum lunas, sisa pinjaman dipotong dari saldo simpanan + uang pesangon/gaji terakhir melalui HRD.
                 </p>
                 <div className="flex gap-3 shrink-0">
                   <button
@@ -614,6 +745,7 @@ export const PinjamanPage: React.FC<PinjamanPageProps> = ({ user, policy, mode, 
                       setNominalDiajukan('');
                       setTujuan('');
                       setDokFile(null);
+                      if (dokInputRef.current) dokInputRef.current.value = '';
                     }}
                     className="rounded-md border border-[#CBD5E1] bg-white px-6 py-2.5 min-h-[42px] text-sm font-semibold text-[#0F172A] hover:bg-[#EFF4FA] transition-colors duration-150"
                   >
@@ -648,7 +780,7 @@ export const PinjamanPage: React.FC<PinjamanPageProps> = ({ user, policy, mode, 
                     onChange={(e) => {
                       const found = pendingLoans.find((l) => l.no_pinjaman === e.target.value);
                       if (found) selectLoanForDecision(found);
-                      else setSelectedLoanNo('');
+                      else resetDecisionForm();
                     }}
                   >
                     <option value="">-- Pilih permohonan berstatus Diajukan ({pendingLoans.length}) --</option>
@@ -827,28 +959,22 @@ export const PinjamanPage: React.FC<PinjamanPageProps> = ({ user, policy, mode, 
                   <button
                     type="button"
                     disabled={deciding || !selectedLoanNo}
-                    onClick={() => handleDecision('Disetujui')}
+                    onClick={() => requestDecisionConfirm('Disetujui')}
                     className="rounded-md bg-[#1E3A8A] px-6 py-2.5 min-h-[42px] text-sm font-semibold text-white hover:bg-[#1E40AF] transition-colors duration-150 disabled:opacity-50"
                   >
-                    Setujui
+                    Setujui &amp; Cairkan
                   </button>
                   <button
                     type="button"
                     disabled={deciding || !selectedLoanNo}
-                    onClick={() => handleDecision('Ditolak')}
+                    onClick={() => requestDecisionConfirm('Ditolak')}
                     className="rounded-md bg-[#991B1B] px-6 py-2.5 min-h-[42px] text-sm font-semibold text-white hover:bg-red-900 transition-colors duration-150 disabled:opacity-50"
                   >
-                    Tolak
+                    Tolak Pinjaman
                   </button>
                   <button
                     type="button"
-                    onClick={() => {
-                      setSelectedLoanNo('');
-                      setJumlahDisetujui('');
-                      setTenorKeputusan('');
-                      setNilaiCicilan('');
-                      setAlasanTolak('');
-                    }}
+                    onClick={resetDecisionForm}
                     className="rounded-md border border-[#CBD5E1] bg-white px-5 py-2.5 min-h-[42px] text-sm font-semibold text-[#0F172A] hover:bg-[#EFF4FA] transition-colors duration-150"
                   >
                     Batal
@@ -974,6 +1100,72 @@ export const PinjamanPage: React.FC<PinjamanPageProps> = ({ user, policy, mode, 
           </table>
         </div>
       </div>
+
+      {pendingDecisionConfirm && activeLoanForDecision && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#0F172A]/60 p-4"
+        >
+          <div className="w-full max-w-md overflow-hidden rounded-lg border border-[#CBD5E1] bg-white shadow-xl">
+            <div
+              className={`border-b px-5 py-3.5 ${
+                pendingDecisionConfirm === 'Ditolak'
+                  ? 'border-[#FECACA] bg-[#FEF2F2] text-[#991B1B]'
+                  : 'border-[#BFDBFE] bg-[#EFF6FF] text-[#1E3A8A]'
+              }`}
+            >
+              <h3 className="text-sm font-bold">
+                {pendingDecisionConfirm === 'Ditolak'
+                  ? 'Konfirmasi Penolakan Pinjaman [O5]'
+                  : 'Konfirmasi Persetujuan & Pencairan Pinjaman [O5]'}
+              </h3>
+            </div>
+            <div className="p-5 space-y-2.5 text-xs text-[#334155]">
+              <p>
+                Anda akan{' '}
+                <strong className={pendingDecisionConfirm === 'Ditolak' ? 'text-[#991B1B]' : 'text-[#1E3A8A]'}>
+                  {pendingDecisionConfirm === 'Ditolak' ? 'MENOLAK' : 'MENYETUJUI & MENCAIRKAN'}
+                </strong>{' '}
+                permohonan berikut:
+              </p>
+              <div className="rounded-md border border-[#CBD5E1] bg-[#F8FAFC] p-3 space-y-1 font-ledger">
+                <div>No. Pinjaman: <strong className="text-[#0F172A]">{activeLoanForDecision.no_pinjaman}</strong></div>
+                <div>Anggota: <strong className="text-[#0F172A]">{activeLoanForDecision.nama_anggota} ({activeLoanForDecision.no_anggota})</strong></div>
+                {pendingDecisionConfirm === 'Disetujui' ? (
+                  <>
+                    <div>Nominal Dicairkan: <strong className="text-[#1E3A8A]">{formatRp(Number(jumlahDisetujui || 0))}</strong></div>
+                    <div>Tenor &amp; Cicilan: <strong className="text-[#0F172A]">{tenorKeputusan} bln ({formatRp(Number(nilaiCicilan || 0))}/bln)</strong></div>
+                  </>
+                ) : (
+                  <div>Alasan Penolakan: <strong className="text-[#991B1B]">{alasanTolak.trim()}</strong></div>
+                )}
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setPendingDecisionConfirm(null)}
+                  className="rounded-md border border-[#CBD5E1] bg-white px-4 py-2 min-h-[38px] font-semibold text-[#0F172A] hover:bg-[#EFF4FA]"
+                >
+                  Batal
+                </button>
+                <button
+                  type="button"
+                  disabled={deciding}
+                  onClick={() => handleDecision(pendingDecisionConfirm)}
+                  className={`rounded-md px-4 py-2 min-h-[38px] font-semibold text-white disabled:opacity-50 ${
+                    pendingDecisionConfirm === 'Ditolak'
+                      ? 'bg-[#991B1B] hover:bg-red-900'
+                      : 'bg-[#1E3A8A] hover:bg-[#1E40AF]'
+                  }`}
+                >
+                  {pendingDecisionConfirm === 'Ditolak' ? 'Ya, Tolak Pinjaman' : 'Ya, Setujui & Cairkan'}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       <DocumentModal
         open={Boolean(docModal)}

@@ -60,11 +60,13 @@ export async function apiFetch<T = unknown>(url: string, options: RequestInit = 
 }
 
 export function formatRp(val: number | string | null | undefined): string {
-  const n = Number(val || 0);
+  const n = Number(val ?? 0);
+  if (!Number.isFinite(n)) return 'Rp 0';
   return 'Rp ' + n.toLocaleString('id-ID');
 }
 
 export function formatRpCompact(val: number): string {
+  if (!Number.isFinite(val)) return 'Rp 0';
   if (Math.abs(val) >= 1_000_000_000) {
     return `Rp ${(val / 1_000_000_000).toFixed(2).replace('.', ',')} M`;
   }
@@ -83,8 +85,10 @@ export function formatDateID(iso: string | null | undefined): string {
 }
 
 export function terbilangID(nilai: number): string {
+  if (!Number.isFinite(nilai)) return 'Nol Rupiah';
   const n = Math.floor(Math.abs(nilai));
   if (n === 0) return 'Nol Rupiah';
+  if (n > Number.MAX_SAFE_INTEGER) return 'Nominal Melebihi Batas';
   const satuan = ['', 'Satu', 'Dua', 'Tiga', 'Empat', 'Lima', 'Enam', 'Tujuh', 'Delapan', 'Sembilan', 'Sepuluh', 'Sebelas'];
   const convert = (x: number): string => {
     if (x < 12) return satuan[x];
@@ -96,7 +100,7 @@ export function terbilangID(nilai: number): string {
     if (x < 1000000) return `${convert(Math.floor(x / 1000))} Ribu${x % 1000 ? ' ' + convert(x % 1000) : ''}`;
     if (x < 1000000000) return `${convert(Math.floor(x / 1000000))} Juta${x % 1000000 ? ' ' + convert(x % 1000000) : ''}`;
     if (x < 1000000000000) return `${convert(Math.floor(x / 1000000000))} Miliar${x % 1000000000 ? ' ' + convert(x % 1000000000) : ''}`;
-    return `${convert(Math.floor(x / 1000000000000))} Triliun`;
+    return `${convert(Math.floor(x / 1000000000000))} Triliun${x % 1000000000000 ? ' ' + convert(x % 1000000000000) : ''}`;
   };
   return `${convert(n).trim()} Rupiah`;
 }

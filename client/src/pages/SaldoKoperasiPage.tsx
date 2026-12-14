@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { FileSpreadsheet, Printer, Wallet } from 'lucide-react';
 import { apiFetch, downloadAuthenticatedFile, formatDateID, formatPlafonLabel, formatRp } from '../lib/api';
 import { DocumentModal } from '../components/DocumentModal';
@@ -23,17 +23,33 @@ export const SaldoKoperasiPage: React.FC<SaldoKoperasiPageProps> = ({ user, poli
   const [depts, setDepts] = useState<Array<{ kode_dept: string; nama_dept: string }>>([]);
   const [docPayload, setDocPayload] = useState<Record<string, unknown> | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const reqIdRef = useRef(0);
+  const mountedRef = useRef(true);
 
   const loadSaldo = (dept = kodeDept) => {
+    const reqId = ++reqIdRef.current;
     apiFetch<SaldoResponse>(`/api/saldo?kode_dept=${encodeURIComponent(dept)}`)
-      .then(setData)
-      .catch(() => {});
+      .then((res) => {
+        if (!mountedRef.current || reqId !== reqIdRef.current) return;
+        setErrorMsg(null);
+        setData(res);
+      })
+      .catch((err: Error) => {
+        if (!mountedRef.current || reqId !== reqIdRef.current) return;
+        setErrorMsg(err.message);
+      });
   };
 
   useEffect(() => {
+    mountedRef.current = true;
     apiFetch<{ departemen: Array<{ kode_dept: string; nama_dept: string }> }>('/api/departemen')
-      .then((res) => setDepts(res.departemen))
+      .then((res) => {
+        if (mountedRef.current) setDepts(res.departemen);
+      })
       .catch(() => {});
+    return () => {
+      mountedRef.current = false;
+    };
   }, []);
 
   useEffect(() => {
@@ -67,6 +83,14 @@ export const SaldoKoperasiPage: React.FC<SaldoKoperasiPageProps> = ({ user, poli
   };
 
   if (!data) {
+    if (errorMsg) {
+      return (
+        <div role="alert" className="rounded-lg border border-[#FECACA] bg-[#FEF2F2] p-5 text-sm text-[#991B1B]">
+          <p className="font-bold">Gagal memuat posisi buku kas &amp; saldo anggota</p>
+          <p className="mt-1 text-xs">{errorMsg}</p>
+        </div>
+      );
+    }
     return (
       <div role="status" className="rounded-lg border border-[#CBD5E1] bg-white p-6 text-sm text-[#475569]">
         <p className="font-semibold text-[#0F172A]">Menghitung posisi buku kas &amp; saldo anggota...</p>

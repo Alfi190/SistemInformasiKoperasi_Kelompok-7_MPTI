@@ -40,6 +40,14 @@ function drawKopSurat(doc: jsPDF, policy: PolicyConfig, title: string, subtitle:
   return 47;
 }
 
+function getTodayLocalIso(): string {
+  const now = new Date();
+  const yyyy = now.getFullYear();
+  const mm = String(now.getMonth() + 1).padStart(2, '0');
+  const dd = String(now.getDate()).padStart(2, '0');
+  return `${yyyy}-${mm}-${dd}`;
+}
+
 function drawSignatures(
   doc: jsPDF,
   y: number,
@@ -58,7 +66,7 @@ function drawSignatures(
   }
   doc.setFontSize(9);
   doc.setFont('helvetica', 'normal');
-  doc.text(`${kota}, ${formatDateID(new Date().toISOString().slice(0, 10))}`, pageWidth - 52, safeY, { align: 'center' });
+  doc.text(`${kota}, ${formatDateID(getTodayLocalIso())}`, pageWidth - 52, safeY, { align: 'center' });
   doc.text(leftLabel, 48, safeY + 6, { align: 'center' });
   doc.text(rightLabel, pageWidth - 52, safeY + 6, { align: 'center' });
   doc.setFont('helvetica', 'bold');
@@ -82,8 +90,17 @@ export function generateOfficialPdf(code: string, payload: Record<string, unknow
       'Bukti Pendaftaran & Kartu Keanggotaan Aktif',
       'Kode Dokumen: [O1] (Dokumen Output) | Proses 1: Pendaftaran Anggota Baru (DB Digital / Arsip Cetak: N)'
     );
-    if (items.length <= 1) {
-      const m = items[0] || {};
+    if (items.length === 0) {
+      autoTable(doc, {
+        startY: y,
+        theme: 'grid',
+        styles: { fontSize: 9, cellPadding: 2.5 },
+        headStyles: { fillColor: [27, 54, 93] },
+        head: [['No. Anggota', 'NIP', 'Nama Lengkap', 'Departemen', 'Tgl Daftar', 'Status']],
+        body: [['-', '-', 'Tidak ada data keanggotaan pada filter ini', '-', '-', '-']],
+      });
+    } else if (items.length === 1) {
+      const m = items[0];
       autoTable(doc, {
         startY: y,
         theme: 'grid',
@@ -236,8 +253,17 @@ export function generateOfficialPdf(code: string, payload: Record<string, unknow
       'Surat Persetujuan & Bukti Pencairan Pinjaman',
       'Kode Dokumen: [O5] (Dokumen Output) | Proses 4: Pengelolaan Pinjaman (DB Digital / Arsip Cetak: N)'
     );
-    if (items.length <= 1) {
-      const p = items[0] || {};
+    if (items.length === 0) {
+      autoTable(doc, {
+        startY: y,
+        theme: 'grid',
+        styles: { fontSize: 9, cellPadding: 2.5 },
+        headStyles: { fillColor: [27, 54, 93] },
+        head: [['No. SK', 'No. Pinjaman', 'Anggota', 'Diajukan', 'Disetujui', 'Tenor', 'Status']],
+        body: [['-', '-', 'Tidak ada data keputusan pinjaman pada filter ini', '-', '-', '-', '-']],
+      });
+    } else if (items.length === 1) {
+      const p = items[0];
       const isRejected = p.status_pinjaman === 'Ditolak';
       autoTable(doc, {
         startY: y,

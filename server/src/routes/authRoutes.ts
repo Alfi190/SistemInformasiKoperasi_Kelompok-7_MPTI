@@ -7,8 +7,8 @@ import { recordLog } from '../services/logService.js';
 const router = Router();
 
 router.post('/login', (req, res) => {
-  const { username, password } = req.body as { username?: string; password?: string };
-  if (!username || !password) {
+  const { username, password } = (req.body || {}) as { username?: unknown; password?: unknown };
+  if (typeof username !== 'string' || typeof password !== 'string' || !username.trim() || !password) {
     res.status(400).json({ error: 'Nama / Username / NIP dan password wajib diisi.' });
     return;
   }
@@ -35,9 +35,9 @@ router.post('/login', (req, res) => {
           LEFT JOIN petugas p ON p.id_petugas = u.id_petugas
           LEFT JOIN anggota a ON a.no_anggota = u.no_anggota
           LEFT JOIN pegawai pg ON pg.nip = a.nip
-          WHERE LOWER(TRIM(COALESCE(p.nama_petugas, pg.nama, ''))) = LOWER(?)
-             OR LOWER(TRIM(COALESCE(a.no_anggota, ''))) = LOWER(?)
-             OR LOWER(TRIM(COALESCE(a.email, pg.email, ''))) = LOWER(?)
+          WHERE (TRIM(COALESCE(p.nama_petugas, pg.nama, '')) != '' AND LOWER(TRIM(COALESCE(p.nama_petugas, pg.nama, ''))) = LOWER(?))
+             OR (TRIM(COALESCE(a.no_anggota, '')) != '' AND LOWER(TRIM(COALESCE(a.no_anggota, ''))) = LOWER(?))
+             OR (TRIM(COALESCE(a.email, pg.email, '')) != '' AND LOWER(TRIM(COALESCE(a.email, pg.email, ''))) = LOWER(?))
           ORDER BY CASE u.role WHEN 'Pimpinan' THEN 1 WHEN 'Petugas' THEN 2 ELSE 3 END, u.id_user ASC
         `)
         .all(cleanUser, cleanUser, cleanUser) as LoginRow[]);
@@ -88,8 +88,8 @@ router.get('/me', requireAuth, (req: AuthedRequest, res) => {
 });
 
 router.post('/change-password', requireAuth, (req: AuthedRequest, res) => {
-  const { old_password, new_password } = req.body as { old_password?: string; new_password?: string };
-  if (!old_password || !new_password) {
+  const { old_password, new_password } = (req.body || {}) as { old_password?: unknown; new_password?: unknown };
+  if (typeof old_password !== 'string' || typeof new_password !== 'string' || !old_password || !new_password) {
     res.status(400).json({ error: 'Password lama dan password baru wajib diisi.' });
     return;
   }

@@ -14,6 +14,19 @@ function formatPlafonMul(persen: number): string {
   return Number.isInteger(mul) ? `${mul}x` : `${mul.toFixed(2).replace(/\.?0+$/, '').replace('.', ',')}x`;
 }
 
+function parseIsoDateStrict(raw: string): Date | null {
+  const m = raw.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return null;
+  const year = Number(m[1]);
+  const month = Number(m[2]);
+  const day = Number(m[3]);
+  const d = new Date(year, month - 1, day);
+  if (d.getFullYear() !== year || d.getMonth() + 1 !== month || d.getDate() !== day) {
+    return null;
+  }
+  return d;
+}
+
 function nextPinjamanNumber(): string {
   const year = String(new Date().getFullYear());
   const row = db
@@ -153,6 +166,7 @@ router.get('/', requireAuth, requireRole('Petugas', 'Pimpinan', 'Anggota'), (req
     const pf = buildPrefillData(String(r.no_anggota), String(r.no_pinjaman));
     return {
       ...r,
+      saldo_kas_snapshot: user.role === 'Anggota' ? null : r.saldo_kas_snapshot,
       sisa_jumlah_cicilan: rem?.sisa_jumlah_cicilan ?? 0,
       sisa_pokok_pinjaman: rem?.sisa_pokok_pinjaman ?? 0,
       total_terbayar: rem?.total_terbayar ?? 0,
@@ -246,6 +260,10 @@ router.post('/', requireAuth, requireRole('Petugas', 'Anggota'), upload.single('
     fail(400, 'Nominal pinjaman yang diajukan harus lebih besar dari Rp 0.');
     return;
   }
+  if (!parseIsoDateStrict(tglPengajuan)) {
+    fail(400, 'Format Tanggal Pengajuan wajib tanggal valid YYYY-MM-DD.');
+    return;
+  }
   if (!Number.isInteger(tenor) || tenor < 1 || tenor > 60) {
     fail(400, 'Jangka waktu / tenor harus antara 1 sampai 60 bulan.');
     return;
@@ -262,7 +280,9 @@ router.post('/', requireAuth, requireRole('Petugas', 'Anggota'), upload.single('
   if (jumlahDiajukan > prefill.saldo_kas_koperasi) {
     fail(
       400,
-      `Nominal diajukan melebihi Saldo Kas Koperasi tersedia saat ini (Rp ${prefill.saldo_kas_koperasi.toLocaleString('id-ID')}).`
+      user.role === 'Anggota'
+        ? 'Nominal diajukan melebihi kapasitas kas koperasi yang tersedia saat ini. Silakan kurangi nominal atau hubungi Petugas Koperasi.'
+        : `Nominal diajukan melebihi Saldo Kas Koperasi tersedia saat ini (Rp ${prefill.saldo_kas_koperasi.toLocaleString('id-ID')}).`
     );
     return;
   }
@@ -395,6 +415,11 @@ router.post('/:no_pinjaman/keputusan', requireAuth, requireRole('Pimpinan'), (re
 
   const idPetugas = resolveOperatorPetugasId(req.user!);
   const tglKeputusan = (tgl_pencairan || new Date().toISOString().slice(0, 10)).trim();
+  const baseDate = parseIsoDateStrict(tglKeputusan);
+  if (!baseDate) {
+    res.status(400).json({ error: 'Format Tanggal Pencairan wajib tanggal kalender valid YYYY-MM-DD.' });
+    return;
+  }
 
   if (keputusan === 'Ditolak') {
     const alasan = (alasan_penolakan || '').trim();
@@ -445,6 +470,12 @@ router.post('/:no_pinjaman/keputusan', requireAuth, requireRole('Pimpinan'), (re
   }
 
   // Disetujui
+  if ((alasan_penolakan || '').trim()) {
+    res.status(400).json({
+      error: 'Keputusan ambigu: Alasan Penolakan sedang terisi saat memilih Disetujui. Kosongkan Alasan Penolakan untuk menyetujui, atau klik Tolak untuk menolak pinjaman.',
+    });
+    return;
+  }
   if (prefill.status_anggota !== 'Aktif') {
     res.status(400).json({ error: `Tidak dapat menyetujui pinjaman karena anggota ${prefill.nama_anggota} berstatus Non-Aktif.` });
     return;
@@ -492,7 +523,7 @@ router.post('/:no_pinjaman/keputusan', requireAuth, requireRole('Pimpinan'), (re
     return;
   }
 
-  const defaultPokok = Math.round(approvedAmount / approvedTenor);
+  const defaultPokok = Math.ceil(approvedAmount / approvedTenor);
   const defaultJasa = Math.round((approvedAmount * approvedBunga) / 100);
   const rawNilaiCicilan = nilai_cicilan !== undefined ? Number(nilai_cicilan) : defaultPokok + defaultJasa;
   if (!Number.isFinite(rawNilaiCicilan) || rawNilaiCicilan <= 0) {
@@ -501,8 +532,16 @@ router.post('/:no_pinjaman/keputusan', requireAuth, requireRole('Pimpinan'), (re
   }
   const finalNilaiCicilan = rawNilaiCicilan;
 
-  if (finalNilaiCicilan * approvedTenor < approvedAmount) {
-    res.status(400).json({ error: 'Total cicilan selama tenor tidak boleh lebih kecil dari pokok pinjaman yang disetujui.' });
+  if (finalNilaiCicilan <= defaultJasa) {
+    res.status(400).json({
+      error: `Nilai cicilan per bulan (Rp ${finalNilaiCicilan.toLocaleString('id-ID')}) harus lebih besar dari komponen jasa/bunga bulanan (Rp ${defaultJasa.toLocaleString('id-ID')}).`,
+    });
+    return;
+  }
+  if ((finalNilaiCicilan - defaultJasa) * approvedTenor + Math.floor(approvedTenor / 2) < approvedAmount) {
+    res.status(400).json({
+      error: 'Total porsi pokok cicilan selama tenor tidak boleh lebih kecil dari pokok pinjaman yang disetujui.',
+    });
     return;
   }
 
@@ -535,7 +574,6 @@ router.post('/:no_pinjaman/keputusan', requireAuth, requireRole('Pimpinan'), (re
       ) VALUES (?, ?, ?, ?, NULL, 0, 'Belum Bayar', NULL, 0, 0, 'Menunggu')
     `);
 
-    const baseDate = new Date(`${tglKeputusan}T00:00:00`);
     for (let i = 1; i <= approvedTenor; i++) {
       const due = new Date(baseDate.getFullYear(), baseDate.getMonth() + i, dueDay);
       const dueStr = `${due.getFullYear()}-${String(due.getMonth() + 1).padStart(2, '0')}-${String(due.getDate()).padStart(2, '0')}`;

@@ -50,6 +50,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ userId, onNa
   const [connected, setConnected] = useState(false);
   const [toasts, setToasts] = useState<NotificationItem[]>([]);
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const toastTimersRef = useRef<Set<number>>(new Set());
 
   const loadNotifications = useCallback(async () => {
     try {
@@ -96,9 +97,12 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ userId, onNa
             if (prev.some((t) => t.id_notifikasi === notif.id_notifikasi)) return prev;
             return [notif, ...prev].slice(0, 3);
           });
-          window.setTimeout(() => {
+          const timerId = window.setTimeout(() => {
+            toastTimersRef.current.delete(timerId);
+            if (!active) return;
             setToasts((prev) => prev.filter((t) => t.id_notifikasi !== notif.id_notifikasi));
           }, 6500);
+          toastTimersRef.current.add(timerId);
           window.dispatchEvent(new CustomEvent('koperasi:realtime-update', { detail: notif }));
         }
       } catch {
@@ -121,6 +125,11 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ userId, onNa
           signal: controller.signal,
         });
 
+        if (!active) {
+          res.body?.cancel().catch(() => {});
+          return;
+        }
+
         if (!res.ok || !res.body) {
           setConnected(false);
           if (active && res.status !== 401) {
@@ -134,31 +143,35 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ userId, onNa
         const decoder = new TextDecoder('utf-8');
         let buffer = '';
 
-        while (active) {
-          const { value, done } = await reader.read();
-          if (done) break;
-          buffer += decoder.decode(value, { stream: true }).replace(/\r\n/g, '\n');
+        try {
+          while (active) {
+            const { value, done } = await reader.read();
+            if (done || !active) break;
+            buffer += decoder.decode(value, { stream: true }).replace(/\r\n/g, '\n');
 
-          let boundary = buffer.indexOf('\n\n');
-          while (boundary !== -1) {
-            const block = buffer.slice(0, boundary);
-            buffer = buffer.slice(boundary + 2);
-            boundary = buffer.indexOf('\n\n');
+            let boundary = buffer.indexOf('\n\n');
+            while (boundary !== -1) {
+              const block = buffer.slice(0, boundary);
+              buffer = buffer.slice(boundary + 2);
+              boundary = buffer.indexOf('\n\n');
 
-            if (!block.trim() || block.startsWith(':')) continue;
-            let evName = 'message';
-            const dataLines: string[] = [];
-            for (const line of block.split('\n')) {
-              if (line.startsWith('event:')) {
-                evName = line.slice(6).trim();
-              } else if (line.startsWith('data:')) {
-                dataLines.push(line.slice(5).trim());
+              if (!block.trim() || block.startsWith(':')) continue;
+              let evName = 'message';
+              const dataLines: string[] = [];
+              for (const line of block.split('\n')) {
+                if (line.startsWith('event:')) {
+                  evName = line.slice(6).trim();
+                } else if (line.startsWith('data:')) {
+                  dataLines.push(line.slice(5).trim());
+                }
+              }
+              if (dataLines.length > 0 && active) {
+                handleSsePayload(evName, dataLines.join('\n'));
               }
             }
-            if (dataLines.length > 0) {
-              handleSsePayload(evName, dataLines.join('\n'));
-            }
           }
+        } finally {
+          reader.cancel().catch(() => {});
         }
       } catch {
         // connection closed or aborted
@@ -181,8 +194,9 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ userId, onNa
 
     return () => {
       active = false;
-      setConnected(false);
       if (reconnectTimer) window.clearTimeout(reconnectTimer);
+      toastTimersRef.current.forEach((id) => window.clearTimeout(id));
+      toastTimersRef.current.clear();
       controller?.abort();
       document.removeEventListener('visibilitychange', onVisibility);
     };

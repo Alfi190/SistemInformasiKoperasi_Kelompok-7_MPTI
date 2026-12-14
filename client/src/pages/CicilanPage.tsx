@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { AlertCircle, CheckCircle2, FileText, Paperclip, Upload } from 'lucide-react';
 import { apiFetch, formatDateID, formatRp, getCurrentPeriode, openAuthenticatedAttachment } from '../lib/api';
 import { DocumentModal } from '../components/DocumentModal';
@@ -44,22 +44,37 @@ interface CicilanPageProps {
   focusTarget?: NotificationFocus | null;
 }
 
+function getTodayLocalIso(): string {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+}
+
+function getCurrentMonthLocalIso(): string {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+}
+
 export const CicilanPage: React.FC<CicilanPageProps> = ({ user, policy, focusTarget }) => {
   const [loans, setLoans] = useState<ActiveLoanOption[]>([]);
   const [installments, setInstallments] = useState<CicilanRow[]>([]);
+  const [dataLoaded, setDataLoaded] = useState(false);
   const [selectedLoanNo, setSelectedLoanNo] = useState('');
   const [highlightedRef, setHighlightedRef] = useState<string | null>(null);
   const [jalur, setJalur] = useState<'Potong Gaji Langsung [I5]' | 'Manual Susulan / Pelunasan [I6]'>(
     user.role === 'Petugas' ? 'Potong Gaji Langsung [I5]' : 'Manual Susulan / Pelunasan [I6]'
   );
   const [selectedKe, setSelectedKe] = useState('');
-  const [tglBayar, setTglBayar] = useState(new Date().toISOString().slice(0, 10));
+  const [tglBayar, setTglBayar] = useState(getTodayLocalIso);
   const [pokokBayar, setPokokBayar] = useState('');
   const [jasaBayar, setJasaBayar] = useState('');
   const [caraManual, setCaraManual] = useState<'Tunai' | 'Transfer' | 'Pelunasan Dipercepat'>('Transfer');
   const [buktiFile, setBuktiFile] = useState<File | null>(null);
   const [processing, setProcessing] = useState(false);
+  const [verifyingKey, setVerifyingKey] = useState<string | null>(null);
   const [allowEarlyPg, setAllowEarlyPg] = useState(false);
+  const buktiInputRef = useRef<HTMLInputElement | null>(null);
+  const handledFocusNonceRef = useRef<number | null>(null);
+  const mountedRef = useRef(true);
   const [batchPeriode, setBatchPeriode] = useState(getCurrentPeriode());
   const [batchData, setBatchData] = useState<{
     periode: string;
@@ -88,8 +103,10 @@ export const CicilanPage: React.FC<CicilanPageProps> = ({ user, policy, focusTar
       const eligibleLoans = lRes.pinjaman.filter(
         (l) => l.status_pinjaman === 'Aktif/Dicairkan' || l.status_pinjaman === 'Lunas'
       );
+      if (!mountedRef.current) return;
       setLoans(eligibleLoans);
       setInstallments(cRes.cicilan);
+      setDataLoaded(true);
 
       const firstActive = eligibleLoans.find((l) => l.status_pinjaman === 'Aktif/Dicairkan');
       const chosen = keepLoan || selectedLoanNo || firstActive?.no_pinjaman || eligibleLoans[0]?.no_pinjaman || '';
@@ -97,7 +114,9 @@ export const CicilanPage: React.FC<CicilanPageProps> = ({ user, policy, focusTar
         setSelectedLoanNo(chosen);
       }
     } catch (err) {
-      setFeedback({ type: 'err', text: (err as Error).message });
+      if (mountedRef.current) {
+        setFeedback({ type: 'err', text: (err as Error).message });
+      }
     }
   };
 
@@ -106,7 +125,11 @@ export const CicilanPage: React.FC<CicilanPageProps> = ({ user, policy, focusTar
   }, [feedback]);
 
   useEffect(() => {
+    mountedRef.current = true;
     loadData();
+    return () => {
+      mountedRef.current = false;
+    };
   }, []);
 
   useEffect(() => {
@@ -116,7 +139,10 @@ export const CicilanPage: React.FC<CicilanPageProps> = ({ user, policy, focusTar
   }, [selectedLoanNo]);
 
   useEffect(() => {
-    if (!focusTarget) return;
+    if (!focusTarget || !dataLoaded) return;
+    if (handledFocusNonceRef.current === focusTarget.nonce) return;
+    handledFocusNonceRef.current = focusTarget.nonce;
+
     const refId = focusTarget.referensiId;
     setHighlightedRef(refId);
     if (refId && loans.some((l) => l.no_pinjaman === refId)) {
@@ -139,14 +165,16 @@ export const CicilanPage: React.FC<CicilanPageProps> = ({ user, policy, focusTar
       window.clearTimeout(scrollTimer);
       window.clearTimeout(clearTimer);
     };
-  }, [focusTarget?.nonce, loans.length, installments.length]);
+  }, [focusTarget, dataLoaded, loans, user.role]);
 
   const pendingCicilan = installments.filter((c) => c.status_verifikasi === 'Menunggu Verifikasi');
 
   const currentLoan = loans.find((l) => l.no_pinjaman === selectedLoanNo);
   const loanInstallments = installments.filter((c) => c.no_pinjaman === selectedLoanNo);
   const unpaidInstallments = loanInstallments.filter((c) => c.status_cicilan === 'Belum Bayar');
-  const unpaidKey = unpaidInstallments.map((c) => `${c.cicilan_ke}:${c.status_verifikasi || ''}`).join(',');
+  const unpaidKey = unpaidInstallments
+    .map((c) => `${c.cicilan_ke}:${c.status_potong_gaji}:${c.status_verifikasi || ''}`)
+    .join(',');
 
   const calcDefaultPokok = (loan: ActiveLoanOption) => {
     const jasa = Math.round((loan.jumlah_pinjaman * loan.bunga_persen) / 100);
@@ -169,6 +197,8 @@ export const CicilanPage: React.FC<CicilanPageProps> = ({ user, policy, focusTar
       }
     } else {
       setSelectedKe('');
+      setPokokBayar('');
+      setJasaBayar('');
     }
   }, [selectedLoanNo, unpaidKey]);
 
@@ -177,7 +207,7 @@ export const CicilanPage: React.FC<CicilanPageProps> = ({ user, policy, focusTar
   }, [selectedLoanNo, selectedKe]);
 
   const currentInstallment = loanInstallments.find((c) => String(c.cicilan_ke) === selectedKe);
-  const currentMonthIso = new Date().toISOString().slice(0, 7);
+  const currentMonthIso = getCurrentMonthLocalIso();
   const isFutureInstallment = Boolean(
     currentInstallment && currentInstallment.tgl_jatuh_tempo.slice(0, 7) > currentMonthIso
   );
@@ -211,9 +241,10 @@ export const CicilanPage: React.FC<CicilanPageProps> = ({ user, policy, focusTar
     }
   };
 
-  const handlePreviewBatchCicilan = async () => {
-    setFeedback(null);
+  const handlePreviewBatchCicilan = async (periodeOverride?: string, preserveFeedback = false) => {
+    if (!preserveFeedback) setFeedback(null);
     setBatchLoading(true);
+    const targetPeriode = (periodeOverride ?? batchPeriode).trim();
     try {
       const res = await apiFetch<{
         periode: string;
@@ -228,7 +259,7 @@ export const CicilanPage: React.FC<CicilanPageProps> = ({ user, policy, focusTar
           gaji_tersedia: number;
           cukup: boolean;
         }>;
-      }>(`/api/cicilan/batch/preview?periode=${encodeURIComponent(batchPeriode)}`);
+      }>(`/api/cicilan/batch/preview?periode=${encodeURIComponent(targetPeriode)}`);
       setBatchData(res);
     } catch (err) {
       setFeedback({ type: 'err', text: (err as Error).message });
@@ -250,7 +281,7 @@ export const CicilanPage: React.FC<CicilanPageProps> = ({ user, policy, focusTar
         }
       );
       setFeedback({ type: 'ok', text: res.message });
-      await handlePreviewBatchCicilan();
+      await handlePreviewBatchCicilan(batchData.periode, true);
       await loadData(selectedLoanNo);
     } catch (err) {
       setFeedback({ type: 'err', text: (err as Error).message });
@@ -292,6 +323,7 @@ export const CicilanPage: React.FC<CicilanPageProps> = ({ user, policy, focusTar
       });
       setFeedback({ type: 'ok', text: res.message });
       setBuktiFile(null);
+      if (buktiInputRef.current) buktiInputRef.current.value = '';
       await loadData(selectedLoanNo);
       if (res.o7) {
         const payload = await apiFetch<Record<string, unknown>>(`/api/reports/data/O7?no_pinjaman=${encodeURIComponent(selectedLoanNo)}`);
@@ -305,7 +337,10 @@ export const CicilanPage: React.FC<CicilanPageProps> = ({ user, policy, focusTar
   };
 
   const handleVerifikasiCicilan = async (noPinjaman: string, cicilanKe: number, aksi: 'Setujui' | 'Tolak') => {
+    const key = `${noPinjaman}:${cicilanKe}`;
+    if (verifyingKey) return;
     setFeedback(null);
+    setVerifyingKey(key);
     try {
       const res = await apiFetch<{ message: string; o7?: Record<string, unknown> }>(
         `/api/cicilan/${encodeURIComponent(noPinjaman)}/${cicilanKe}/verifikasi`,
@@ -322,6 +357,8 @@ export const CicilanPage: React.FC<CicilanPageProps> = ({ user, policy, focusTar
       }
     } catch (err) {
       setFeedback({ type: 'err', text: (err as Error).message });
+    } finally {
+      setVerifyingKey(null);
     }
   };
 
@@ -335,10 +372,16 @@ export const CicilanPage: React.FC<CicilanPageProps> = ({ user, policy, focusTar
     }
   };
 
+  const isManualMode = jalur === 'Manual Susulan / Pelunasan [I6]';
   const totalBayarPreview = Number(pokokBayar || 0) + Number(jasaBayar || 0);
-  const previewSisaPokok = currentLoan ? Math.max(0, currentLoan.sisa_pokok_pinjaman - Number(pokokBayar || 0)) : 0;
+  const previewPokokDipakai = currentLoan
+    ? isManualMode
+      ? Number(pokokBayar || 0)
+      : calcDefaultPokok(currentLoan)
+    : 0;
+  const previewSisaPokok = currentLoan ? Math.max(0, currentLoan.sisa_pokok_pinjaman - previewPokokDipakai) : 0;
   const previewSisaCicilan = currentLoan
-    ? caraManual === 'Pelunasan Dipercepat' || previewSisaPokok === 0
+    ? (isManualMode && caraManual === 'Pelunasan Dipercepat') || previewSisaPokok === 0
       ? 0
       : Math.max(0, currentLoan.sisa_jumlah_cicilan - 1)
     : 0;
@@ -419,15 +462,17 @@ export const CicilanPage: React.FC<CicilanPageProps> = ({ user, policy, focusTar
                           )}
                           <button
                             type="button"
+                            disabled={verifyingKey === `${c.no_pinjaman}:${c.cicilan_ke}`}
                             onClick={() => handleVerifikasiCicilan(c.no_pinjaman, c.cicilan_ke, 'Setujui')}
-                            className="rounded-md bg-[#1E3A8A] px-3 py-1.5 min-h-[36px] font-semibold text-white hover:bg-[#1E40AF]"
+                            className="rounded-md bg-[#1E3A8A] px-3 py-1.5 min-h-[36px] font-semibold text-white hover:bg-[#1E40AF] disabled:opacity-60"
                           >
-                            Setujui
+                            {verifyingKey === `${c.no_pinjaman}:${c.cicilan_ke}` ? 'Memproses...' : 'Setujui'}
                           </button>
                           <button
                             type="button"
+                            disabled={verifyingKey === `${c.no_pinjaman}:${c.cicilan_ke}`}
                             onClick={() => handleVerifikasiCicilan(c.no_pinjaman, c.cicilan_ke, 'Tolak')}
-                            className="rounded-md bg-[#991B1B] px-3 py-1.5 min-h-[36px] font-semibold text-white hover:bg-red-900"
+                            className="rounded-md bg-[#991B1B] px-3 py-1.5 min-h-[36px] font-semibold text-white hover:bg-red-900 disabled:opacity-60"
                           >
                             Tolak
                           </button>
@@ -617,7 +662,7 @@ export const CicilanPage: React.FC<CicilanPageProps> = ({ user, policy, focusTar
                     <span className="inline-flex items-center gap-1 rounded bg-[#EFF4FA] px-2 py-0.5 text-xs font-semibold text-[#0F172A] border border-[#CBD5E1]">
                       <Upload className="h-3.5 w-3.5" /> Unggah
                     </span>
-                    <input type="file" accept=".jpg,.jpeg,.png,.pdf" className="hidden" onChange={(e) => setBuktiFile(e.target.files?.[0] || null)} />
+                    <input ref={buktiInputRef} type="file" accept=".jpg,.jpeg,.png,.pdf" className="hidden" onChange={(e) => setBuktiFile(e.target.files?.[0] || null)} />
                   </label>
                 </div>
               </div>
@@ -684,14 +729,22 @@ export const CicilanPage: React.FC<CicilanPageProps> = ({ user, policy, focusTar
               )}
               <button
                 type="submit"
-                disabled={processing || !selectedLoanNo || !selectedKe}
+                disabled={
+                  processing ||
+                  !selectedLoanNo ||
+                  !selectedKe ||
+                  (!isManualMode && isFutureInstallment && !allowEarlyPg)
+                }
                 className="rounded-md bg-[#1E3A8A] px-6 py-2.5 min-h-[42px] text-sm font-semibold text-white hover:bg-[#1E40AF] transition-colors duration-150 disabled:opacity-50"
               >
                 {processing ? 'Menyimpan...' : 'Simpan'}
               </button>
               <button
                 type="button"
-                onClick={() => setBuktiFile(null)}
+                onClick={() => {
+                  setBuktiFile(null);
+                  if (buktiInputRef.current) buktiInputRef.current.value = '';
+                }}
                 className="rounded-md border border-[#CBD5E1] bg-white px-5 py-2.5 min-h-[42px] text-sm font-semibold text-[#0F172A] hover:bg-[#EFF4FA] transition-colors duration-150"
               >
                 Batal
@@ -717,12 +770,15 @@ export const CicilanPage: React.FC<CicilanPageProps> = ({ user, policy, focusTar
                 className="input-editable font-ledger w-28 text-center"
                 placeholder="MM/YYYY"
                 value={batchPeriode}
-                onChange={(e) => setBatchPeriode(e.target.value)}
+                onChange={(e) => {
+                  setBatchPeriode(e.target.value);
+                  if (batchData) setBatchData(null);
+                }}
               />
               <button
                 type="button"
                 disabled={batchLoading}
-                onClick={handlePreviewBatchCicilan}
+                onClick={() => handlePreviewBatchCicilan()}
                 className="rounded-md bg-[#1E3A8A] px-4 py-2 min-h-[42px] text-xs font-semibold text-white hover:bg-[#1E40AF] disabled:opacity-50"
               >
                 {batchLoading ? 'Memuat...' : 'Preview Batch Cicilan'}
@@ -862,10 +918,16 @@ export const CicilanPage: React.FC<CicilanPageProps> = ({ user, policy, focusTar
                           ? 'border-[#BFDBFE] bg-[#EFF6FF] text-[#1E3A8A]'
                           : c.status_verifikasi === 'Menunggu Verifikasi'
                           ? 'border-[#BAE6FD] bg-[#E0F2FE] text-[#075985]'
+                          : c.status_verifikasi === 'Ditolak'
+                          ? 'border-[#FECACA] bg-[#FEF2F2] text-[#991B1B]'
                           : 'border-[#CBD5E1] bg-[#EFF4FA] text-[#334155]'
                       }`}
                     >
-                      {c.status_verifikasi === 'Menunggu Verifikasi' ? 'Menunggu Verifikasi' : c.status_cicilan}
+                      {c.status_verifikasi === 'Menunggu Verifikasi'
+                        ? 'Menunggu Verifikasi'
+                        : c.status_verifikasi === 'Ditolak'
+                        ? 'Ditolak'
+                        : c.status_cicilan}
                     </span>
                   </td>
                   <td className="px-3 py-2 text-center whitespace-nowrap">
@@ -887,14 +949,16 @@ export const CicilanPage: React.FC<CicilanPageProps> = ({ user, policy, focusTar
                       {user.role === 'Petugas' && c.status_verifikasi === 'Menunggu Verifikasi' && (
                         <>
                           <button
+                            disabled={verifyingKey === `${c.no_pinjaman}:${c.cicilan_ke}`}
                             onClick={() => handleVerifikasiCicilan(c.no_pinjaman, c.cicilan_ke, 'Setujui')}
-                            className="rounded-md bg-[#1E3A8A] px-2.5 py-1.5 min-h-[36px] font-semibold text-white hover:bg-[#1E40AF]"
+                            className="rounded-md bg-[#1E3A8A] px-2.5 py-1.5 min-h-[36px] font-semibold text-white hover:bg-[#1E40AF] disabled:opacity-60"
                           >
-                            Setujui
+                            {verifyingKey === `${c.no_pinjaman}:${c.cicilan_ke}` ? 'Memproses...' : 'Setujui'}
                           </button>
                           <button
+                            disabled={verifyingKey === `${c.no_pinjaman}:${c.cicilan_ke}`}
                             onClick={() => handleVerifikasiCicilan(c.no_pinjaman, c.cicilan_ke, 'Tolak')}
-                            className="rounded-md bg-[#991B1B] px-2.5 py-1.5 min-h-[36px] font-semibold text-white hover:bg-red-900"
+                            className="rounded-md bg-[#991B1B] px-2.5 py-1.5 min-h-[36px] font-semibold text-white hover:bg-red-900 disabled:opacity-60"
                           >
                             Tolak
                           </button>

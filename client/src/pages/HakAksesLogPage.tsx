@@ -145,6 +145,7 @@ export const HakAksesLogPage: React.FC<HakAksesLogPageProps> = ({ user, policy, 
       });
       setMsg(`Status akun ${u.username} diubah menjadi ${next}.`);
       loadUsers();
+      loadLogs();
     } catch (e) {
       setErr((e as Error).message);
     }
@@ -162,6 +163,7 @@ export const HakAksesLogPage: React.FC<HakAksesLogPageProps> = ({ user, policy, 
       setMsg(`Akun ${newUser.username} berhasil dibuat.`);
       setNewUser({ username: '', password: '', role: 'Petugas', nama_petugas: '' });
       loadUsers();
+      loadLogs();
     } catch (e) {
       setErr((e as Error).message);
     }
@@ -178,6 +180,7 @@ export const HakAksesLogPage: React.FC<HakAksesLogPageProps> = ({ user, policy, 
       });
       onPolicyUpdated(res.policy);
       setMsg(res.message);
+      loadLogs();
     } catch (e) {
       setErr((e as Error).message);
     }
@@ -188,11 +191,11 @@ export const HakAksesLogPage: React.FC<HakAksesLogPageProps> = ({ user, policy, 
     setMsg(null);
     try {
       const next = p.status_pegawai === 'Aktif' ? 'Non-Aktif' : 'Aktif';
-      await apiFetch(`/api/pegawai/${encodeURIComponent(p.nip)}`, {
+      const res = await apiFetch<{ message: string }>(`/api/pegawai/${encodeURIComponent(p.nip)}`, {
         method: 'PATCH',
         body: JSON.stringify({ status_pegawai: next }),
       });
-      setMsg(`Status kepegawaian SI Personalia untuk ${p.nama} diubah menjadi ${next}.`);
+      setMsg(res.message || `Status kepegawaian SI Personalia untuk ${p.nama} diubah menjadi ${next}.`);
       loadPegawai();
       loadLogs();
     } catch (e) {
@@ -242,11 +245,23 @@ export const HakAksesLogPage: React.FC<HakAksesLogPageProps> = ({ user, policy, 
     setMsg(null);
     try {
       const payload: { role?: UserRole; password?: string } = {};
-      if (editingUser.id_user !== user.id_user && editingUser.role !== 'Anggota') {
+      if (
+        editingUser.id_user !== user.id_user &&
+        editingUser.role !== 'Anggota' &&
+        editUserRole !== editingUser.role
+      ) {
         payload.role = editUserRole;
       }
-      if (editUserPassword.trim()) {
-        payload.password = editUserPassword.trim();
+      if (editUserPassword.length > 0) {
+        if (editUserPassword.trim().length < 6) {
+          setErr('Password baru minimal 6 karakter non-spasi.');
+          return;
+        }
+        payload.password = editUserPassword;
+      }
+      if (!payload.role && !payload.password) {
+        setErr('Tidak ada perubahan role atau password yang disimpan.');
+        return;
       }
       const res = await apiFetch<{ message: string }>(`/api/users/${editingUser.id_user}`, {
         method: 'PATCH',
@@ -882,7 +897,6 @@ export const HakAksesLogPage: React.FC<HakAksesLogPageProps> = ({ user, policy, 
                 >
                   <option value="Petugas">Petugas</option>
                   <option value="Pimpinan">Pimpinan</option>
-                  <option value="Admin">Admin</option>
                 </select>
               </div>
             )}

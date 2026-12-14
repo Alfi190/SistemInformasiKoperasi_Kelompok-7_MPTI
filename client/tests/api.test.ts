@@ -41,4 +41,13 @@ describe('SI Koperasi PT ABC - Client Utility Unit Tests', () => {
     assert.equal(formatPlafonLabel(500), '500% (5x)');
     assert.equal(formatPlafonLabel(0), '0%');
   });
+
+  it('guards NaN, Infinity, invalid strings, and trillion remainders safely', () => {
+    assert.equal(formatRp('abc'), 'Rp 0');
+    assert.equal(formatRp(Infinity), 'Rp 0');
+    assert.equal(formatRpCompact(Infinity), 'Rp 0');
+    assert.equal(terbilangID(Number.NaN), 'Nol Rupiah');
+    assert.equal(terbilangID(Number.POSITIVE_INFINITY), 'Nol Rupiah');
+    assert.equal(terbilangID(1_000_000_000_500), 'Satu Triliun Lima Ratus Rupiah');
+  });
 });

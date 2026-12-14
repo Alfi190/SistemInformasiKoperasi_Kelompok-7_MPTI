@@ -27,11 +27,13 @@ export interface NotificationInput {
 
 const sseClients = new Map<number, Set<Response>>();
 
-function sendSseEvent(res: Response, event: string, data: unknown): void {
+function sendSseEvent(res: Response, event: string, data: unknown): boolean {
+  if (res.writableEnded || res.destroyed) return false;
   try {
     res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
+    return true;
   } catch {
-    // ignore broken pipe; cleanup happens on req 'close'
+    return false;
   }
 }
 
@@ -84,18 +86,10 @@ export function registerNotificationClient(userId: number, res: Response): () =>
   }
   set.add(res);
 
-  sendSseEvent(res, 'connected', { unread_count: getUnreadCount(userId) });
-
-  const timer = setInterval(() => {
-    try {
-      res.write(': ping\n\n');
-    } catch {
-      // ignore write errors on closed sockets
-    }
-  }, 25000);
-  timer.unref?.();
-
-  return () => {
+  let closed = false;
+  const cleanup = () => {
+    if (closed) return;
+    closed = true;
     clearInterval(timer);
     const activeSet = sseClients.get(userId);
     if (activeSet) {
@@ -105,6 +99,28 @@ export function registerNotificationClient(userId: number, res: Response): () =>
       }
     }
   };
+
+  const timer = setInterval(() => {
+    if (res.writableEnded || res.destroyed) {
+      cleanup();
+      return;
+    }
+    try {
+      res.write(': ping\n\n');
+    } catch {
+      cleanup();
+    }
+  }, 25000);
+  timer.unref?.();
+
+  res.on('close', cleanup);
+  res.on('error', cleanup);
+
+  if (!sendSseEvent(res, 'connected', { unread_count: getUnreadCount(userId) })) {
+    cleanup();
+  }
+
+  return cleanup;
 }
 
 export function notifyUser(userId: number, input: NotificationInput): NotificationRow | null {
@@ -137,8 +153,14 @@ export function notifyUser(userId: number, input: NotificationInput): Notificati
     const clients = sseClients.get(userId);
     if (clients && clients.size > 0) {
       const unread_count = getUnreadCount(userId);
-      for (const clientRes of clients) {
-        sendSseEvent(clientRes, 'notification', { notification: row, unread_count });
+      for (const clientRes of Array.from(clients)) {
+        const ok = sendSseEvent(clientRes, 'notification', { notification: row, unread_count });
+        if (!ok) {
+          clients.delete(clientRes);
+        }
+      }
+      if (clients.size === 0) {
+        sseClients.delete(userId);
       }
     }
 

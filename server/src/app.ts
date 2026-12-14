@@ -164,6 +164,10 @@ export function createApp(): express.Express {
   }
 
   app.use((err: Error & { status?: number; code?: string }, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+    if (res.headersSent) {
+      _next(err);
+      return;
+    }
     if (err instanceof multer.MulterError) {
       const msg =
         err.code === 'LIMIT_FILE_SIZE'

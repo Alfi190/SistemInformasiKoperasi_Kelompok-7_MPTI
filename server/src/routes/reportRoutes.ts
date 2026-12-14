@@ -2,7 +2,7 @@ import { Router } from 'express';
 import ExcelJS from 'exceljs';
 import { db } from '../db/database.js';
 import { requireAuth, requireRole, type AuthedRequest, type UserRole } from '../middleware/auth.js';
-import { getCooperativeSummary, getLoanRemaining, getMemberBalances, terbilang } from '../services/balanceService.js';
+import { getCooperativeSummary, getLoanRemaining, getMemberBalances, parsePeriodStrict, terbilang } from '../services/balanceService.js';
 import { recordLog } from '../services/logService.js';
 import { notifyRole } from '../services/notificationService.js';
 import { getPolicy } from '../services/policyService.js';
@@ -14,16 +14,6 @@ const ALLOWED_REPORTS_BY_ROLE: Record<UserRole, string[]> = {
   Pimpinan: ['O1', 'O2', 'O3', 'O2-O3', 'O4', 'O5', 'O6', 'O7', 'O8', 'O9', 'AUDIT'],
   Anggota: ['O1', 'O2', 'O3', 'O2-O3', 'O4', 'O5', 'O6', 'O7', 'O8'],
 };
-
-function parsePeriodeYm(periode?: string): string | null {
-  const clean = (periode || '').trim();
-  if (!clean) return null;
-  const slash = clean.match(/^(\d{2})\/(\d{4})$/);
-  if (slash) return `${slash[2]}-${slash[1]}`;
-  const dash = clean.match(/^(\d{4})-(\d{2})$/);
-  if (dash) return clean;
-  return null;
-}
 
 function getCurrentPeriodeStr(): string {
   const now = new Date();
@@ -68,7 +58,15 @@ function buildReportPayload(
   }
 
   const { petugasName, pimpinanName } = getOfficialStaffNames();
-  const ymFilter = parsePeriodeYm(filters.periode);
+  const rawPeriode = (filters.periode || '').trim();
+  const parsedPeriode = rawPeriode ? parsePeriodStrict(rawPeriode) : null;
+  if (rawPeriode && !parsedPeriode) {
+    return {
+      status: 400,
+      error: 'Format Periode tidak valid. Gunakan MM/YYYY (contoh: 12/2026) atau YYYY-MM (contoh: 2026-12).',
+    };
+  }
+  const ymFilter = parsedPeriode?.ym ?? null;
 
   if (upperCode === 'O1') {
     let q = `
@@ -163,9 +161,9 @@ function buildReportPayload(
       q += ' AND p.kode_dept = ?';
       params.push(filters.kode_dept);
     }
-    if (filters.periode && ymFilter) {
+    if (parsedPeriode) {
       q += ` AND (s.periode_simpanan = ? OR substr(s.tgl_transaksi, 1, 7) = ?)`;
-      params.push(filters.periode, ymFilter);
+      params.push(parsedPeriode.slash, parsedPeriode.ym);
     }
     if (filters.no_transaksi) {
       q += ' AND s.no_transaksi = ?';
@@ -222,9 +220,9 @@ function buildReportPayload(
     const members = getMemberBalances({
       ...(scopedAnggota && scopedAnggota !== 'ALL' ? { no_anggota: scopedAnggota } : {}),
       ...(filters.kode_dept && filters.kode_dept !== 'ALL' ? { kode_dept: filters.kode_dept } : {}),
-      ...(filters.periode ? { periode: filters.periode } : {}),
+      ...(parsedPeriode ? { periode: parsedPeriode.slash } : {}),
     });
-    const summary = getCooperativeSummary(filters.periode || undefined);
+    const summary = getCooperativeSummary(parsedPeriode ? parsedPeriode.slash : undefined);
     const signatories = {
       left_label: isAnggota ? 'Diterima oleh, Anggota' : 'Disusun oleh, Petugas / Pimpinan Koperasi',
       left_name: isAnggota ? (members[0]?.nama || user.nama) : user.role === 'Petugas' ? user.nama : petugasName,
@@ -275,7 +273,10 @@ function buildReportPayload(
       params.push(ymFilter, ymFilter);
     }
     q += ' ORDER BY pj.no_pinjaman DESC';
-    const items = db.prepare(q).all(...params) as Array<Record<string, unknown>>;
+    const rawItems = db.prepare(q).all(...params) as Array<Record<string, unknown>>;
+    const items: Array<Record<string, unknown>> = isAnggota
+      ? rawItems.map((r) => ({ ...r, saldo_kas_snapshot: null }))
+      : rawItems;
     const first = items[0];
     const signatories = {
       left_label: 'Penerima Dana (Anggota)',
@@ -353,7 +354,7 @@ function buildReportPayload(
       JOIN pegawai p ON p.nip = a.nip
       JOIN departemen d ON d.kode_dept = p.kode_dept
       JOIN petugas pt ON pt.id_petugas = c.id_petugas
-      WHERE c.status_cicilan = 'Lunas'
+      WHERE c.status_cicilan = 'Lunas' AND c.jumlah_dibayar > 0
     `;
     const params: string[] = [];
     if (scopedAnggota && scopedAnggota !== 'ALL') {
@@ -441,6 +442,7 @@ function buildReportPayload(
       const rem = getLoanRemaining(String(l.no_pinjaman));
       return {
         ...l,
+        saldo_kas_snapshot: isAnggota ? null : l.saldo_kas_snapshot,
         schedule,
         remaining: rem,
       };
@@ -461,9 +463,9 @@ function buildReportPayload(
   }
 
   if (upperCode === 'O9') {
-    const activePeriode = (filters.periode || '').trim() || getCurrentPeriodeStr();
+    const activePeriode = parsedPeriode ? parsedPeriode.slash : getCurrentPeriodeStr();
     const lokRef = `LOK-${activePeriode.replace('/', '')}`;
-    const summary = getCooperativeSummary(filters.periode || undefined);
+    const summary = getCooperativeSummary(parsedPeriode ? parsedPeriode.slash : undefined);
     const recentLogs = ymFilter
       ? db
           .prepare(`
@@ -511,7 +513,7 @@ function buildReportPayload(
         no_laporan: lokRef,
         periode_laporan: activePeriode,
         tanggal_cetak: new Date().toISOString().slice(0, 10),
-        status_pengesahan: lastApproval?.keterangan.includes('Perlu Perbaikan')
+        status_pengesahan: lastApproval?.keterangan.includes('dinyatakan Perlu Perbaikan')
           ? 'Perlu Perbaikan'
           : lastApproval
           ? 'Disahkan'
@@ -599,13 +601,20 @@ router.post('/o9/pengesahan', requireAuth, requireRole('Pimpinan'), (req: Authed
     return;
   }
 
-  const activePeriode = (periode_laporan || '').trim() || getCurrentPeriodeStr();
+  const rawPeriode = (periode_laporan || '').trim();
+  const parsedPeriode = rawPeriode ? parsePeriodStrict(rawPeriode) : parsePeriodStrict(getCurrentPeriodeStr())!;
+  if (!parsedPeriode) {
+    res.status(400).json({ error: 'Format Periode Laporan tidak valid. Gunakan MM/YYYY (contoh: 12/2026) atau YYYY-MM.' });
+    return;
+  }
+  const activePeriode = parsedPeriode.slash;
+  const lokRef = `LOK-${parsedPeriode.compact}`;
   recordLog({
     id_user: req.user!.id_user,
     aktivitas: 'Pengesahan Laporan Operasional [O9]',
     keterangan: `Laporan Operasional periode ${activePeriode} dinyatakan ${status_pengesahan}${catatan ? ` (${catatan})` : ''}.`,
     kategori: 'SISTEM',
-    referensi_id: `LOK-${activePeriode.replace('/', '')}`,
+    referensi_id: lokRef,
   });
 
   notifyRole('Petugas', {
@@ -614,13 +623,14 @@ router.post('/o9/pengesahan', requireAuth, requireRole('Pimpinan'), (req: Authed
     tipe: status_pengesahan === 'Disahkan' ? 'success' : 'warning',
     kategori: 'LAPORAN',
     target_nav: 'laporan',
-    referensi_id: `LOK-${activePeriode.replace('/', '')}`,
+    referensi_id: lokRef,
   });
 
   res.json({ message: `Status pengesahan [O9] periode ${activePeriode} disimpan sebagai '${status_pengesahan}'.` });
 });
 
-router.get('/export/excel', requireAuth, async (req: AuthedRequest, res) => {
+router.get('/export/excel', requireAuth, async (req: AuthedRequest, res, next) => {
+  try {
   const code = String(req.query.code || 'O4');
   const { periode, kode_dept, no_anggota, no_pinjaman } = req.query as {
     periode?: string;
@@ -774,6 +784,13 @@ router.get('/export/excel', requireAuth, async (req: AuthedRequest, res) => {
   res.setHeader('Content-Disposition', `attachment; filename="Laporan_${upper}_Koperasi_PT_ABC.xlsx"`);
   await wb.xlsx.write(res);
   res.end();
+  } catch (err) {
+    if (!res.headersSent) {
+      next(err);
+    } else {
+      res.end();
+    }
+  }
 });
 
 export default router;

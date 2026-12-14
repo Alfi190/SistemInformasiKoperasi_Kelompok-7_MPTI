@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { db, runInTransaction } from '../db/database.js';
 import { requireAuth, requireRole, resolveOperatorPetugasId, type AuthedRequest } from '../middleware/auth.js';
 import { upload, cleanupUploadedFiles, verifyUploadedMagicBytes } from '../middleware/upload.js';
-import { getMemberBalances, terbilang } from '../services/balanceService.js';
+import { getMemberBalances, parsePeriodStrict, terbilang } from '../services/balanceService.js';
 import { recordLog } from '../services/logService.js';
 import { notifyMember, notifyRole } from '../services/notificationService.js';
 import { getPolicy } from '../services/policyService.js';
@@ -129,23 +129,26 @@ router.get('/', requireAuth, requireRole('Petugas', 'Pimpinan', 'Anggota'), (req
 // Preview [I2] Potong Gaji Simpanan Pokok & Wajib (Petugas only)
 router.get('/potong-gaji/preview', requireAuth, requireRole('Petugas'), (req: AuthedRequest, res) => {
   const periode = String(req.query.periode || '').trim();
-  if (!/^\d{2}\/\d{4}$/.test(periode)) {
-    res.status(400).json({ error: 'Format Periode Gaji wajib MM/YYYY (contoh: 12/2026).' });
+  const parsed = /^\d{2}\/\d{4}$/.test(periode) ? parsePeriodStrict(periode) : null;
+  if (!parsed) {
+    res.status(400).json({ error: 'Format Periode Gaji wajib MM/YYYY yang valid (contoh: 12/2026).' });
     return;
   }
 
-  const batch = buildBatchItems(periode);
+  const batch = buildBatchItems(parsed.slash);
   res.json(batch);
 });
 
 // Confirm [I2] -> [O2] (Petugas only)
 router.post('/potong-gaji/confirm', requireAuth, requireRole('Petugas'), (req: AuthedRequest, res) => {
   const { periode, tgl_transaksi } = req.body as { periode?: string; tgl_transaksi?: string };
-  const cleanPeriode = (periode || '').trim();
-  if (!/^\d{2}\/\d{4}$/.test(cleanPeriode)) {
-    res.status(400).json({ error: 'Format Periode Gaji wajib MM/YYYY (RB-02).' });
+  const rawPeriode = (periode || '').trim();
+  const parsed = /^\d{2}\/\d{4}$/.test(rawPeriode) ? parsePeriodStrict(rawPeriode) : null;
+  if (!parsed) {
+    res.status(400).json({ error: 'Format Periode Gaji wajib MM/YYYY yang valid (RB-02).' });
     return;
   }
+  const cleanPeriode = parsed.slash;
 
   const txDate = (tgl_transaksi || new Date().toISOString().slice(0, 10)).trim();
   const idPetugas = resolveOperatorPetugasId(req.user!);
@@ -445,9 +448,10 @@ router.post('/:no_transaksi/verifikasi', requireAuth, requireRole('Petugas'), (r
       WHERE s.no_transaksi = ?
     `)
     .get(noTransaksi) as
-    | {
+      | {
         no_transaksi: string;
         no_anggota: string;
+        kode_jenis: 'SP' | 'SW' | 'SS';
         nama_anggota: string;
         jumlah_setoran: number;
         cara_bayar: string;
@@ -466,6 +470,9 @@ router.post('/:no_transaksi/verifikasi', requireAuth, requireRole('Petugas'), (r
 
   const nextStatus = aksi === 'Setujui' ? 'Terverifikasi' : 'Ditolak';
   const idPetugas = resolveOperatorPetugasId(req.user!);
+  const isSp = tx.kode_jenis === 'SP';
+  const jenisLabel = isSp ? 'Simpanan Pokok' : tx.kode_jenis === 'SW' ? 'Simpanan Wajib' : 'Simpanan Sukarela';
+  let activatedMember = false;
 
   runInTransaction(() => {
     db.prepare(`UPDATE simpanan SET status_verifikasi = ?, id_petugas = ? WHERE no_transaksi = ?`).run(
@@ -474,13 +481,28 @@ router.post('/:no_transaksi/verifikasi', requireAuth, requireRole('Petugas'), (r
       noTransaksi
     );
 
+    if (isSp && aksi === 'Setujui') {
+      const mRow = db.prepare(`SELECT status_anggota FROM anggota WHERE no_anggota = ?`).get(tx.no_anggota) as
+        | { status_anggota: string }
+        | undefined;
+      if (mRow && mRow.status_anggota !== 'Aktif') {
+        db.prepare(`UPDATE anggota SET status_anggota = 'Aktif' WHERE no_anggota = ?`).run(tx.no_anggota);
+        db.prepare(`UPDATE user SET status_akun = 'Aktif' WHERE no_anggota = ?`).run(tx.no_anggota);
+        activatedMember = true;
+      }
+    }
+
     recordLog({
       id_user: req.user!.id_user,
       aktivitas:
         aksi === 'Setujui'
-          ? 'Verifikasi Setoran Simpanan Sukarela [I3 -> O3]'
-          : 'Penolakan Setoran Simpanan Sukarela [I3]',
-      keterangan: `${aksi === 'Setujui' ? 'Menyetujui' : 'Menolak'} setoran ${noTransaksi} (${tx.nama_anggota}) sebesar Rp ${Number(tx.jumlah_setoran).toLocaleString('id-ID')}${catatan ? ` (${catatan})` : ''}.`,
+          ? isSp
+            ? 'Verifikasi Setoran Awal Simpanan Pokok [I1 -> SP]'
+            : `Verifikasi Setoran ${jenisLabel} [I3 -> O3]`
+          : isSp
+          ? 'Penolakan Setoran Awal Simpanan Pokok [I1]'
+          : `Penolakan Setoran ${jenisLabel} [I3]`,
+      keterangan: `${aksi === 'Setujui' ? 'Menyetujui' : 'Menolak'} setoran ${jenisLabel} ${noTransaksi} (${tx.nama_anggota}) sebesar Rp ${Number(tx.jumlah_setoran).toLocaleString('id-ID')}${activatedMember ? ' dan mengaktifkan keanggotaan' : ''}${catatan ? ` (${catatan})` : ''}.`,
       kategori: aksi === 'Setujui' ? 'RIWAYAT_SALDO' : 'SISTEM',
       referensi_id: noTransaksi,
       nominal_perubahan: aksi === 'Setujui' ? Number(tx.jumlah_setoran) : 0,
@@ -489,17 +511,19 @@ router.post('/:no_transaksi/verifikasi', requireAuth, requireRole('Petugas'), (r
 
   if (aksi === 'Setujui') {
     notifyMember(tx.no_anggota, {
-      judul: 'Setoran Simpanan Anda Diterima',
-      pesan: `Setoran Simpanan Sukarela ${noTransaksi} sebesar Rp ${Number(tx.jumlah_setoran).toLocaleString('id-ID')} telah diverifikasi dan masuk ke saldo Anda.`,
+      judul: activatedMember ? 'Pendaftaran Anggota & Simpanan Pokok Diterima' : 'Setoran Simpanan Anda Diterima',
+      pesan: activatedMember
+        ? `Setoran ${jenisLabel} ${noTransaksi} sebesar Rp ${Number(tx.jumlah_setoran).toLocaleString('id-ID')} telah diverifikasi dan keanggotaan Anda (${tx.no_anggota}) kini aktif.`
+        : `Setoran ${jenisLabel} ${noTransaksi} sebesar Rp ${Number(tx.jumlah_setoran).toLocaleString('id-ID')} telah diverifikasi dan masuk ke saldo Anda.`,
       tipe: 'success',
-      kategori: 'SIMPANAN',
-      target_nav: 'simpanan',
-      referensi_id: noTransaksi,
+      kategori: activatedMember ? 'KEANGGOTAAN' : 'SIMPANAN',
+      target_nav: activatedMember ? 'anggota' : 'simpanan',
+      referensi_id: activatedMember ? tx.no_anggota : noTransaksi,
     });
   } else {
     notifyMember(tx.no_anggota, {
       judul: 'Setoran Simpanan Anda Ditolak',
-      pesan: `Pengajuan setoran Simpanan Sukarela ${noTransaksi} sebesar Rp ${Number(tx.jumlah_setoran).toLocaleString('id-ID')} ditolak oleh Petugas.${catatan ? ` Catatan: ${catatan}` : ''}`,
+      pesan: `Pengajuan setoran ${jenisLabel} ${noTransaksi} sebesar Rp ${Number(tx.jumlah_setoran).toLocaleString('id-ID')} ditolak oleh Petugas.${catatan ? ` Catatan: ${catatan}` : ''}`,
       tipe: 'danger',
       kategori: 'SIMPANAN',
       target_nav: 'simpanan',
@@ -510,7 +534,9 @@ router.post('/:no_transaksi/verifikasi', requireAuth, requireRole('Petugas'), (r
   res.json({
     message:
       aksi === 'Setujui'
-        ? `Setoran ${noTransaksi} telah diverifikasi dan ditambahkan ke saldo anggota.`
+        ? activatedMember
+          ? `Setoran ${jenisLabel} ${noTransaksi} diverifikasi dan keanggotaan ${tx.no_anggota} berhasil diaktifkan.`
+          : `Setoran ${noTransaksi} telah diverifikasi dan ditambahkan ke saldo anggota.`
         : `Setoran ${noTransaksi} ditolak.`,
     status_verifikasi: nextStatus,
   });

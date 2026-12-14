@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AlertCircle, CheckCircle2, FileText, Paperclip, Upload } from 'lucide-react';
 import { apiFetch, formatDateID, formatRp, getCurrentPeriode, openAuthenticatedAttachment, terbilangID } from '../lib/api';
 import { DocumentModal } from '../components/DocumentModal';
@@ -54,6 +54,11 @@ interface SimpananPageProps {
   focusTarget?: NotificationFocus | null;
 }
 
+function getTodayLocalIso(): string {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+}
+
 export const SimpananPage: React.FC<SimpananPageProps> = ({ user, policy, focusTarget }) => {
   const [members, setMembers] = useState<AnggotaOption[]>([]);
   const [history, setHistory] = useState<SimpananRow[]>([]);
@@ -74,12 +79,17 @@ export const SimpananPage: React.FC<SimpananPageProps> = ({ user, policy, focusT
   const [caraBayar, setCaraBayar] = useState<'Tunai' | 'Transfer'>('Transfer');
   const [noReferensi, setNoReferensi] = useState('');
   const [bankAsal, setBankAsal] = useState('');
-  const [tglTransaksi, setTglTransaksi] = useState(new Date().toISOString().slice(0, 10));
+  const [tglTransaksi, setTglTransaksi] = useState(getTodayLocalIso);
   const [buktiFile, setBuktiFile] = useState<File | null>(null);
   const [ssSaving, setSsSaving] = useState(false);
+  const [verifyingNo, setVerifyingNo] = useState<string | null>(null);
 
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
   const [docModal, setDocModal] = useState<{ code: string; payload: Record<string, unknown> } | null>(null);
+  const buktiInputRef = useRef<HTMLInputElement | null>(null);
+  const historyReqIdRef = useRef(0);
+  const handledFocusNonceRef = useRef<number | null>(null);
+  const mountedRef = useRef(true);
 
   const loadMembers = () => {
     apiFetch<{ anggota: AnggotaOption[] }>('/api/anggota')
@@ -93,9 +103,11 @@ export const SimpananPage: React.FC<SimpananPageProps> = ({ user, policy, focusT
       .catch(() => {});
   };
 
-  const loadHistory = () => {
+  const loadHistory = useCallback(() => {
+    const reqId = ++historyReqIdRef.current;
     apiFetch<{ simpanan: SimpananRow[] }>(`/api/simpanan?kode_jenis=${filterJenis}`)
       .then((res) => {
+        if (!mountedRef.current || reqId !== historyReqIdRef.current) return;
         setHistory(res.simpanan);
         if (user.role === 'Petugas' && filterJenis === 'ALL') {
           setPendingSimpanan(res.simpanan.filter((s) => s.status_verifikasi === 'Menunggu Verifikasi'));
@@ -106,32 +118,42 @@ export const SimpananPage: React.FC<SimpananPageProps> = ({ user, policy, focusT
     if (user.role === 'Petugas' && filterJenis !== 'ALL') {
       apiFetch<{ simpanan: SimpananRow[] }>('/api/simpanan?kode_jenis=ALL')
         .then((res) => {
+          if (!mountedRef.current || reqId !== historyReqIdRef.current) return;
           setPendingSimpanan(res.simpanan.filter((s) => s.status_verifikasi === 'Menunggu Verifikasi'));
         })
         .catch(() => {});
     }
-  };
+  }, [filterJenis, user.role]);
 
   useEffect(() => {
     if (feedback) showFeedbackPopup(feedback.type, feedback.text);
   }, [feedback]);
 
   useEffect(() => {
+    mountedRef.current = true;
     loadMembers();
+    return () => {
+      mountedRef.current = false;
+    };
   }, []);
 
   useEffect(() => {
     loadHistory();
-  }, [filterJenis]);
+  }, [loadHistory]);
 
   useEffect(() => {
     const onRealtime = () => loadHistory();
     window.addEventListener('koperasi:realtime-update', onRealtime);
     return () => window.removeEventListener('koperasi:realtime-update', onRealtime);
-  }, [filterJenis]);
+  }, [loadHistory]);
 
   useEffect(() => {
     if (!focusTarget) return;
+    const isDataReady = focusTarget.kategori === 'VERIFIKASI' ? pendingSimpanan.length > 0 || history.length > 0 : history.length > 0;
+    if (!isDataReady) return;
+    if (handledFocusNonceRef.current === focusTarget.nonce) return;
+    handledFocusNonceRef.current = focusTarget.nonce;
+
     const refId = focusTarget.referensiId;
     setHighlightedRef(refId);
     if (focusTarget.kategori !== 'VERIFIKASI') {
@@ -155,13 +177,14 @@ export const SimpananPage: React.FC<SimpananPageProps> = ({ user, policy, focusT
       window.clearTimeout(scrollTimer);
       window.clearTimeout(clearTimer);
     };
-  }, [focusTarget?.nonce, history.length, pendingSimpanan.length]);
+  }, [focusTarget, history.length, pendingSimpanan.length]);
 
-  const handleTarikPenggajian = async () => {
-    setFeedback(null);
+  const handleTarikPenggajian = async (periodeOverride?: string, preserveFeedback = false) => {
+    if (!preserveFeedback) setFeedback(null);
     setBatchLoading(true);
+    const targetPeriode = (periodeOverride ?? periodeGaji).trim();
     try {
-      const res = await apiFetch<BatchPreview>(`/api/simpanan/potong-gaji/preview?periode=${encodeURIComponent(periodeGaji)}`);
+      const res = await apiFetch<BatchPreview>(`/api/simpanan/potong-gaji/preview?periode=${encodeURIComponent(targetPeriode)}`);
       setBatch(res);
     } catch (err) {
       setFeedback({ type: 'err', text: (err as Error).message });
@@ -180,7 +203,7 @@ export const SimpananPage: React.FC<SimpananPageProps> = ({ user, policy, focusT
         body: JSON.stringify({ periode: batch.periode }),
       });
       setFeedback({ type: 'ok', text: res.message });
-      await handleTarikPenggajian();
+      await handleTarikPenggajian(batch.periode, true);
       loadHistory();
     } catch (err) {
       setFeedback({ type: 'err', text: (err as Error).message });
@@ -206,8 +229,8 @@ export const SimpananPage: React.FC<SimpananPageProps> = ({ user, policy, focusT
       setFeedback({ type: 'err', text: 'Pilih Nomor Anggota terlebih dahulu.' });
       return;
     }
-    if (!num || num <= 0) {
-      setFeedback({ type: 'err', text: 'Nominal setoran sukarela harus lebih besar dari Rp 0.' });
+    if (!Number.isFinite(num) || num <= 0) {
+      setFeedback({ type: 'err', text: 'Nominal setoran sukarela harus berupa angka valid lebih besar dari Rp 0.' });
       return;
     }
     if (caraBayar === 'Transfer' && !noReferensi.trim()) {
@@ -226,8 +249,8 @@ export const SimpananPage: React.FC<SimpananPageProps> = ({ user, policy, focusT
       fd.append('jumlah_setoran', String(num));
       fd.append('cara_bayar', caraBayar);
       fd.append('tgl_transaksi', tglTransaksi);
-      fd.append('no_referensi', noReferensi.trim());
-      fd.append('bank_asal', bankAsal.trim());
+      fd.append('no_referensi', caraBayar === 'Transfer' ? noReferensi.trim() : '');
+      fd.append('bank_asal', caraBayar === 'Transfer' ? bankAsal.trim() : '');
       if (buktiFile) fd.append('bukti_lampiran', buktiFile);
 
       const res = await apiFetch<{ message: string; no_transaksi: string; o3?: Record<string, unknown> | null }>(
@@ -242,6 +265,7 @@ export const SimpananPage: React.FC<SimpananPageProps> = ({ user, policy, focusT
       setNoReferensi('');
       setBankAsal('');
       setBuktiFile(null);
+      if (buktiInputRef.current) buktiInputRef.current.value = '';
       loadHistory();
       if (res.o3) {
         openOutput('O3', `?no_transaksi=${encodeURIComponent(res.no_transaksi)}`);
@@ -254,7 +278,9 @@ export const SimpananPage: React.FC<SimpananPageProps> = ({ user, policy, focusT
   };
 
   const handleVerifikasiSimpanan = async (noTransaksi: string, aksi: 'Setujui' | 'Tolak') => {
+    if (verifyingNo) return;
     setFeedback(null);
+    setVerifyingNo(noTransaksi);
     try {
       const res = await apiFetch<{ message: string }>(`/api/simpanan/${encodeURIComponent(noTransaksi)}/verifikasi`, {
         method: 'POST',
@@ -264,6 +290,8 @@ export const SimpananPage: React.FC<SimpananPageProps> = ({ user, policy, focusT
       loadHistory();
     } catch (err) {
       setFeedback({ type: 'err', text: (err as Error).message });
+    } finally {
+      setVerifyingNo(null);
     }
   };
 
@@ -356,15 +384,17 @@ export const SimpananPage: React.FC<SimpananPageProps> = ({ user, policy, focusT
                           )}
                           <button
                             type="button"
+                            disabled={verifyingNo === s.no_transaksi}
                             onClick={() => handleVerifikasiSimpanan(s.no_transaksi, 'Setujui')}
-                            className="rounded-md bg-[#1E3A8A] px-3 py-1.5 min-h-[36px] font-semibold text-white hover:bg-[#1E40AF]"
+                            className="rounded-md bg-[#1E3A8A] px-3 py-1.5 min-h-[36px] font-semibold text-white hover:bg-[#1E40AF] disabled:opacity-60"
                           >
-                            Setujui
+                            {verifyingNo === s.no_transaksi ? 'Memproses...' : 'Setujui'}
                           </button>
                           <button
                             type="button"
+                            disabled={verifyingNo === s.no_transaksi}
                             onClick={() => handleVerifikasiSimpanan(s.no_transaksi, 'Tolak')}
-                            className="rounded-md bg-[#991B1B] px-3 py-1.5 min-h-[36px] font-semibold text-white hover:bg-red-900"
+                            className="rounded-md bg-[#991B1B] px-3 py-1.5 min-h-[36px] font-semibold text-white hover:bg-red-900 disabled:opacity-60"
                           >
                             Tolak
                           </button>
@@ -399,11 +429,14 @@ export const SimpananPage: React.FC<SimpananPageProps> = ({ user, policy, focusT
                       className="input-editable font-ledger"
                       placeholder="MM/YYYY (contoh: 12/2026)"
                       value={periodeGaji}
-                      onChange={(e) => setPeriodeGaji(e.target.value)}
+                      onChange={(e) => {
+                        setPeriodeGaji(e.target.value);
+                        if (batch) setBatch(null);
+                      }}
                     />
                     <button
                       type="button"
-                      onClick={handleTarikPenggajian}
+                      onClick={() => handleTarikPenggajian()}
                       disabled={batchLoading}
                       className="shrink-0 rounded-md bg-[#1E3A8A] px-4 py-2 min-h-[42px] text-xs sm:text-sm font-semibold text-white hover:bg-[#1E40AF] transition-colors duration-150"
                     >
@@ -581,7 +614,7 @@ export const SimpananPage: React.FC<SimpananPageProps> = ({ user, policy, focusT
                   onChange={(e) => setNominalSs(e.target.value)}
                   required
                 />
-                {Number(nominalSs) > 0 && (
+                {Number.isFinite(Number(nominalSs)) && Number(nominalSs) > 0 && (
                   <p className="mt-1 text-[11px] italic text-[#475569]">
                     Terbilang: {terbilangID(Number(nominalSs))}
                   </p>
@@ -595,7 +628,14 @@ export const SimpananPage: React.FC<SimpananPageProps> = ({ user, policy, focusT
                 <select
                   className="input-editable"
                   value={caraBayar}
-                  onChange={(e) => setCaraBayar(e.target.value as 'Tunai' | 'Transfer')}
+                  onChange={(e) => {
+                    const next = e.target.value as 'Tunai' | 'Transfer';
+                    setCaraBayar(next);
+                    if (next === 'Tunai') {
+                      setNoReferensi('');
+                      setBankAsal('');
+                    }
+                  }}
                 >
                   <option value="Transfer">Transfer Bank</option>
                   <option value="Tunai">Tunai</option>
@@ -650,6 +690,7 @@ export const SimpananPage: React.FC<SimpananPageProps> = ({ user, policy, focusT
                     <Upload className="h-3.5 w-3.5" /> Unggah
                   </span>
                   <input
+                    ref={buktiInputRef}
                     type="file"
                     accept=".jpg,.jpeg,.png,.pdf"
                     className="hidden"
@@ -688,7 +729,9 @@ export const SimpananPage: React.FC<SimpananPageProps> = ({ user, policy, focusT
                   onClick={() => {
                     setNominalSs('');
                     setNoReferensi('');
+                    setBankAsal('');
                     setBuktiFile(null);
+                    if (buktiInputRef.current) buktiInputRef.current.value = '';
                   }}
                   className="rounded-md border border-[#CBD5E1] bg-white px-6 py-2.5 min-h-[42px] text-sm font-semibold text-[#0F172A] hover:bg-[#EFF4FA] transition-colors duration-150"
                 >
@@ -816,14 +859,16 @@ export const SimpananPage: React.FC<SimpananPageProps> = ({ user, policy, focusT
                         {user.role === 'Petugas' && s.status_verifikasi === 'Menunggu Verifikasi' && (
                           <>
                             <button
+                              disabled={verifyingNo === s.no_transaksi}
                               onClick={() => handleVerifikasiSimpanan(s.no_transaksi, 'Setujui')}
-                              className="rounded-md bg-[#1E3A8A] px-2.5 py-1.5 min-h-[36px] font-semibold text-white hover:bg-[#1E40AF]"
+                              className="rounded-md bg-[#1E3A8A] px-2.5 py-1.5 min-h-[36px] font-semibold text-white hover:bg-[#1E40AF] disabled:opacity-60"
                             >
-                              Setujui
+                              {verifyingNo === s.no_transaksi ? 'Memproses...' : 'Setujui'}
                             </button>
                             <button
+                              disabled={verifyingNo === s.no_transaksi}
                               onClick={() => handleVerifikasiSimpanan(s.no_transaksi, 'Tolak')}
-                              className="rounded-md bg-[#991B1B] px-2.5 py-1.5 min-h-[36px] font-semibold text-white hover:bg-red-900"
+                              className="rounded-md bg-[#991B1B] px-2.5 py-1.5 min-h-[36px] font-semibold text-white hover:bg-red-900 disabled:opacity-60"
                             >
                               Tolak
                             </button>

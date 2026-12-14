@@ -987,4 +987,288 @@ describe('SI Koperasi PT ABC - End-to-End API & Security Audit Tests', () => {
       body: JSON.stringify({ status_pegawai: 'Aktif' }),
     });
   });
+
+  it('15. Loan rejection [O5] keeps cash intact, creates zero installments, sends danger rejection notif, and blocks ambiguous approve+reason', async () => {
+    const dewiLogin = await login('19971209005', 'password123');
+    const pimpinanLogin = await login('pimpinan01', 'password123');
+
+    const kasBeforeRes = await fetch(`${baseUrl}/api/saldo`, {
+      headers: { Authorization: `Bearer ${pimpinanLogin.data.token}` },
+    });
+    const kasBefore = ((await kasBeforeRes.json()) as any).koperasi_summary.saldo_kas_koperasi;
+
+    const fd = new FormData();
+    fd.append('jumlah_diajukan', '500000');
+    fd.append('tenor_bulan', '3');
+    fd.append('tujuan_pinjaman', 'Kebutuhan Mendadak');
+    fd.append('dokumen_pendukung', makePngBlob(), 'slip-dewi.png');
+    const applyRes = await fetch(`${baseUrl}/api/pinjaman`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${dewiLogin.data.token}` },
+      body: fd,
+    });
+    assert.equal(applyRes.status, 201);
+    const applyJson = (await applyRes.json()) as any;
+
+    // Ambiguous request: Disetujui with non-empty alasan_penolakan must be blocked with 400
+    const ambigRes = await fetch(`${baseUrl}/api/pinjaman/${encodeURIComponent(applyJson.no_pinjaman)}/keputusan`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${pimpinanLogin.data.token}`,
+      },
+      body: JSON.stringify({
+        keputusan: 'Disetujui',
+        alasan_penolakan: 'Belum memenuhi syarat dokumen',
+      }),
+    });
+    assert.equal(ambigRes.status, 400);
+
+    // Proper rejection
+    const rejRes = await fetch(`${baseUrl}/api/pinjaman/${encodeURIComponent(applyJson.no_pinjaman)}/keputusan`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${pimpinanLogin.data.token}`,
+      },
+      body: JSON.stringify({
+        keputusan: 'Ditolak',
+        alasan_penolakan: 'Dokumen slip gaji belum lengkap',
+      }),
+    });
+    assert.equal(rejRes.status, 200);
+
+    const loanRow = dbRef.prepare(`SELECT status_pinjaman, jumlah_pinjaman, alasan_penolakan FROM pinjaman WHERE no_pinjaman = ?`).get(applyJson.no_pinjaman) as any;
+    assert.equal(loanRow.status_pinjaman, 'Ditolak');
+    assert.equal(loanRow.jumlah_pinjaman, 0);
+    assert.equal(loanRow.alasan_penolakan, 'Dokumen slip gaji belum lengkap');
+
+    const cicCount = (dbRef.prepare(`SELECT COUNT(*) AS cnt FROM cicilan WHERE no_pinjaman = ?`).get(applyJson.no_pinjaman) as any).cnt;
+    assert.equal(Number(cicCount), 0);
+
+    const kasAfterRes = await fetch(`${baseUrl}/api/saldo`, {
+      headers: { Authorization: `Bearer ${pimpinanLogin.data.token}` },
+    });
+    const kasAfter = ((await kasAfterRes.json()) as any).koperasi_summary.saldo_kas_koperasi;
+    assert.equal(kasAfter, kasBefore);
+
+    const dewiNotifsRes = await fetch(`${baseUrl}/api/notifikasi`, {
+      headers: { Authorization: `Bearer ${dewiLogin.data.token}` },
+    });
+    const dewiNotifs = ((await dewiNotifsRes.json()) as any).notifications;
+    assert.ok(
+      dewiNotifs.some((n: any) => n.referensi_id === applyJson.no_pinjaman && n.judul === 'Permohonan Pinjaman Anda Ditolak' && n.tipe === 'danger'),
+      'Member should receive danger rejection notification'
+    );
+    assert.ok(
+      !dewiNotifs.some((n: any) => n.referensi_id === applyJson.no_pinjaman && n.judul === 'Permohonan Pinjaman Anda Disetujui'),
+      'Member must NOT receive approval notification for rejected loan'
+    );
+  });
+
+  it('16. Security & validation audit regressions: whitespace login blocked, strict periods, O9 catatan, Anggota kas isolation', async () => {
+    // 1. Whitespace login must return 400 (never match NULL columns as Pimpinan)
+    const wsLogin = await login('   ', 'password123');
+    assert.equal(wsLogin.status, 400);
+
+    // Non-string login payload returns 400 instead of 500
+    const nonStrRes = await fetch(`${baseUrl}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: 12345, password: 'password123' }),
+    });
+    assert.equal(nonStrRes.status, 400);
+
+    const pimpinanLogin = await login('pimpinan01', 'password123');
+    const petugasLogin = await login('petugas01', 'password123');
+    const anggotaLogin = await login('19980412001', 'password123');
+
+    // 2. Invalid month/format periode rejected with 400
+    for (const badUrl of [
+      '/api/reports/data/O9?periode=13/2026',
+      '/api/reports/data/O9?periode=abc',
+      '/api/simpanan/potong-gaji/preview?periode=13/2026',
+      '/api/cicilan/batch/preview?periode=00/2026',
+    ]) {
+      const r = await fetch(`${baseUrl}${badUrl}`, {
+        headers: {
+          Authorization: `Bearer ${badUrl.includes('O9') ? pimpinanLogin.data.token : petugasLogin.data.token}`,
+        },
+      });
+      assert.equal(r.status, 400, `Expected 400 for invalid period on ${badUrl}`);
+    }
+
+    // 3. O9 Disahkan with catatan mentioning "Perlu Perbaikan" must remain Disahkan (and normalize YYYY-MM == MM/YYYY)
+    const sahRes = await fetch(`${baseUrl}/api/reports/o9/pengesahan`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${pimpinanLogin.data.token}`,
+      },
+      body: JSON.stringify({
+        periode_laporan: '2026-08',
+        status_pengesahan: 'Disahkan',
+        catatan: 'Sudah menindaklanjuti catatan Perlu Perbaikan bulan lalu',
+      }),
+    });
+    assert.equal(sahRes.status, 200);
+
+    const o9Check = await fetch(`${baseUrl}/api/reports/data/O9?periode=08/2026`, {
+      headers: { Authorization: `Bearer ${pimpinanLogin.data.token}` },
+    });
+    assert.equal(o9Check.status, 200);
+    const o9Json = (await o9Check.json()) as any;
+    assert.equal(o9Json.status_pengesahan, 'Disahkan');
+
+    // 4. Anggota never receives global saldo_kas_snapshot on /api/pinjaman, O5, or O8
+    const angLoansRes = await fetch(`${baseUrl}/api/pinjaman`, {
+      headers: { Authorization: `Bearer ${anggotaLogin.data.token}` },
+    });
+    const angLoans = ((await angLoansRes.json()) as any).pinjaman;
+    for (const l of angLoans) {
+      assert.equal(l.saldo_kas_snapshot, null);
+    }
+    const angO5 = ((await (await fetch(`${baseUrl}/api/reports/data/O5`, { headers: { Authorization: `Bearer ${anggotaLogin.data.token}` } })).json()) as any).items;
+    for (const l of angO5) {
+      assert.equal(l.saldo_kas_snapshot, null);
+    }
+    const angO8 = ((await (await fetch(`${baseUrl}/api/reports/data/O8`, { headers: { Authorization: `Bearer ${anggotaLogin.data.token}` } })).json()) as any).items;
+    for (const l of angO8) {
+      assert.equal(l.saldo_kas_snapshot, null);
+    }
+  });
+
+  it('17. Loan math, date validation, final-installment guard, and O7 Pelunasan Dipercepat integrity', async () => {
+    const dewiLogin = await login('19971209005', 'password123');
+    const pimpinanLogin = await login('pimpinan01', 'password123');
+    const petugasLogin = await login('petugas01', 'password123');
+
+    const fd = new FormData();
+    fd.append('jumlah_diajukan', '1000000');
+    fd.append('tenor_bulan', '3');
+    fd.append('tujuan_pinjaman', 'Uji 0% bunga & pelunasan');
+    fd.append('dokumen_pendukung', makePngBlob(), 'slip-zero.png');
+    const applyRes = await fetch(`${baseUrl}/api/pinjaman`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${dewiLogin.data.token}` },
+      body: fd,
+    });
+    assert.equal(applyRes.status, 201);
+    const { no_pinjaman: noPinj } = (await applyRes.json()) as any;
+
+    // Invalid calendar date must be rejected with 400
+    const badDateRes = await fetch(`${baseUrl}/api/pinjaman/${encodeURIComponent(noPinj)}/keputusan`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${pimpinanLogin.data.token}`,
+      },
+      body: JSON.stringify({
+        keputusan: 'Disetujui',
+        jumlah_disetujui: 1000000,
+        tenor_bulan: 3,
+        bunga_persen: 0,
+        tgl_pencairan: '2026-02-31',
+      }),
+    });
+    assert.equal(badDateRes.status, 400);
+
+    // Zero-principal installment when interest > 0 must be rejected with 400
+    const zeroPokokRes = await fetch(`${baseUrl}/api/pinjaman/${encodeURIComponent(noPinj)}/keputusan`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${pimpinanLogin.data.token}`,
+      },
+      body: JSON.stringify({
+        keputusan: 'Disetujui',
+        jumlah_disetujui: 1000000,
+        tenor_bulan: 10,
+        bunga_persen: 10,
+        nilai_cicilan: 100000,
+      }),
+    });
+    assert.equal(zeroPokokRes.status, 400);
+
+    // 0% interest with non-divisible amount (1_000_000 / 3) must succeed cleanly
+    const okZeroRes = await fetch(`${baseUrl}/api/pinjaman/${encodeURIComponent(noPinj)}/keputusan`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${pimpinanLogin.data.token}`,
+      },
+      body: JSON.stringify({
+        keputusan: 'Disetujui',
+        jumlah_disetujui: 1000000,
+        tenor_bulan: 3,
+        bunga_persen: 0,
+        tgl_pencairan: '2026-04-15',
+      }),
+    });
+    assert.equal(okZeroRes.status, 200);
+
+    // Pay off early via Pelunasan Dipercepat on installment 1
+    const fdEarly = new FormData();
+    fdEarly.append('no_pinjaman', noPinj);
+    fdEarly.append('angsuran_ke', '1');
+    fdEarly.append('pokok_dibayar', '1000000');
+    fdEarly.append('jasa_dibayar', '0');
+    fdEarly.append('cara_bayar', 'Pelunasan Dipercepat');
+    fdEarly.append('bukti_bayar', makePngBlob(), 'lunas-early.png');
+    const earlyRes = await fetch(`${baseUrl}/api/cicilan/manual`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${petugasLogin.data.token}` },
+      body: fdEarly,
+    });
+    assert.equal(earlyRes.status, 201);
+
+    // O7 must return ONLY the actual paid receipt (exclude Rp 0 closed installments)
+    const o7Res = await fetch(`${baseUrl}/api/reports/data/O7?no_pinjaman=${encodeURIComponent(noPinj)}`, {
+      headers: { Authorization: `Bearer ${petugasLogin.data.token}` },
+    });
+    assert.equal(o7Res.status, 200);
+    const o7Json = (await o7Res.json()) as any;
+    assert.equal(o7Json.items.length, 1);
+    assert.equal(o7Json.items[0].jumlah_dibayar, 1000000);
+
+    // Final installment with insufficient principal must be blocked with 400 (cannot mark loan Lunas with unpaid pokok)
+    const fd1 = new FormData();
+    fd1.append('jumlah_diajukan', '300000');
+    fd1.append('tenor_bulan', '1');
+    fd1.append('tujuan_pinjaman', 'Uji guard angsuran terakhir');
+    fd1.append('dokumen_pendukung', makePngBlob(), 'slip-last.png');
+    const apply1 = await fetch(`${baseUrl}/api/pinjaman`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${dewiLogin.data.token}` },
+      body: fd1,
+    });
+    assert.equal(apply1.status, 201);
+    const { no_pinjaman: noPinj1 } = (await apply1.json()) as any;
+
+    const app1 = await fetch(`${baseUrl}/api/pinjaman/${encodeURIComponent(noPinj1)}/keputusan`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${pimpinanLogin.data.token}`,
+      },
+      body: JSON.stringify({ keputusan: 'Disetujui', jumlah_disetujui: 300000, tenor_bulan: 1 }),
+    });
+    assert.equal(app1.status, 200);
+
+    const fdUnderpay = new FormData();
+    fdUnderpay.append('no_pinjaman', noPinj1);
+    fdUnderpay.append('angsuran_ke', '1');
+    fdUnderpay.append('pokok_dibayar', '0');
+    fdUnderpay.append('jasa_dibayar', '3000');
+    fdUnderpay.append('cara_bayar', 'Transfer');
+    fdUnderpay.append('bukti_bayar', makePngBlob(), 'underpay.png');
+    const underpayRes = await fetch(`${baseUrl}/api/cicilan/manual`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${petugasLogin.data.token}` },
+      body: fdUnderpay,
+    });
+    assert.equal(underpayRes.status, 400);
+    const loan1After = dbRef.prepare(`SELECT status_pinjaman FROM pinjaman WHERE no_pinjaman = ?`).get(noPinj1) as any;
+    assert.equal(loan1After.status_pinjaman, 'Aktif/Dicairkan');
+  });
 });

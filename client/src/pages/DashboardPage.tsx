@@ -39,17 +39,28 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ policy, onNavigate
   const [data, setData] = useState<DashboardData | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const loadDashboard = () => {
-    apiFetch<DashboardData>('/api/dashboard')
-      .then(setData)
-      .catch((err: Error) => setError(err.message));
-  };
-
   useEffect(() => {
+    let active = true;
+    const loadDashboard = () => {
+      apiFetch<DashboardData>('/api/dashboard')
+        .then((res) => {
+          if (!active) return;
+          setError(null);
+          setData(res);
+        })
+        .catch((err: Error) => {
+          if (!active) return;
+          setError(err.message);
+        });
+    };
+
     loadDashboard();
     const onRealtime = () => loadDashboard();
     window.addEventListener('koperasi:realtime-update', onRealtime);
-    return () => window.removeEventListener('koperasi:realtime-update', onRealtime);
+    return () => {
+      active = false;
+      window.removeEventListener('koperasi:realtime-update', onRealtime);
+    };
   }, []);
 
   if (error) {

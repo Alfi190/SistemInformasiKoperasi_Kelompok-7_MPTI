@@ -113,10 +113,18 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
   const [pwdMsg, setPwdMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
   const [pwdBusy, setPwdBusy] = useState(false);
 
+  const closePwdModal = () => {
+    setShowPwdModal(false);
+    setOldPwd('');
+    setNewPwd('');
+    setConfirmPwd('');
+    setPwdMsg(null);
+  };
+
   useEffect(() => {
     if (!showPwdModal) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setShowPwdModal(false);
+      if (e.key === 'Escape') closePwdModal();
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
@@ -192,6 +200,9 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
           />
           <button
             onClick={() => {
+              setOldPwd('');
+              setNewPwd('');
+              setConfirmPwd('');
               setPwdMsg(null);
               setShowPwdModal(true);
             }}
@@ -285,7 +296,7 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
               </h3>
               <button
                 type="button"
-                onClick={() => setShowPwdModal(false)}
+                onClick={closePwdModal}
                 aria-label="Tutup modal"
                 className="rounded-md p-2 min-h-[40px] min-w-[40px] flex items-center justify-center text-[#475569] hover:bg-[#EFF4FA] hover:text-[#0F172A]"
               >
@@ -336,7 +347,7 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
             <div className="flex justify-end gap-2 pt-2">
               <button
                 type="button"
-                onClick={() => setShowPwdModal(false)}
+                onClick={closePwdModal}
                 className="rounded-md border border-[#CBD5E1] bg-white px-4 py-2 min-h-[42px] text-xs font-semibold text-[#0F172A] hover:bg-[#EFF4FA]"
               >
                 Tutup

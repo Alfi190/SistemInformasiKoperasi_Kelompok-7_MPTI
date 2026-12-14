@@ -37,8 +37,10 @@ export interface CooperativeBalanceSummary {
 }
 
 export function terbilang(nilai: number): string {
+  if (!Number.isFinite(nilai)) return 'Nol Rupiah';
   const n = Math.floor(Math.abs(nilai));
   if (n === 0) return 'Nol Rupiah';
+  if (n > Number.MAX_SAFE_INTEGER) return 'Nominal Melebihi Batas';
   const satuan = ['', 'Satu', 'Dua', 'Tiga', 'Empat', 'Lima', 'Enam', 'Tujuh', 'Delapan', 'Sembilan', 'Sepuluh', 'Sebelas'];
 
   const convert = (x: number): string => {
@@ -218,7 +220,14 @@ export function getMemberBalances(filter?: { no_anggota?: string; kode_dept?: st
   });
 }
 
-function resolvePeriodBounds(periode?: string): { ym: string; endDate: string } | null {
+export interface ParsedPeriod {
+  ym: string;
+  slash: string;
+  compact: string;
+  endDate: string;
+}
+
+export function parsePeriodStrict(periode?: string): ParsedPeriod | null {
   const clean = (periode || '').trim();
   if (!clean) return null;
   let year: number;
@@ -239,8 +248,14 @@ function resolvePeriodBounds(periode?: string): { ym: string; endDate: string } 
   const mm = String(month).padStart(2, '0');
   return {
     ym: `${year}-${mm}`,
+    slash: `${mm}/${year}`,
+    compact: `${mm}${year}`,
     endDate: `${year}-${mm}-${String(lastDay).padStart(2, '0')}`,
   };
+}
+
+function resolvePeriodBounds(periode?: string): ParsedPeriod | null {
+  return parsePeriodStrict(periode);
 }
 
 export function getCooperativeSummary(periode?: string): CooperativeBalanceSummary {
@@ -282,7 +297,7 @@ export function getCooperativeSummary(periode?: string): CooperativeBalanceSumma
     else if (s.kode_jenis === 'SW') total_simwaj += val;
     else if (s.kode_jenis === 'SS') total_simsuk += val;
 
-    if (bounds && (s.tgl_transaksi?.slice(0, 7) === bounds.ym || s.periode_simpanan === periode)) {
+    if (bounds && (s.tgl_transaksi?.slice(0, 7) === bounds.ym || s.periode_simpanan === bounds.slash)) {
       periode_simpanan_masuk += val;
     }
   }

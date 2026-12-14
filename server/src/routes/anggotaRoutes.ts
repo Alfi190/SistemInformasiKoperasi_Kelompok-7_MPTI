@@ -633,6 +633,20 @@ router.patch('/anggota/:no_anggota', requireAuth, requireRole('Petugas'), (req: 
   const nextStatus = status_anggota || existing.status_anggota;
   const petugasId = resolveOperatorPetugasId(req.user!);
 
+  if (existing.status_anggota !== 'Aktif' && nextStatus === 'Aktif') {
+    const validSp = db
+      .prepare(
+        `SELECT 1 FROM simpanan WHERE no_anggota = ? AND kode_jenis = 'SP' AND status_verifikasi IN ('Terverifikasi', 'Menunggu Verifikasi') LIMIT 1`
+      )
+      .get(noAnggota);
+    if (!validSp) {
+      res.status(400).json({
+        error: `Tidak dapat mengaktifkan anggota ${existing.nama} (${noAnggota}) karena tidak ada setoran Simpanan Pokok awal yang valid/terverifikasi.`,
+      });
+      return;
+    }
+  }
+
   runInTransaction(() => {
     db.prepare(`UPDATE anggota SET no_telp = ?, email = ?, status_anggota = ? WHERE no_anggota = ?`).run(
       no_telp ?? existing.no_telp,
@@ -735,7 +749,7 @@ router.patch('/anggota/:no_anggota', requireAuth, requireRole('Petugas'), (req: 
         pesan: `${existing.nama} (${noAnggota}) dinonaktifkan dengan pinjaman aktif. ${detailSettlement}`,
         tipe: 'warning',
         kategori: 'PINJAMAN',
-        target_nav: 'pinjaman',
+        target_nav: 'keputusan',
         referensi_id: noAnggota,
       });
     }

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { AlertCircle, CheckCircle2, Upload, UserPlus, X } from 'lucide-react';
 import { apiFetch, formatDateID, formatRp, setAuthSession } from '../lib/api';
 import { DocumentModal } from '../components/DocumentModal';
@@ -70,6 +70,8 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess }) => {
   const [regBusy, setRegBusy] = useState(false);
   const [regFeedback, setRegFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
   const [o1Modal, setO1Modal] = useState<Record<string, unknown> | null>(null);
+  const regKtpInputRef = useRef<HTMLInputElement | null>(null);
+  const regBuktiSimpokInputRef = useRef<HTMLInputElement | null>(null);
 
   const resetRegForm = () => {
     setRegNip('');
@@ -84,6 +86,8 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess }) => {
     setRegBankSimpok('');
     setRegBuktiSimpok(null);
     setRegKonfirmasiSimpok(false);
+    if (regKtpInputRef.current) regKtpInputRef.current.value = '';
+    if (regBuktiSimpokInputRef.current) regBuktiSimpokInputRef.current.value = '';
   };
 
   const loadPolicy = () => {
@@ -212,10 +216,12 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess }) => {
       fd.append('lampiran_ktp', regKtp);
       fd.append('cara_bayar_simpok', regCaraBayarSimpok);
       fd.append('nominal_simpok', String(publicPolicy.simpanan_pokok));
-      fd.append('no_referensi_simpok', regRefSimpok.trim());
-      fd.append('bank_asal_simpok', regBankSimpok.trim());
+      fd.append('no_referensi_simpok', regCaraBayarSimpok === 'Transfer' ? regRefSimpok.trim() : '');
+      fd.append('bank_asal_simpok', regCaraBayarSimpok === 'Transfer' ? regBankSimpok.trim() : '');
       fd.append('konfirmasi_simpok', 'true');
-      if (regBuktiSimpok) fd.append('bukti_simpanan_pokok', regBuktiSimpok);
+      if (regCaraBayarSimpok !== 'Potong Gaji' && regBuktiSimpok) {
+        fd.append('bukti_simpanan_pokok', regBuktiSimpok);
+      }
 
       const res = await apiFetch<{ message: string; o1: Record<string, unknown> }>('/api/public/anggota/register', {
         method: 'POST',
@@ -225,6 +231,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess }) => {
       setUsername(regCheck.pegawai.nip);
       setPassword('');
       resetRegForm();
+      if (res.o1) setO1Modal(res.o1);
       loadPolicy();
     } catch (err) {
       setRegFeedback({ type: 'err', text: (err as Error).message });
@@ -555,6 +562,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess }) => {
                       <Upload className="h-3.5 w-3.5" /> Unggah
                     </span>
                     <input
+                      ref={regKtpInputRef}
                       type="file"
                       accept=".jpg,.jpeg,.png,.pdf"
                       className="hidden"
@@ -591,7 +599,18 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess }) => {
                     <select
                       className="input-editable"
                       value={regCaraBayarSimpok}
-                      onChange={(e) => setRegCaraBayarSimpok(e.target.value as 'Transfer' | 'Tunai' | 'Potong Gaji')}
+                      onChange={(e) => {
+                        const next = e.target.value as 'Transfer' | 'Tunai' | 'Potong Gaji';
+                        setRegCaraBayarSimpok(next);
+                        if (next !== 'Transfer') {
+                          setRegRefSimpok('');
+                          setRegBankSimpok('');
+                        }
+                        if (next === 'Potong Gaji') {
+                          setRegBuktiSimpok(null);
+                          if (regBuktiSimpokInputRef.current) regBuktiSimpokInputRef.current.value = '';
+                        }
+                      }}
                     >
                       <option value="Transfer">Transfer Bank</option>
                       <option value="Tunai">Tunai (Loket Koperasi)</option>
@@ -634,6 +653,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess }) => {
                           <Upload className="h-3.5 w-3.5" /> Unggah
                         </span>
                         <input
+                          ref={regBuktiSimpokInputRef}
                           type="file"
                           accept=".jpg,.jpeg,.png,.pdf"
                           className="hidden"

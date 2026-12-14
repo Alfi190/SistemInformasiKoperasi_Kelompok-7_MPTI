@@ -70,7 +70,8 @@ export const LaporanPage: React.FC<LaporanPageProps> = ({ user, policy }) => {
 
   const buildQuery = () => {
     const q = new URLSearchParams();
-    if (periode) q.set('periode', periode);
+    const trimmedPeriode = periode.trim();
+    if (trimmedPeriode) q.set('periode', trimmedPeriode);
     if (kodeDept && kodeDept !== 'ALL') q.set('kode_dept', kodeDept);
     if (filterAnggota && filterAnggota !== 'ALL') q.set('no_anggota', filterAnggota);
     return q;

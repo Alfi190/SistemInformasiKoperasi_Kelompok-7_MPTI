@@ -38,16 +38,26 @@ export function App() {
 
   useEffect(() => {
     if (!user) return;
+    let cancelled = false;
     apiFetch<{ user: AuthUser }>('/api/auth/me')
-      .then((res) => setUser(res.user))
+      .then((res) => {
+        if (!cancelled && getToken()) setUser(res.user);
+      })
       .catch(() => {
+        if (cancelled) return;
         clearAuthSession();
         setUser(null);
       });
 
     apiFetch<{ policy: PolicyConfig }>('/api/policy')
-      .then((res) => setPolicy(res.policy))
+      .then((res) => {
+        if (!cancelled && getToken()) setPolicy(res.policy);
+      })
       .catch(() => {});
+
+    return () => {
+      cancelled = true;
+    };
   }, [Boolean(user)]);
 
   if (!user) {
@@ -79,7 +89,8 @@ export function App() {
   };
 
   const handleSelectNotification = (nav: NavKey, focus?: NotificationFocus) => {
-    const safeNav: NavKey = allowedNavs.includes(nav) ? nav : 'dashboard';
+    const mappedNav: NavKey = user.role === 'Pimpinan' && nav === 'pinjaman' ? 'keputusan' : nav;
+    const safeNav: NavKey = allowedNavs.includes(mappedNav) ? mappedNav : 'dashboard';
     setActiveNav(safeNav);
     setNavFocus(
       focus

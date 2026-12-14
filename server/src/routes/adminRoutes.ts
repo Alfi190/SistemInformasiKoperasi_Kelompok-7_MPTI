@@ -225,7 +225,7 @@ router.patch('/pegawai/:nip', requireAuth, requireRole('Pimpinan'), (req: Authed
           pesan: `${existing.nama} (${memberRow.no_anggota}) berstatus Non-Aktif di SI Personalia. ${detailSettlement}`,
           tipe: 'warning',
           kategori: 'PINJAMAN',
-          target_nav: 'pinjaman',
+          target_nav: 'keputusan',
           referensi_id: memberRow.no_anggota,
         });
       }
@@ -274,28 +274,36 @@ router.post('/users', requireAuth, requireRole('Pimpinan'), (req: AuthedRequest,
     return;
   }
 
-  const dup = db.prepare(`SELECT 1 FROM user WHERE username = ?`).get(username.trim());
+  const cleanUsername = username.trim();
+  if (!cleanUsername) {
+    res.status(400).json({ error: 'Username wajib diisi.' });
+    return;
+  }
+
+  const dup = db.prepare(`SELECT 1 FROM user WHERE LOWER(username) = LOWER(?)`).get(cleanUsername);
   if (dup) {
     res.status(400).json({ error: 'Username sudah digunakan.' });
     return;
   }
 
   const hash = bcrypt.hashSync(password, 10);
-  const info = db
-    .prepare(`INSERT INTO petugas (nama_petugas, nip, peran) VALUES (?, NULL, ?)`)
-    .run((nama_petugas || username).trim(), role);
-  const idPetugas = Number(info.lastInsertRowid);
+  runInTransaction(() => {
+    const info = db
+      .prepare(`INSERT INTO petugas (nama_petugas, nip, peran) VALUES (?, NULL, ?)`)
+      .run((nama_petugas || cleanUsername).trim(), role);
+    const idPetugas = Number(info.lastInsertRowid);
 
-  const uInfo = db
-    .prepare(`INSERT INTO user (username, password_hash, role, status_akun, id_petugas, no_anggota) VALUES (?, ?, ?, 'Aktif', ?, NULL)`)
-    .run(username.trim(), hash, role, idPetugas);
+    const uInfo = db
+      .prepare(`INSERT INTO user (username, password_hash, role, status_akun, id_petugas, no_anggota) VALUES (?, ?, ?, 'Aktif', ?, NULL)`)
+      .run(cleanUsername, hash, role, idPetugas);
 
-  recordLog({
-    id_user: req.user!.id_user,
-    aktivitas: 'Pembuatan Akun Pengguna Baru',
-    keterangan: `Akun ${username} dengan role ${role} dibuat oleh Pimpinan.`,
-    kategori: 'SISTEM',
-    referensi_id: String(uInfo.lastInsertRowid),
+    recordLog({
+      id_user: req.user!.id_user,
+      aktivitas: 'Pembuatan Akun Pengguna Baru',
+      keterangan: `Akun ${cleanUsername} dengan role ${role} dibuat oleh Pimpinan.`,
+      kategori: 'SISTEM',
+      referensi_id: String(uInfo.lastInsertRowid),
+    });
   });
 
   res.status(201).json({ message: 'Akun pengguna berhasil dibuat.' });
@@ -323,7 +331,15 @@ router.patch('/users/:id_user', requireAuth, requireRole('Pimpinan'), (req: Auth
   }
 
   const existing = db.prepare(`SELECT * FROM user WHERE id_user = ?`).get(idUser) as
-    | { id_user: number; username: string; role: UserRole; status_akun: string; password_hash: string; id_petugas: number | null }
+    | {
+        id_user: number;
+        username: string;
+        role: UserRole;
+        status_akun: string;
+        password_hash: string;
+        id_petugas: number | null;
+        no_anggota: string | null;
+      }
     | undefined;
   if (!existing) {
     res.status(404).json({ error: 'Akun tidak ditemukan.' });
@@ -334,10 +350,26 @@ router.patch('/users/:id_user', requireAuth, requireRole('Pimpinan'), (req: Auth
     res.status(400).json({ error: 'Pimpinan tidak dapat menonaktifkan atau mengubah role akunnya sendiri.' });
     return;
   }
+  if (role !== undefined && role !== existing.role && (existing.role === 'Anggota' || role === 'Anggota')) {
+    res.status(400).json({ error: 'Role akun Anggota tidak dapat diubah atau dialihkan dari/ke akun pengelola.' });
+    return;
+  }
 
   const nextHash = password ? bcrypt.hashSync(password, 10) : existing.password_hash;
   const nextRole = role ?? existing.role;
   const nextStatus = status_akun ?? existing.status_akun;
+
+  if (existing.no_anggota && status_akun === 'Aktif' && existing.status_akun !== 'Aktif') {
+    const verifiedSp = db
+      .prepare(`SELECT 1 FROM simpanan WHERE no_anggota = ? AND kode_jenis = 'SP' AND status_verifikasi = 'Terverifikasi' LIMIT 1`)
+      .get(existing.no_anggota);
+    if (!verifiedSp) {
+      res.status(400).json({
+        error: 'Akun anggota ini belum memiliki Simpanan Pokok awal yang terverifikasi. Lakukan aktivasi melalui menu Data Anggota [I1] oleh Petugas.',
+      });
+      return;
+    }
+  }
 
   runInTransaction(() => {
     db.prepare(`UPDATE user SET role = ?, status_akun = ?, password_hash = ? WHERE id_user = ?`).run(
@@ -349,6 +381,10 @@ router.patch('/users/:id_user', requireAuth, requireRole('Pimpinan'), (req: Auth
 
     if (role && existing.id_petugas) {
       db.prepare(`UPDATE petugas SET peran = ? WHERE id_petugas = ?`).run(nextRole, existing.id_petugas);
+    }
+
+    if (existing.no_anggota && status_akun !== undefined) {
+      db.prepare(`UPDATE anggota SET status_anggota = ? WHERE no_anggota = ?`).run(nextStatus, existing.no_anggota);
     }
 
     recordLog({

@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { db, runInTransaction } from '../db/database.js';
 import { requireAuth, requireRole, resolveOperatorPetugasId, type AuthedRequest } from '../middleware/auth.js';
 import { upload, cleanupUploadedFiles, verifyUploadedMagicBytes } from '../middleware/upload.js';
-import { getLoanRemaining, terbilang } from '../services/balanceService.js';
+import { getLoanRemaining, parsePeriodStrict, terbilang, type ParsedPeriod } from '../services/balanceService.js';
 import { recordLog } from '../services/logService.js';
 import { notifyMember, notifyRole } from '../services/notificationService.js';
 
@@ -154,9 +154,18 @@ router.post('/tarik-penggajian', requireAuth, requireRole('Petugas'), (req: Auth
   }
 
   const payDate = (tgl_bayar || new Date().toISOString().slice(0, 10)).trim();
-  const periodeStr =
-    periode_gaji || `${targetRow.tgl_jatuh_tempo.slice(5, 7)}/${targetRow.tgl_jatuh_tempo.slice(0, 4)}`;
-  const batchRef = `DPC-${periodeStr.replace('/', '')}`;
+  let periodeStr = `${targetRow.tgl_jatuh_tempo.slice(5, 7)}/${targetRow.tgl_jatuh_tempo.slice(0, 4)}`;
+  let periodeCompact = `${targetRow.tgl_jatuh_tempo.slice(5, 7)}${targetRow.tgl_jatuh_tempo.slice(0, 4)}`;
+  if (periode_gaji && periode_gaji.trim()) {
+    const parsedPeriode = parsePeriodStrict(periode_gaji);
+    if (!parsedPeriode) {
+      res.status(400).json({ error: 'Format Periode Gaji tidak valid. Gunakan MM/YYYY (contoh: 12/2026).' });
+      return;
+    }
+    periodeStr = parsedPeriode.slash;
+    periodeCompact = parsedPeriode.compact;
+  }
+  const batchRef = `DPC-${periodeCompact}`;
   const idPetugas = resolveOperatorPetugasId(req.user!);
 
   const alreadyDeductedInPeriod = db
@@ -172,8 +181,15 @@ router.post('/tarik-penggajian', requireAuth, requireRole('Petugas'), (req: Auth
     0,
     Number(loan.gaji_bersih) - Number(loan.potongan_berjalan) - Number(alreadyDeductedInPeriod?.total_used || 0)
   );
+  const remBefore = getLoanRemaining(no_pinjaman)!;
   const tagihan = Number(loan.nilai_cicilan);
-  const cukup = gajiTersedia >= tagihan;
+  const jasa = Math.round((loan.jumlah_pinjaman * loan.bunga_persen) / 100);
+  const pokok =
+    remBefore.sisa_jumlah_cicilan <= 1
+      ? remBefore.sisa_pokok_pinjaman
+      : Math.min(remBefore.sisa_pokok_pinjaman, Math.max(0, tagihan - jasa));
+  const totalBayar = pokok + jasa;
+  const cukup = gajiTersedia >= totalBayar;
 
   if (!cukup) {
     runInTransaction(() => {
@@ -186,7 +202,7 @@ router.post('/tarik-penggajian', requireAuth, requireRole('Petugas'), (req: Auth
       recordLog({
         id_user: req.user!.id_user,
         aktivitas: 'Potong Gaji Cicilan Tertunda [I5 -> O6]',
-        keterangan: `Cicilan ke-${targetRow.cicilan_ke} ${no_pinjaman} (${loan.nama_anggota}) BELUM TERLAKSANA karena sisa gaji bersih (Rp ${gajiTersedia.toLocaleString('id-ID')}) < tagihan (Rp ${tagihan.toLocaleString('id-ID')}). Segera selesaikan melalui jalur manual [I6].`,
+        keterangan: `Cicilan ke-${targetRow.cicilan_ke} ${no_pinjaman} (${loan.nama_anggota}) BELUM TERLAKSANA karena sisa gaji bersih (Rp ${gajiTersedia.toLocaleString('id-ID')}) < tagihan (Rp ${totalBayar.toLocaleString('id-ID')}). Segera selesaikan melalui jalur manual [I6].`,
         kategori: 'SI_PENGGAJIAN',
         referensi_id: no_pinjaman,
         nominal_perubahan: 0,
@@ -195,7 +211,7 @@ router.post('/tarik-penggajian', requireAuth, requireRole('Petugas'), (req: Auth
 
     notifyMember(loan.no_anggota, {
       judul: 'Potong Gaji Cicilan Tertunda',
-      pesan: `Cicilan ke-${targetRow.cicilan_ke} pinjaman ${no_pinjaman} (Rp ${tagihan.toLocaleString('id-ID')}) belum terlaksana karena sisa gaji bersih tidak mencukupi. Silakan lakukan pembayaran manual [I6].`,
+      pesan: `Cicilan ke-${targetRow.cicilan_ke} pinjaman ${no_pinjaman} (Rp ${totalBayar.toLocaleString('id-ID')}) belum terlaksana karena sisa gaji bersih tidak mencukupi. Silakan lakukan pembayaran manual [I6].`,
       tipe: 'warning',
       kategori: 'CICILAN',
       target_nav: 'cicilan',
@@ -204,7 +220,7 @@ router.post('/tarik-penggajian', requireAuth, requireRole('Petugas'), (req: Auth
 
     res.json({
       status_realisasi: 'Belum Terlaksana',
-      message: `Konfirmasi SI Penggajian: Gaji tidak mencukupi (tersedia Rp ${gajiTersedia.toLocaleString('id-ID')} < tagihan Rp ${tagihan.toLocaleString('id-ID')}). Pemberitahuan [O6] diterbitkan.`,
+      message: `Konfirmasi SI Penggajian: Gaji tidak mencukupi (tersedia Rp ${gajiTersedia.toLocaleString('id-ID')} < tagihan Rp ${totalBayar.toLocaleString('id-ID')}). Pemberitahuan [O6] diterbitkan.`,
       o6: {
         no_dok_potong: `PGC-${no_pinjaman}-${targetRow.cicilan_ke}`,
         tanggal_terbit: payDate,
@@ -216,7 +232,7 @@ router.post('/tarik-penggajian', requireAuth, requireRole('Petugas'), (req: Auth
         no_pinjaman: no_pinjaman,
         cicilan_ke: targetRow.cicilan_ke,
         status_realisasi: 'Belum Terlaksana',
-        nominal_tagihan: tagihan,
+        nominal_tagihan: totalBayar,
         nominal_terpotong: 0,
       },
     });
@@ -224,13 +240,6 @@ router.post('/tarik-penggajian', requireAuth, requireRole('Petugas'), (req: Auth
   }
 
   // Sufficient salary -> confirmed deduction (penyesuaian pembulatan pada angsuran terakhir)
-  const remBefore = getLoanRemaining(no_pinjaman)!;
-  const jasa = Math.round((loan.jumlah_pinjaman * loan.bunga_persen) / 100);
-  const pokok =
-    remBefore.sisa_jumlah_cicilan <= 1
-      ? remBefore.sisa_pokok_pinjaman
-      : Math.min(remBefore.sisa_pokok_pinjaman, Math.max(0, tagihan - jasa));
-  const totalBayar = pokok + jasa;
   let noKuitansi = '';
 
   runInTransaction(() => {
@@ -243,8 +252,18 @@ router.post('/tarik-penggajian', requireAuth, requireRole('Petugas'), (req: Auth
       WHERE no_pinjaman = ? AND cicilan_ke = ?
     `).run(payDate, totalBayar, noKuitansi, batchRef, pokok, jasa, idPetugas, no_pinjaman, targetRow.cicilan_ke);
 
+    const remCheck = getLoanRemaining(no_pinjaman)!;
+    if (remCheck.sisa_pokok_pinjaman <= 0) {
+      db.prepare(`
+        UPDATE cicilan
+        SET status_cicilan = 'Lunas', tgl_bayar = COALESCE(tgl_bayar, ?), cara_bayar = COALESCE(cara_bayar, 'Pelunasan Dipercepat'),
+            status_potong_gaji = CASE WHEN status_potong_gaji = 'Menunggu' THEN 'Manual' ELSE status_potong_gaji END,
+            status_verifikasi = 'Terverifikasi'
+        WHERE no_pinjaman = ? AND status_cicilan = 'Belum Bayar'
+      `).run(payDate, no_pinjaman);
+    }
     const remAfter = getLoanRemaining(no_pinjaman)!;
-    if (remAfter.sisa_jumlah_cicilan === 0 || remAfter.sisa_pokok_pinjaman <= 0) {
+    if (remAfter.sisa_jumlah_cicilan === 0 && remAfter.sisa_pokok_pinjaman <= 0) {
       db.prepare(`UPDATE pinjaman SET status_pinjaman = 'Lunas' WHERE no_pinjaman = ?`).run(no_pinjaman);
     }
 
@@ -309,10 +328,10 @@ router.post('/tarik-penggajian', requireAuth, requireRole('Petugas'), (req: Auth
 });
 
 // Batch monthly payroll deduction preview & confirm [I5] (Petugas only)
-function buildCicilanBatch(periode: string) {
-  const [mm, yyyy] = periode.split('/');
-  const ym = `${yyyy}-${mm}`;
-  const batchRef = `DPC-${mm}${yyyy}`;
+function buildCicilanBatch(parsed: ParsedPeriod) {
+  const periode = parsed.slash;
+  const ym = parsed.ym;
+  const batchRef = `DPC-${parsed.compact}`;
 
   const activeLoans = db
     .prepare(`
@@ -379,7 +398,13 @@ function buildCicilanBatch(periode: string) {
 
     const alreadyUsed = usedSalaryByMember.get(loan.no_anggota) || 0;
     const gajiTersedia = Math.max(0, Number(loan.gaji_bersih) - Number(loan.potongan_berjalan) - alreadyUsed);
-    const tagihan = Number(loan.nilai_cicilan);
+    const remBefore = getLoanRemaining(loan.no_pinjaman)!;
+    const jasa = Math.round((Number(loan.jumlah_pinjaman) * Number(loan.bunga_persen)) / 100);
+    const pokok =
+      remBefore.sisa_jumlah_cicilan <= 1
+        ? remBefore.sisa_pokok_pinjaman
+        : Math.min(remBefore.sisa_pokok_pinjaman, Math.max(0, Number(loan.nilai_cicilan) - jasa));
+    const tagihan = pokok + jasa;
     const cukup = gajiTersedia >= tagihan;
     if (cukup) {
       usedSalaryByMember.set(loan.no_anggota, alreadyUsed + tagihan);
@@ -402,27 +427,30 @@ function buildCicilanBatch(periode: string) {
 
 router.get('/batch/preview', requireAuth, requireRole('Petugas'), (req: AuthedRequest, res) => {
   const periode = String(req.query.periode || '').trim();
-  if (!/^\d{2}\/\d{4}$/.test(periode)) {
-    res.status(400).json({ error: 'Format Periode wajib MM/YYYY (contoh: 12/2026).' });
+  const parsed = /^\d{2}\/\d{4}$/.test(periode) ? parsePeriodStrict(periode) : null;
+  if (!parsed) {
+    res.status(400).json({ error: 'Format Periode wajib MM/YYYY yang valid (contoh: 12/2026).' });
     return;
   }
-  res.json(buildCicilanBatch(periode));
+  res.json(buildCicilanBatch(parsed));
 });
 
 router.post('/batch/confirm', requireAuth, requireRole('Petugas'), (req: AuthedRequest, res) => {
   const { periode, tgl_bayar } = req.body as { periode?: string; tgl_bayar?: string };
-  const cleanPeriode = (periode || '').trim();
-  if (!/^\d{2}\/\d{4}$/.test(cleanPeriode)) {
-    res.status(400).json({ error: 'Format Periode wajib MM/YYYY.' });
+  const rawPeriode = (periode || '').trim();
+  const parsed = /^\d{2}\/\d{4}$/.test(rawPeriode) ? parsePeriodStrict(rawPeriode) : null;
+  if (!parsed) {
+    res.status(400).json({ error: 'Format Periode wajib MM/YYYY yang valid (contoh: 12/2026).' });
     return;
   }
+  const cleanPeriode = parsed.slash;
 
   const payDate = (tgl_bayar || new Date().toISOString().slice(0, 10)).trim();
   const idPetugas = resolveOperatorPetugasId(req.user!);
   let confirmedCount = 0;
   let delayedCount = 0;
   let totalTerpotong = 0;
-  let batchRefNo = `DPC-${cleanPeriode.replace('/', '')}`;
+  let batchRefNo = `DPC-${parsed.compact}`;
   const batchNotifyItems: Array<{
     no_anggota: string;
     no_pinjaman: string;
@@ -432,7 +460,7 @@ router.post('/batch/confirm', requireAuth, requireRole('Petugas'), (req: AuthedR
   }> = [];
 
   runInTransaction(() => {
-    const batch = buildCicilanBatch(cleanPeriode);
+    const batch = buildCicilanBatch(parsed);
     batchRefNo = batch.no_daftar_cicilan;
     if (batch.items.length === 0) {
       throw Object.assign(new Error(`Tidak ada tagihan cicilan jatuh tempo hingga periode ${cleanPeriode}.`), { status: 400 });
@@ -457,14 +485,14 @@ router.post('/batch/confirm', requireAuth, requireRole('Petugas'), (req: AuthedR
       }
 
       const loan = db
-        .prepare(`SELECT jumlah_pinjaman, bunga_persen FROM pinjaman WHERE no_pinjaman = ?`)
-        .get(item.no_pinjaman) as { jumlah_pinjaman: number; bunga_persen: number };
+        .prepare(`SELECT jumlah_pinjaman, bunga_persen, nilai_cicilan FROM pinjaman WHERE no_pinjaman = ?`)
+        .get(item.no_pinjaman) as { jumlah_pinjaman: number; bunga_persen: number; nilai_cicilan: number };
       const remBefore = getLoanRemaining(item.no_pinjaman)!;
       const jasa = Math.round((Number(loan.jumlah_pinjaman) * Number(loan.bunga_persen)) / 100);
       const pokok =
         remBefore.sisa_jumlah_cicilan <= 1
           ? remBefore.sisa_pokok_pinjaman
-          : Math.min(remBefore.sisa_pokok_pinjaman, Math.max(0, item.tagihan - jasa));
+          : Math.min(remBefore.sisa_pokok_pinjaman, Math.max(0, Number(loan.nilai_cicilan) - jasa));
       const totalBayar = pokok + jasa;
       const noKuitansi = nextKuitansiNumber();
 
@@ -476,8 +504,18 @@ router.post('/batch/confirm', requireAuth, requireRole('Petugas'), (req: AuthedR
         WHERE no_pinjaman = ? AND cicilan_ke = ?
       `).run(payDate, totalBayar, noKuitansi, batch.no_daftar_cicilan, pokok, jasa, idPetugas, item.no_pinjaman, item.cicilan_ke);
 
+      const remCheck = getLoanRemaining(item.no_pinjaman)!;
+      if (remCheck.sisa_pokok_pinjaman <= 0) {
+        db.prepare(`
+          UPDATE cicilan
+          SET status_cicilan = 'Lunas', tgl_bayar = COALESCE(tgl_bayar, ?), cara_bayar = COALESCE(cara_bayar, 'Pelunasan Dipercepat'),
+              status_potong_gaji = CASE WHEN status_potong_gaji = 'Menunggu' THEN 'Manual' ELSE status_potong_gaji END,
+              status_verifikasi = 'Terverifikasi'
+          WHERE no_pinjaman = ? AND status_cicilan = 'Belum Bayar'
+        `).run(payDate, item.no_pinjaman);
+      }
       const remAfter = getLoanRemaining(item.no_pinjaman)!;
-      if (remAfter.sisa_jumlah_cicilan === 0 || remAfter.sisa_pokok_pinjaman <= 0) {
+      if (remAfter.sisa_jumlah_cicilan === 0 && remAfter.sisa_pokok_pinjaman <= 0) {
         db.prepare(`UPDATE pinjaman SET status_pinjaman = 'Lunas' WHERE no_pinjaman = ?`).run(item.no_pinjaman);
       }
 
@@ -660,6 +698,13 @@ router.post('/manual', requireAuth, requireRole('Petugas', 'Anggota'), upload.si
     );
     return;
   }
+  if (remBefore.sisa_jumlah_cicilan <= 1 && pokok !== remBefore.sisa_pokok_pinjaman) {
+    fail(
+      400,
+      `Pada angsuran terakhir, nominal pokok dibayar wajib melunasi seluruh sisa pokok pinjaman (Rp ${remBefore.sisa_pokok_pinjaman.toLocaleString('id-ID')}).`
+    );
+    return;
+  }
 
   const isMemberSelfService = user.role === 'Anggota';
   const idPetugas = resolveOperatorPetugasId(user);
@@ -671,7 +716,7 @@ router.post('/manual', requireAuth, requireRole('Petugas', 'Anggota'), upload.si
         db.prepare(`
           UPDATE cicilan
           SET tgl_bayar = ?, jumlah_dibayar = ?, status_cicilan = 'Belum Bayar', cara_bayar = ?,
-              pokok_dibayar = ?, jasa_dibayar = ?, status_potong_gaji = 'Manual',
+              pokok_dibayar = ?, jasa_dibayar = ?,
               status_verifikasi = 'Menunggu Verifikasi', bukti_bayar = ?, id_petugas = ?
           WHERE no_pinjaman = ? AND cicilan_ke = ?
         `).run(payDate, totalBayar, caraBayar, pokok, jasa, buktiFilename, idPetugas, noPinjaman, angsuranKe);
@@ -708,7 +753,7 @@ router.post('/manual', requireAuth, requireRole('Petugas', 'Anggota'), upload.si
           `).run(payDate, noPinjaman);
         }
         const remAfterClose = getLoanRemaining(noPinjaman)!;
-        if (remAfterClose.sisa_jumlah_cicilan === 0) {
+        if (remAfterClose.sisa_jumlah_cicilan === 0 && remAfterClose.sisa_pokok_pinjaman <= 0) {
           db.prepare(`UPDATE pinjaman SET status_pinjaman = 'Lunas' WHERE no_pinjaman = ?`).run(noPinjaman);
         }
       }
@@ -836,7 +881,7 @@ router.post('/:no_pinjaman/:cicilan_ke/verifikasi', requireAuth, requireRole('Pe
       db.prepare(`
         UPDATE cicilan
         SET tgl_bayar = NULL, jumlah_dibayar = 0, pokok_dibayar = 0, jasa_dibayar = 0,
-            cara_bayar = NULL, bukti_bayar = NULL, status_cicilan = 'Belum Bayar', status_potong_gaji = 'Menunggu',
+            cara_bayar = NULL, bukti_bayar = NULL, status_cicilan = 'Belum Bayar',
             status_verifikasi = 'Ditolak', id_petugas = ?
         WHERE no_pinjaman = ? AND cicilan_ke = ?
       `).run(idPetugas, noPinjaman, cicilanKe);
@@ -870,6 +915,12 @@ router.post('/:no_pinjaman/:cicilan_ke/verifikasi', requireAuth, requireRole('Pe
     });
     return;
   }
+  if (remBefore.sisa_jumlah_cicilan <= 1 && Number(row.pokok_dibayar) !== remBefore.sisa_pokok_pinjaman) {
+    res.status(400).json({
+      error: `Pada angsuran terakhir, pokok dibayar wajib melunasi seluruh sisa pokok pinjaman (Rp ${remBefore.sisa_pokok_pinjaman.toLocaleString('id-ID')}). Tolak pengajuan dan minta input ulang.`,
+    });
+    return;
+  }
 
   let noKuitansi = '';
   const payDate = row.tgl_bayar || new Date().toISOString().slice(0, 10);
@@ -878,7 +929,7 @@ router.post('/:no_pinjaman/:cicilan_ke/verifikasi', requireAuth, requireRole('Pe
     noKuitansi = nextKuitansiNumber();
     db.prepare(`
       UPDATE cicilan
-      SET status_cicilan = 'Lunas', status_verifikasi = 'Terverifikasi', no_kuitansi = ?, id_petugas = ?
+      SET status_cicilan = 'Lunas', status_potong_gaji = 'Manual', status_verifikasi = 'Terverifikasi', no_kuitansi = ?, id_petugas = ?
       WHERE no_pinjaman = ? AND cicilan_ke = ?
     `).run(noKuitansi, idPetugas, noPinjaman, cicilanKe);
 
@@ -894,7 +945,7 @@ router.post('/:no_pinjaman/:cicilan_ke/verifikasi', requireAuth, requireRole('Pe
         `).run(payDate, noPinjaman);
       }
       const remAfterClose = getLoanRemaining(noPinjaman)!;
-      if (remAfterClose.sisa_jumlah_cicilan === 0) {
+      if (remAfterClose.sisa_jumlah_cicilan === 0 && remAfterClose.sisa_pokok_pinjaman <= 0) {
         db.prepare(`UPDATE pinjaman SET status_pinjaman = 'Lunas' WHERE no_pinjaman = ?`).run(noPinjaman);
       }
     }

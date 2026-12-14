@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { CheckCircle2, FileText, Search, Upload, UserCheck, AlertCircle, Pencil, Paperclip } from 'lucide-react';
 import { apiFetch, formatDateID, formatRp, openAuthenticatedAttachment } from '../lib/api';
 import { DocumentModal } from '../components/DocumentModal';
@@ -50,6 +50,11 @@ interface AnggotaPageProps {
   focusTarget?: NotificationFocus | null;
 }
 
+function getTodayLocalIso(): string {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+}
+
 export const AnggotaPage: React.FC<AnggotaPageProps> = ({ user, policy, focusTarget }) => {
   const [members, setMembers] = useState<AnggotaRow[]>([]);
   const [highlightedRef, setHighlightedRef] = useState<string | null>(null);
@@ -64,7 +69,7 @@ export const AnggotaPage: React.FC<AnggotaPageProps> = ({ user, policy, focusTar
   const [nikKtp, setNikKtp] = useState('');
   const [noTelp, setNoTelp] = useState('');
   const [email, setEmail] = useState('');
-  const [tglDaftar, setTglDaftar] = useState(new Date().toISOString().slice(0, 10));
+  const [tglDaftar, setTglDaftar] = useState(getTodayLocalIso);
   const [ktpFile, setKtpFile] = useState<File | null>(null);
   const [caraBayarSimpok, setCaraBayarSimpok] = useState<'Transfer' | 'Tunai' | 'Potong Gaji'>('Transfer');
   const [refSimpok, setRefSimpok] = useState('');
@@ -73,7 +78,13 @@ export const AnggotaPage: React.FC<AnggotaPageProps> = ({ user, policy, focusTar
   const [konfirmasiSimpok, setKonfirmasiSimpok] = useState(false);
   const [checking, setChecking] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [editSaving, setEditSaving] = useState(false);
+  const [activatingNo, setActivatingNo] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+  const ktpInputRef = useRef<HTMLInputElement | null>(null);
+  const buktiSimpokInputRef = useRef<HTMLInputElement | null>(null);
+  const handledFocusNonceRef = useRef<number | null>(null);
+  const mountedRef = useRef(true);
 
   // Edit Contact / Status Modal (Petugas only)
   const [editingMember, setEditingMember] = useState<AnggotaRow | null>(null);
@@ -86,32 +97,43 @@ export const AnggotaPage: React.FC<AnggotaPageProps> = ({ user, policy, focusTar
 
   const isPetugas = user.role === 'Petugas';
 
-  const loadMembers = () => {
+  const loadMembers = useCallback(() => {
     apiFetch<{ anggota: AnggotaRow[] }>('/api/anggota')
-      .then((res) => setMembers(res.anggota))
+      .then((res) => {
+        if (mountedRef.current) setMembers(res.anggota);
+      })
       .catch(() => {});
     if (isPetugas) {
       apiFetch<{
         pegawai: Array<{ nip: string; nama: string; nama_dept: string; status_pegawai: string; already_member: number }>;
       }>('/api/personalia/list')
-        .then((res) => setPegawaiDir(res.pegawai))
+        .then((res) => {
+          if (mountedRef.current) setPegawaiDir(res.pegawai);
+        })
         .catch(() => {});
     }
-  };
+  }, [isPetugas]);
 
   useEffect(() => {
     if (feedback) showFeedbackPopup(feedback.type, feedback.text);
   }, [feedback]);
 
   useEffect(() => {
+    mountedRef.current = true;
     loadMembers();
     const onRealtime = () => loadMembers();
     window.addEventListener('koperasi:realtime-update', onRealtime);
-    return () => window.removeEventListener('koperasi:realtime-update', onRealtime);
-  }, []);
+    return () => {
+      mountedRef.current = false;
+      window.removeEventListener('koperasi:realtime-update', onRealtime);
+    };
+  }, [loadMembers]);
 
   useEffect(() => {
-    if (!focusTarget) return;
+    if (!focusTarget || members.length === 0) return;
+    if (handledFocusNonceRef.current === focusTarget.nonce) return;
+    handledFocusNonceRef.current = focusTarget.nonce;
+
     setSearch('');
     const refId = focusTarget.referensiId;
     setHighlightedRef(refId);
@@ -135,7 +157,7 @@ export const AnggotaPage: React.FC<AnggotaPageProps> = ({ user, policy, focusTar
       window.clearTimeout(scrollTimer);
       window.clearTimeout(clearTimer);
     };
-  }, [focusTarget?.nonce, members.length]);
+  }, [focusTarget, members.length]);
 
   useEffect(() => {
     if (!editingMember) return;
@@ -185,6 +207,8 @@ export const AnggotaPage: React.FC<AnggotaPageProps> = ({ user, policy, focusTar
     setBankSimpok('');
     setBuktiSimpok(null);
     setKonfirmasiSimpok(false);
+    if (ktpInputRef.current) ktpInputRef.current.value = '';
+    if (buktiSimpokInputRef.current) buktiSimpokInputRef.current.value = '';
     setFeedback(null);
   };
 
@@ -233,10 +257,12 @@ export const AnggotaPage: React.FC<AnggotaPageProps> = ({ user, policy, focusTar
       fd.append('lampiran_ktp', ktpFile);
       fd.append('cara_bayar_simpok', caraBayarSimpok);
       fd.append('nominal_simpok', String(policy.simpanan_pokok));
-      fd.append('no_referensi_simpok', refSimpok.trim());
-      fd.append('bank_asal_simpok', bankSimpok.trim());
+      fd.append('no_referensi_simpok', caraBayarSimpok === 'Transfer' ? refSimpok.trim() : '');
+      fd.append('bank_asal_simpok', caraBayarSimpok === 'Transfer' ? bankSimpok.trim() : '');
       fd.append('konfirmasi_simpok', 'true');
-      if (buktiSimpok) fd.append('bukti_simpanan_pokok', buktiSimpok);
+      if (caraBayarSimpok !== 'Potong Gaji' && buktiSimpok) {
+        fd.append('bukti_simpanan_pokok', buktiSimpok);
+      }
 
       const res = await apiFetch<{ message: string; anggota: AnggotaRow }>('/api/anggota', {
         method: 'POST',
@@ -252,10 +278,13 @@ export const AnggotaPage: React.FC<AnggotaPageProps> = ({ user, policy, focusTar
       setNoTelp('');
       setEmail('');
       setKtpFile(null);
+      setCaraBayarSimpok('Transfer');
       setRefSimpok('');
       setBankSimpok('');
       setBuktiSimpok(null);
       setKonfirmasiSimpok(false);
+      if (ktpInputRef.current) ktpInputRef.current.value = '';
+      if (buktiSimpokInputRef.current) buktiSimpokInputRef.current.value = '';
     } catch (err) {
       setFeedback({ type: 'err', text: (err as Error).message });
     } finally {
@@ -281,8 +310,9 @@ export const AnggotaPage: React.FC<AnggotaPageProps> = ({ user, policy, focusTar
 
   const handleSaveEdit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!editingMember) return;
+    if (!editingMember || editSaving) return;
     setFeedback(null);
+    setEditSaving(true);
     try {
       const res = await apiFetch<{ message: string }>(`/api/anggota/${encodeURIComponent(editingMember.no_anggota)}`, {
         method: 'PATCH',
@@ -293,11 +323,15 @@ export const AnggotaPage: React.FC<AnggotaPageProps> = ({ user, policy, focusTar
       loadMembers();
     } catch (err) {
       setFeedback({ type: 'err', text: (err as Error).message });
+    } finally {
+      setEditSaving(false);
     }
   };
 
   const handleQuickActivate = async (noAnggota: string, nama: string) => {
+    if (activatingNo) return;
     setFeedback(null);
+    setActivatingNo(noAnggota);
     try {
       const res = await apiFetch<{ message: string }>(`/api/anggota/${encodeURIComponent(noAnggota)}`, {
         method: 'PATCH',
@@ -307,6 +341,8 @@ export const AnggotaPage: React.FC<AnggotaPageProps> = ({ user, policy, focusTar
       loadMembers();
     } catch (err) {
       setFeedback({ type: 'err', text: (err as Error).message });
+    } finally {
+      setActivatingNo(null);
     }
   };
 
@@ -411,10 +447,11 @@ export const AnggotaPage: React.FC<AnggotaPageProps> = ({ user, policy, focusTar
                         </button>
                         <button
                           type="button"
+                          disabled={activatingNo === m.no_anggota}
                           onClick={() => handleQuickActivate(m.no_anggota, m.nama)}
-                          className="inline-flex items-center gap-1 rounded-md bg-[#1E3A8A] px-3 py-1.5 min-h-[36px] font-semibold text-white hover:bg-[#1E40AF]"
+                          className="inline-flex items-center gap-1 rounded-md bg-[#1E3A8A] px-3 py-1.5 min-h-[36px] font-semibold text-white hover:bg-[#1E40AF] disabled:opacity-60"
                         >
-                          <CheckCircle2 className="h-3.5 w-3.5" /> Aktifkan
+                          <CheckCircle2 className="h-3.5 w-3.5" /> {activatingNo === m.no_anggota ? 'Memproses...' : 'Aktifkan'}
                         </button>
                       </div>
                     </td>
@@ -457,7 +494,11 @@ export const AnggotaPage: React.FC<AnggotaPageProps> = ({ user, policy, focusTar
                   onChange={(e) => {
                     const val = e.target.value;
                     setNip(val);
-                    if (val) handleCekNip(val);
+                    if (val) {
+                      handleCekNip(val);
+                    } else {
+                      setCheckData(null);
+                    }
                   }}
                 >
                   <option value="">-- Pilih dari {pegawaiDir.length} karyawan PT ABC (Aktif / Non-Aktif) --</option>
@@ -478,7 +519,10 @@ export const AnggotaPage: React.FC<AnggotaPageProps> = ({ user, policy, focusTar
                   className="input-editable font-ledger"
                   placeholder="Ketik NIP lalu tekan Cek NIP (SI Personalia)"
                   value={nip}
-                  onChange={(e) => setNip(e.target.value)}
+                  onChange={(e) => {
+                    setNip(e.target.value);
+                    if (checkData) setCheckData(null);
+                  }}
                 />
                 <button
                   type="button"
@@ -630,6 +674,7 @@ export const AnggotaPage: React.FC<AnggotaPageProps> = ({ user, policy, focusTar
                     <Upload className="h-3.5 w-3.5" /> Unggah
                   </span>
                   <input
+                    ref={ktpInputRef}
                     type="file"
                     accept=".jpg,.jpeg,.png,.pdf"
                     className="hidden"
@@ -668,7 +713,18 @@ export const AnggotaPage: React.FC<AnggotaPageProps> = ({ user, policy, focusTar
                   <select
                     className="input-editable"
                     value={caraBayarSimpok}
-                    onChange={(e) => setCaraBayarSimpok(e.target.value as 'Transfer' | 'Tunai' | 'Potong Gaji')}
+                    onChange={(e) => {
+                      const next = e.target.value as 'Transfer' | 'Tunai' | 'Potong Gaji';
+                      setCaraBayarSimpok(next);
+                      if (next !== 'Transfer') {
+                        setRefSimpok('');
+                        setBankSimpok('');
+                      }
+                      if (next === 'Potong Gaji') {
+                        setBuktiSimpok(null);
+                        if (buktiSimpokInputRef.current) buktiSimpokInputRef.current.value = '';
+                      }
+                    }}
                   >
                     <option value="Transfer">Transfer Bank</option>
                     <option value="Tunai">Tunai (Loket Koperasi)</option>
@@ -711,6 +767,7 @@ export const AnggotaPage: React.FC<AnggotaPageProps> = ({ user, policy, focusTar
                         <Upload className="h-3.5 w-3.5" /> Unggah
                       </span>
                       <input
+                        ref={buktiSimpokInputRef}
                         type="file"
                         accept=".jpg,.jpeg,.png,.pdf"
                         className="hidden"
@@ -839,10 +896,11 @@ export const AnggotaPage: React.FC<AnggotaPageProps> = ({ user, policy, focusTar
                     <div className="inline-flex items-center gap-1.5">
                       {isPetugas && m.status_anggota === 'Non-Aktif' && (
                         <button
+                          disabled={activatingNo === m.no_anggota}
                           onClick={() => handleQuickActivate(m.no_anggota, m.nama)}
-                          className="inline-flex items-center gap-1 rounded-md bg-[#1E3A8A] px-2.5 py-1.5 min-h-[38px] text-[11px] font-semibold text-white hover:bg-[#1E40AF]"
+                          className="inline-flex items-center gap-1 rounded-md bg-[#1E3A8A] px-2.5 py-1.5 min-h-[38px] text-[11px] font-semibold text-white hover:bg-[#1E40AF] disabled:opacity-60"
                         >
-                          <CheckCircle2 className="h-3 w-3" /> Aktifkan
+                          <CheckCircle2 className="h-3 w-3" /> {activatingNo === m.no_anggota ? 'Memproses...' : 'Aktifkan'}
                         </button>
                       )}
                       <button
@@ -949,9 +1007,10 @@ export const AnggotaPage: React.FC<AnggotaPageProps> = ({ user, policy, focusTar
               </button>
               <button
                 type="submit"
-                className="rounded-md bg-[#1E3A8A] px-5 py-2 min-h-[42px] text-xs font-semibold text-white hover:bg-[#1E40AF]"
+                disabled={editSaving}
+                className="rounded-md bg-[#1E3A8A] px-5 py-2 min-h-[42px] text-xs font-semibold text-white hover:bg-[#1E40AF] disabled:opacity-60"
               >
-                Simpan Perubahan
+                {editSaving ? 'Menyimpan...' : 'Simpan Perubahan'}
               </button>
             </div>
           </form>
