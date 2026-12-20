@@ -1,48 +1,9 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { CheckCircle2, FileText, Search, Upload, UserCheck, AlertCircle, Pencil, Paperclip } from 'lucide-react';
-import { apiFetch, formatDateID, formatRp, openAuthenticatedAttachment } from '../lib/api';
+import React, { useEffect, useRef, useState } from 'react';
+import { CheckCircle2, FileText, Paperclip, Upload, UserCheck } from 'lucide-react';
+import { apiFetch, formatDateID, formatRp, openAuthenticatedAttachment, todayLocalIso } from '../lib/api';
 import { DocumentModal } from '../components/DocumentModal';
 import { showFeedbackPopup } from '../components/FeedbackPopupHost';
 import type { AuthUser, NotificationFocus, PolicyConfig } from '../types';
-
-interface PegawaiCheckResult {
-  valid: boolean;
-  already_member: boolean;
-  existing_no_anggota: string | null;
-  preview_no_anggota: string;
-  preview_no_formulir: string;
-  pegawai: {
-    nip: string;
-    nama: string;
-    tempat_lahir: string;
-    tgl_lahir: string;
-    jenis_kelamin: string;
-    alamat: string;
-    no_telp: string;
-    kode_dept: string;
-    nama_dept: string;
-    jabatan: string;
-    status_pegawai: string;
-    email: string | null;
-  };
-}
-
-interface AnggotaRow {
-  no_anggota: string;
-  nip: string;
-  nama: string;
-  nama_dept: string;
-  jabatan: string;
-  nik_ktp: string;
-  no_telp: string;
-  email: string | null;
-  tgl_daftar: string;
-  status_anggota: 'Aktif' | 'Non-Aktif';
-  menunggu_aktivasi?: boolean;
-  lampiran_ktp?: string | null;
-  saldo_simpanan: number | null;
-  sisa_pinjaman: number | null;
-}
 
 interface AnggotaPageProps {
   user: AuthUser;
@@ -50,979 +11,601 @@ interface AnggotaPageProps {
   focusTarget?: NotificationFocus | null;
 }
 
-function getTodayLocalIso(): string {
-  const now = new Date();
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-}
+const UPDATE_FIELDS = [
+  { key: 'alamat', label: 'Alamat Lengkap' },
+  { key: 'no_hp', label: 'No. HP / Telepon' },
+  { key: 'email', label: 'Email' },
+  { key: 'unit_kerja', label: 'Unit Kerja' },
+  { key: 'jabatan', label: 'Jabatan' },
+  { key: 'tempat_lahir', label: 'Tempat Lahir' },
+  { key: 'tgl_lahir', label: 'Tanggal Lahir (YYYY-MM-DD)' },
+  { key: 'jenis_kelamin', label: 'Jenis Kelamin (L/P)' },
+  { key: 'nama_lengkap', label: 'Nama Lengkap (wajib KTP/KK)' },
+];
 
 export const AnggotaPage: React.FC<AnggotaPageProps> = ({ user, policy, focusTarget }) => {
-  const [members, setMembers] = useState<AnggotaRow[]>([]);
+  const [members, setMembers] = useState<Array<Record<string, unknown>>>([]);
+  const [pendaftaran, setPendaftaran] = useState<Array<Record<string, unknown>>>([]);
+  const [perubahan, setPerubahan] = useState<Array<Record<string, unknown>>>([]);
+  const [docModal, setDocModal] = useState<{ code: string; payload: Record<string, unknown> } | null>(null);
   const [highlightedRef, setHighlightedRef] = useState<string | null>(null);
-  const [pegawaiDir, setPegawaiDir] = useState<
-    Array<{ nip: string; nama: string; nama_dept: string; status_pegawai: string; already_member: number }>
-  >([]);
-  const [search, setSearch] = useState('');
+  const [busyId, setBusyId] = useState<string | null>(null);
 
-  // Form [I1] state (Petugas only)
+  // [I-1] Direct registration by Pengurus
   const [nip, setNip] = useState('');
-  const [checkData, setCheckData] = useState<PegawaiCheckResult | null>(null);
-  const [nikKtp, setNikKtp] = useState('');
-  const [noTelp, setNoTelp] = useState('');
+  const [nik, setNik] = useState('');
+  const [nama, setNama] = useState('');
+  const [tempatLahir, setTempatLahir] = useState('');
+  const [tglLahir, setTglLahir] = useState('');
+  const [jk, setJk] = useState<'L' | 'P'>('L');
+  const [unit, setUnit] = useState('');
+  const [jabatan, setJabatan] = useState('');
+  const [alamat, setAlamat] = useState('');
+  const [hp, setHp] = useState('');
   const [email, setEmail] = useState('');
-  const [tglDaftar, setTglDaftar] = useState(getTodayLocalIso);
+  const [password, setPassword] = useState('');
   const [ktpFile, setKtpFile] = useState<File | null>(null);
-  const [caraBayarSimpok, setCaraBayarSimpok] = useState<'Transfer' | 'Tunai' | 'Potong Gaji'>('Transfer');
-  const [refSimpok, setRefSimpok] = useState('');
-  const [bankSimpok, setBankSimpok] = useState('');
-  const [buktiSimpok, setBuktiSimpok] = useState<File | null>(null);
-  const [konfirmasiSimpok, setKonfirmasiSimpok] = useState(false);
-  const [checking, setChecking] = useState(false);
-  const [submitting, setSubmitting] = useState(false);
-  const [editSaving, setEditSaving] = useState(false);
-  const [activatingNo, setActivatingNo] = useState<string | null>(null);
-  const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
-  const ktpInputRef = useRef<HTMLInputElement | null>(null);
-  const buktiSimpokInputRef = useRef<HTMLInputElement | null>(null);
-  const handledFocusNonceRef = useRef<number | null>(null);
-  const mountedRef = useRef(true);
+  const [fotoFile, setFotoFile] = useState<File | null>(null);
+  const [spRef, setSpRef] = useState('');
+  const [spFile, setSpFile] = useState<File | null>(null);
+  const [spDiterimaTunai, setSpDiterimaTunai] = useState(false);
+  const [setuju, setSetuju] = useState(true);
+  const [busyReg, setBusyReg] = useState(false);
+  const ktpRef = useRef<HTMLInputElement | null>(null);
+  const fotoRef = useRef<HTMLInputElement | null>(null);
+  const spFileRef = useRef<HTMLInputElement | null>(null);
 
-  // Edit Contact / Status Modal (Petugas only)
-  const [editingMember, setEditingMember] = useState<AnggotaRow | null>(null);
-  const [editTelp, setEditTelp] = useState('');
-  const [editEmail, setEditEmail] = useState('');
-  const [editStatus, setEditStatus] = useState<'Aktif' | 'Non-Aktif'>('Aktif');
+  // Modal konfirmasi penerimaan SP Tunai saat Pengurus verifikasi pendaftaran mandiri [I-1]
+  const [verifyingReg, setVerifyingReg] = useState<Record<string, unknown> | null>(null);
+  const [verSpChecked, setVerSpChecked] = useState(false);
+  const [verTglSp, setVerTglSp] = useState(todayLocalIso());
 
-  // Modal [O1]
-  const [docPayload, setDocPayload] = useState<Record<string, unknown> | null>(null);
+  // [I-7] Profile change request
+  const [updAnggota, setUpdAnggota] = useState<number>(user.id_anggota || 0);
+  const [updField, setUpdField] = useState('alamat');
+  const [updBaru, setUpdBaru] = useState('');
+  const [updAlasan, setUpdAlasan] = useState('');
+  const [updFile, setUpdFile] = useState<File | null>(null);
+  const [busyUpd, setBusyUpd] = useState(false);
+  const updFileRef = useRef<HTMLInputElement | null>(null);
+  const updIdemRef = useRef<string>(`UBH-${user.id_user}-${Date.now()}`);
 
-  const isPetugas = user.role === 'Petugas';
+  const isPengurus = user.role === 'Pengurus';
 
-  const loadMembers = useCallback(() => {
-    apiFetch<{ anggota: AnggotaRow[] }>('/api/anggota')
+  const load = () => {
+    apiFetch<{ anggota: Array<Record<string, unknown>> }>('/api/anggota')
       .then((res) => {
-        if (mountedRef.current) setMembers(res.anggota);
+        setMembers(res.anggota);
+        if (!updAnggota && res.anggota.length > 0 && user.role === 'Pengurus') {
+          const firstActive = res.anggota.find((m) => m.status_anggota === 'Aktif');
+          if (firstActive) setUpdAnggota(Number(firstActive.id_anggota));
+        }
       })
-      .catch(() => {});
-    if (isPetugas) {
-      apiFetch<{
-        pegawai: Array<{ nip: string; nama: string; nama_dept: string; status_pegawai: string; already_member: number }>;
-      }>('/api/personalia/list')
-        .then((res) => {
-          if (mountedRef.current) setPegawaiDir(res.pegawai);
-        })
-        .catch(() => {});
-    }
-  }, [isPetugas]);
-
-  useEffect(() => {
-    if (feedback) showFeedbackPopup(feedback.type, feedback.text);
-  }, [feedback]);
-
-  useEffect(() => {
-    mountedRef.current = true;
-    loadMembers();
-    const onRealtime = () => loadMembers();
-    window.addEventListener('koperasi:realtime-update', onRealtime);
-    return () => {
-      mountedRef.current = false;
-      window.removeEventListener('koperasi:realtime-update', onRealtime);
-    };
-  }, [loadMembers]);
-
-  useEffect(() => {
-    if (!focusTarget || members.length === 0) return;
-    if (handledFocusNonceRef.current === focusTarget.nonce) return;
-    handledFocusNonceRef.current = focusTarget.nonce;
-
-    setSearch('');
-    const refId = focusTarget.referensiId;
-    setHighlightedRef(refId);
-
-    const scrollTimer = window.setTimeout(() => {
-      const containerId = focusTarget.kategori === 'VERIFIKASI' ? 'anggota-verifikasi-section' : 'anggota-list-section';
-      const container = document.getElementById(containerId);
-      const row = refId
-        ? Array.from(document.querySelectorAll<HTMLElement>(`#${containerId} [data-ref], [data-ref]`)).find(
-            (el) => el.dataset.ref === refId
-          )
-        : null;
-      (row || container)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }, 90);
-
-    const clearTimer = window.setTimeout(() => {
-      setHighlightedRef(null);
-    }, 4500);
-
-    return () => {
-      window.clearTimeout(scrollTimer);
-      window.clearTimeout(clearTimer);
-    };
-  }, [focusTarget, members.length]);
-
-  useEffect(() => {
-    if (!editingMember) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setEditingMember(null);
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [editingMember]);
-
-  const handleCekNip = async (nipOverride?: string) => {
-    const target = (nipOverride ?? nip).trim();
-    setFeedback(null);
-    setCheckData(null);
-    if (!target) {
-      setFeedback({ type: 'err', text: 'Masukkan NIP Pegawai terlebih dahulu.' });
-      return;
-    }
-    setChecking(true);
-    try {
-      const res = await apiFetch<PegawaiCheckResult>(`/api/personalia/check-nip/${encodeURIComponent(target)}`);
-      setCheckData(res);
-      setNoTelp(res.pegawai.no_telp || '');
-      setEmail(res.pegawai.email || '');
-      if (res.already_member) {
-        setFeedback({
-          type: 'err',
-          text: `Pegawai ${res.pegawai.nama} sudah terdaftar sebagai anggota (${res.existing_no_anggota}).`,
-        });
-      }
-    } catch (err) {
-      setFeedback({ type: 'err', text: (err as Error).message });
-    } finally {
-      setChecking(false);
+      .catch((err) => showFeedbackPopup('err', (err as Error).message));
+    apiFetch<{ perubahan: Array<Record<string, unknown>> }>('/api/perubahan-data')
+      .then((res) => setPerubahan(res.perubahan))
+      .catch((err) => showFeedbackPopup('err', (err as Error).message));
+    if (user.role !== 'Anggota') {
+      apiFetch<{ pendaftaran: Array<Record<string, unknown>> }>('/api/pendaftaran')
+        .then((res) => setPendaftaran(res.pendaftaran))
+        .catch((err) => showFeedbackPopup('err', (err as Error).message));
     }
   };
 
-  const handleReset = () => {
-    setNip('');
-    setCheckData(null);
-    setNikKtp('');
-    setNoTelp('');
-    setEmail('');
-    setKtpFile(null);
-    setCaraBayarSimpok('Transfer');
-    setRefSimpok('');
-    setBankSimpok('');
-    setBuktiSimpok(null);
-    setKonfirmasiSimpok(false);
-    if (ktpInputRef.current) ktpInputRef.current.value = '';
-    if (buktiSimpokInputRef.current) buktiSimpokInputRef.current.value = '';
-    setFeedback(null);
-  };
+  useEffect(() => {
+    load();
+    const onRt = () => load();
+    window.addEventListener('koperasi:realtime-update', onRt);
+    return () => window.removeEventListener('koperasi:realtime-update', onRt);
+  }, [user.role]);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  // [C-8] Deep-link highlight from notification
+  useEffect(() => {
+    if (!focusTarget?.referensiId) return;
+    setHighlightedRef(focusTarget.referensiId);
+    const timer = window.setTimeout(() => {
+      const el = document.querySelector(`[data-ref="${CSS.escape(focusTarget.referensiId!)}"]`);
+      el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [focusTarget?.nonce]);
+
+  const handleRegisterDirect = async (e: React.FormEvent) => {
     e.preventDefault();
-    setFeedback(null);
-    if (!checkData || !checkData.valid || checkData.already_member) {
-      setFeedback({ type: 'err', text: 'Silakan lakukan Cek NIP ke SI Personalia dan pastikan pegawai belum terdaftar.' });
-      return;
-    }
-    if (!/^\d{16}$/.test(nikKtp.trim())) {
-      setFeedback({ type: 'err', text: 'NIK / No. KTP wajib 16 digit angka.' });
+    if (!/^\d{16}$/.test(nik.trim())) {
+      showFeedbackPopup('err', 'NIK wajib tepat 16 digit angka.');
       return;
     }
     if (!ktpFile) {
-      setFeedback({ type: 'err', text: 'Silakan unggah berkas scan/foto KTP (wajib RB-01).' });
+      showFeedbackPopup('err', 'Berkas scan KTP wajib diunggah untuk pendaftaran anggota [I-1].');
       return;
     }
-    if (!konfirmasiSimpok) {
-      setFeedback({
-        type: 'err',
-        text: 'Konfirmasi penerimaan setoran awal Simpanan Pokok wajib dicentang saat pendaftaran.',
-      });
+    if (password.trim().length < 6) {
+      showFeedbackPopup('err', 'Password awal anggota minimal 6 karakter.');
       return;
     }
-    if (caraBayarSimpok === 'Transfer' && !refSimpok.trim()) {
-      setFeedback({ type: 'err', text: 'No. Referensi transfer Simpanan Pokok wajib diisi.' });
+    if (!spDiterimaTunai) {
+      showFeedbackPopup('err', `Centang konfirmasi bahwa uang Tunai Simpanan Pokok ${formatRp(policy.simpanan_pokok)} telah diterima.`);
       return;
     }
-    if ((caraBayarSimpok === 'Transfer' || caraBayarSimpok === 'Tunai') && !buktiSimpok) {
-      setFeedback({
-        type: 'err',
-        text: 'Bukti pembayaran Simpanan Pokok wajib diunggah untuk metode Transfer/Tunai.',
-      });
-      return;
-    }
-
-    setSubmitting(true);
+    setBusyReg(true);
     try {
       const fd = new FormData();
-      fd.append('nip', checkData.pegawai.nip);
-      fd.append('nik_ktp', nikKtp.trim());
-      fd.append('no_telp', noTelp.trim());
+      fd.append('nip', nip.trim());
+      fd.append('nik', nik.trim());
+      fd.append('nama_lengkap', nama.trim());
+      fd.append('tempat_lahir', tempatLahir.trim());
+      fd.append('tgl_lahir', tglLahir);
+      fd.append('jenis_kelamin', jk);
+      fd.append('unit_kerja', unit.trim());
+      fd.append('jabatan', jabatan.trim());
+      fd.append('alamat', alamat.trim());
+      fd.append('no_hp', hp.trim());
       fd.append('email', email.trim());
-      fd.append('tgl_daftar', tglDaftar);
-      fd.append('lampiran_ktp', ktpFile);
-      fd.append('cara_bayar_simpok', caraBayarSimpok);
-      fd.append('nominal_simpok', String(policy.simpanan_pokok));
-      fd.append('no_referensi_simpok', caraBayarSimpok === 'Transfer' ? refSimpok.trim() : '');
-      fd.append('bank_asal_simpok', caraBayarSimpok === 'Transfer' ? bankSimpok.trim() : '');
-      fd.append('konfirmasi_simpok', 'true');
-      if (caraBayarSimpok !== 'Potong Gaji' && buktiSimpok) {
-        fd.append('bukti_simpanan_pokok', buktiSimpok);
-      }
+      fd.append('password', password.trim());
+      fd.append('setuju_potong_gaji', String(setuju));
+      fd.append('sp_diterima_tunai', String(spDiterimaTunai));
+      if (spRef.trim()) fd.append('no_referensi_sp', spRef.trim());
+      fd.append('berkas_ktp', '1');
+      fd.append('berkas_ktp_file', ktpFile);
+      if (fotoFile) fd.append('pas_foto_file', fotoFile);
+      if (spFile) fd.append('bukti_sp_file', spFile);
 
-      const res = await apiFetch<{ message: string; anggota: AnggotaRow }>('/api/anggota', {
-        method: 'POST',
-        body: fd,
-      });
-
-      setFeedback({ type: 'ok', text: res.message });
-      loadMembers();
-      openKartuO1(res.anggota.no_anggota);
-      setNip('');
-      setCheckData(null);
-      setNikKtp('');
-      setNoTelp('');
-      setEmail('');
-      setKtpFile(null);
-      setCaraBayarSimpok('Transfer');
-      setRefSimpok('');
-      setBankSimpok('');
-      setBuktiSimpok(null);
-      setKonfirmasiSimpok(false);
-      if (ktpInputRef.current) ktpInputRef.current.value = '';
-      if (buktiSimpokInputRef.current) buktiSimpokInputRef.current.value = '';
+      const res = await apiFetch<{ message: string }>('/api/anggota', { method: 'POST', body: fd });
+      showFeedbackPopup('ok', res.message);
+      setNip(''); setNik(''); setNama(''); setTempatLahir(''); setTglLahir('');
+      setUnit(''); setJabatan(''); setAlamat(''); setHp(''); setEmail(''); setPassword('');
+      setKtpFile(null); setFotoFile(null); setSpRef(''); setSpFile(null); setSpDiterimaTunai(false);
+      if (ktpRef.current) ktpRef.current.value = '';
+      if (fotoRef.current) fotoRef.current.value = '';
+      if (spFileRef.current) spFileRef.current.value = '';
+      load();
     } catch (err) {
-      setFeedback({ type: 'err', text: (err as Error).message });
+      showFeedbackPopup('err', (err as Error).message);
     } finally {
-      setSubmitting(false);
+      setBusyReg(false);
     }
   };
 
-  const openKartuO1 = async (noAnggota: string) => {
-    try {
-      const res = await apiFetch<Record<string, unknown>>(`/api/reports/data/O1?no_anggota=${encodeURIComponent(noAnggota)}`);
-      setDocPayload(res);
-    } catch (err) {
-      setFeedback({ type: 'err', text: (err as Error).message });
-    }
-  };
-
-  const openEditModal = (m: AnggotaRow) => {
-    setEditingMember(m);
-    setEditTelp(m.no_telp || '');
-    setEditEmail(m.email || '');
-    setEditStatus(m.status_anggota);
-  };
-
-  const handleSaveEdit = async (e: React.FormEvent) => {
+  const handleConfirmVerifyReg = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!editingMember || editSaving) return;
-    setFeedback(null);
-    setEditSaving(true);
+    if (!verifyingReg) return;
+    if (!verSpChecked) {
+      showFeedbackPopup('err', 'Konfirmasi penerimaan uang Tunai Simpanan Pokok wajib dicentang.');
+      return;
+    }
+    const id = Number(verifyingReg.id_pendaftaran);
+    setBusyId(`reg-${id}`);
     try {
-      const res = await apiFetch<{ message: string }>(`/api/anggota/${encodeURIComponent(editingMember.no_anggota)}`, {
-        method: 'PATCH',
-        body: JSON.stringify({ no_telp: editTelp, email: editEmail, status_anggota: editStatus }),
+      const res = await apiFetch<{ message: string }>(`/api/pendaftaran/${id}/verifikasi`, {
+        method: 'POST',
+        body: JSON.stringify({
+          aksi: 'Diverifikasi',
+          sp_diterima_tunai: true,
+          tgl_terima_sp: verTglSp,
+        }),
       });
-      setFeedback({ type: 'ok', text: res.message });
-      setEditingMember(null);
-      loadMembers();
+      showFeedbackPopup('ok', res.message);
+      setVerifyingReg(null);
+      setVerSpChecked(false);
+      load();
     } catch (err) {
-      setFeedback({ type: 'err', text: (err as Error).message });
+      showFeedbackPopup('err', (err as Error).message);
     } finally {
-      setEditSaving(false);
+      setBusyId(null);
     }
   };
 
-  const handleQuickActivate = async (noAnggota: string, nama: string) => {
-    if (activatingNo) return;
-    setFeedback(null);
-    setActivatingNo(noAnggota);
+  const handleRejectReg = async (id: number) => {
+    const input = window.prompt('Masukkan alasan penolakan pendaftaran [I-1] (wajib):');
+    if (input === null || !input.trim()) return;
+    setBusyId(`reg-${id}`);
     try {
-      const res = await apiFetch<{ message: string }>(`/api/anggota/${encodeURIComponent(noAnggota)}`, {
-        method: 'PATCH',
-        body: JSON.stringify({ status_anggota: 'Aktif' }),
+      const res = await apiFetch<{ message: string }>(`/api/pendaftaran/${id}/verifikasi`, {
+        method: 'POST',
+        body: JSON.stringify({ aksi: 'Ditolak', catatan: input.trim() }),
       });
-      setFeedback({ type: 'ok', text: `Anggota ${nama} (${noAnggota}) berhasil diaktifkan. ${res.message}` });
-      loadMembers();
+      showFeedbackPopup('ok', res.message);
+      load();
     } catch (err) {
-      setFeedback({ type: 'err', text: (err as Error).message });
+      showFeedbackPopup('err', (err as Error).message);
     } finally {
-      setActivatingNo(null);
+      setBusyId(null);
     }
   };
 
-  const pendingActivation = members.filter((m) => m.menunggu_aktivasi || m.status_anggota === 'Non-Aktif');
+  const handleSubmitPerubahan = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!updBaru.trim()) return;
+    setBusyUpd(true);
+    try {
+      const fd = new FormData();
+      if (isPengurus && updAnggota) fd.append('id_anggota', String(updAnggota));
+      fd.append('data_diubah', updField);
+      fd.append('data_baru', updBaru.trim());
+      fd.append('alasan_perubahan', updAlasan.trim());
+      fd.append('idempotency_key', updIdemRef.current);
+      if (updFile) fd.append('dokumen_pendukung', updFile);
+      const res = await apiFetch<{ message: string }>('/api/perubahan-data', { method: 'POST', body: fd });
+      showFeedbackPopup('ok', res.message);
+      setUpdBaru(''); setUpdAlasan(''); setUpdFile(null);
+      updIdemRef.current = `UBH-${user.id_user}-${Date.now()}`;
+      if (updFileRef.current) updFileRef.current.value = '';
+      load();
+    } catch (err) {
+      showFeedbackPopup('err', (err as Error).message);
+    } finally {
+      setBusyUpd(false);
+    }
+  };
 
-  const filtered = members.filter(
-    (m) =>
-      m.no_anggota.toLowerCase().includes(search.toLowerCase()) ||
-      m.nip.toLowerCase().includes(search.toLowerCase()) ||
-      m.nama.toLowerCase().includes(search.toLowerCase()) ||
-      m.nama_dept.toLowerCase().includes(search.toLowerCase())
-  );
+  const handleVerifyUpd = async (id: number, aksi: 'Terverifikasi' | 'Ditolak') => {
+    setBusyId(`upd-${id}`);
+    try {
+      const res = await apiFetch<{ message: string }>(`/api/perubahan-data/${id}/verifikasi`, {
+        method: 'POST',
+        body: JSON.stringify({ aksi }),
+      });
+      showFeedbackPopup('ok', res.message);
+      load();
+    } catch (err) {
+      showFeedbackPopup('err', (err as Error).message);
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleToggleStatus = async (idAnggota: number, next: 'Aktif' | 'Nonaktif') => {
+    setBusyId(`st-${idAnggota}`);
+    try {
+      const res = await apiFetch<{ message: string }>(`/api/anggota/${idAnggota}/status`, {
+        method: 'PATCH',
+        body: JSON.stringify({ status_anggota: next }),
+      });
+      showFeedbackPopup('ok', res.message);
+      load();
+    } catch (err) {
+      showFeedbackPopup('err', (err as Error).message);
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const openDoc = async (code: 'O-1' | 'O-7', query = '') => {
+    try {
+      const payload = await apiFetch<Record<string, unknown>>(`/api/reports/data/${code}${query}`);
+      setDocModal({ code, payload });
+    } catch (err) {
+      showFeedbackPopup('err', (err as Error).message);
+    }
+  };
+
+  const pendingReg = pendaftaran.filter((p) => p.status_verifikasi === 'Menunggu');
+  const pendingUpd = perubahan.filter((p) => p.status_verifikasi === 'Menunggu');
 
   return (
     <div className="space-y-6">
-      {feedback && !isPetugas && (
-        <div
-          className={`flex items-start gap-2 rounded-lg border px-4 py-3 text-xs font-medium ${
-            feedback.type === 'ok'
-              ? 'border-[#BFDBFE] bg-[#EFF6FF] text-[#1E3A8A]'
-              : 'border-[#FECACA] bg-[#FEF2F2] text-[#991B1B]'
-          }`}
-        >
-          {feedback.type === 'ok' ? <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5" /> : <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />}
-          <span>{feedback.text}</span>
-        </div>
-      )}
+      <div className="rounded-lg bg-[#1E3A8A] border-b-2 border-[#60A5FA] px-6 py-4 text-white flex flex-wrap justify-between items-center gap-2">
+        <h1 className="text-base sm:text-lg font-bold">Keanggotaan [I-1 / O-1] &amp; Perubahan Data [I-7 / O-7]</h1>
+        <span className="font-ledger text-xs text-[#DBEAFE]">{members.length} Anggota Terdaftar</span>
+      </div>
 
-      {/* Antrean Verifikasi & Aktivasi Pendaftar Daring (Petugas Only) */}
-      {isPetugas && pendingActivation.length > 0 && (
-        <div
-          id="anggota-verifikasi-section"
-          className="overflow-hidden rounded-lg border border-[#CBD5E1] border-t-4 border-t-[#0369A1] bg-white"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#CBD5E1] bg-[#EFF4FA] px-6 py-3">
-            <h2 className="text-sm sm:text-base font-bold text-[#1E3A8A]">
-              Verifikasi &amp; Aktivasi Pendaftar Anggota Daring
-            </h2>
-            <span className="font-ledger ledger-stamp border-[#BAE6FD] bg-[#E0F2FE] text-[#075985]">
-              {pendingActivation.length} Menunggu Aktivasi
-            </span>
+      {isPengurus && pendingReg.length > 0 && (
+        <div className="rounded-lg border border-[#CBD5E1] border-t-4 border-t-[#0369A1] bg-white overflow-hidden">
+          <div className="px-6 py-3 bg-[#EFF4FA] border-b border-[#CBD5E1] flex justify-between items-center">
+            <h2 className="text-sm font-bold text-[#1E3A8A]">Antrean Verifikasi Pendaftaran Anggota [I-1]</h2>
+            <span className="font-ledger text-xs font-semibold text-[#0369A1]">{pendingReg.length} Menunggu</span>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-xs border-collapse">
               <thead>
-                <tr className="border-b border-[#CBD5E1] bg-[#F8FAFC] text-left font-bold text-[#0F172A]">
-                  <th className="px-3 py-2.5">No. Anggota</th>
-                  <th className="px-3 py-2.5">NIP</th>
-                  <th className="px-3 py-2.5">Nama</th>
-                  <th className="px-3 py-2.5">Departemen / Jabatan</th>
+                <tr className="bg-[#F8FAFC] border-b border-[#CBD5E1] text-left">
+                  <th className="px-3 py-2.5">No. Formulir</th>
+                  <th className="px-3 py-2.5">NIP / NIK</th>
+                  <th className="px-3 py-2.5">Nama Lengkap</th>
                   <th className="px-3 py-2.5">Tgl Daftar</th>
-                  <th className="px-3 py-2.5 text-center">Status</th>
                   <th className="px-3 py-2.5 text-center">Berkas &amp; Aksi</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#EFF4FA]">
-                {pendingActivation.map((m) => (
-                  <tr
-                    key={`pending-agt-${m.no_anggota}`}
-                    data-ref={m.no_anggota}
-                    className={`transition-colors duration-300 ${
-                      highlightedRef === m.no_anggota
-                        ? 'bg-[#DBEAFE]/75 ring-2 ring-inset ring-[#1E3A8A]'
-                        : 'bg-[#EFF6FF]/40'
-                    }`}
-                  >
-                    <td className="px-3 py-2.5 font-ledger font-semibold text-[#1E3A8A]">{m.no_anggota}</td>
-                    <td className="px-3 py-2.5 font-ledger text-[#475569]">{m.nip}</td>
-                    <td className="px-3 py-2.5 font-medium text-[#0F172A]">{m.nama}</td>
-                    <td className="px-3 py-2.5 text-[#475569]">
-                      {m.nama_dept} &bull; {m.jabatan}
-                    </td>
-                    <td className="px-3 py-2.5 font-ledger text-[#475569]">{formatDateID(m.tgl_daftar)}</td>
-                    <td className="px-3 py-2.5 text-center">
-                      <span className="ledger-stamp border-[#BAE6FD] bg-[#E0F2FE] text-[#075985]">
-                        {m.menunggu_aktivasi ? 'Menunggu Aktivasi' : 'Non-Aktif'}
-                      </span>
-                    </td>
-                    <td className="px-3 py-2 text-center whitespace-nowrap">
-                      <div className="inline-flex items-center gap-1.5">
-                        {m.lampiran_ktp && (
-                          <button
-                            type="button"
-                            onClick={async () => {
-                              try {
-                                await openAuthenticatedAttachment(m.lampiran_ktp!);
-                              } catch (err) {
-                                setFeedback({ type: 'err', text: (err as Error).message });
-                              }
-                            }}
-                            className="inline-flex items-center gap-1 rounded-md border border-[#CBD5E1] bg-white px-2.5 py-1.5 min-h-[36px] text-[#0F172A] font-semibold hover:bg-[#EFF4FA]"
-                          >
-                            <Paperclip className="h-3.5 w-3.5" /> KTP
+                {pendingReg.map((r) => {
+                  const d = r.detail as Record<string, string | number | null> | null;
+                  return (
+                    <tr key={String(r.id_pendaftaran)} data-ref={String(r.no_formulir)} className={highlightedRef === String(r.no_formulir) ? 'bg-amber-50' : ''}>
+                      <td className="px-3 py-2 font-ledger font-semibold text-[#1E3A8A]">{String(r.no_formulir)}</td>
+                      <td className="px-3 py-2 font-ledger">{d?.nip || '-'} / {d?.nik || '-'}</td>
+                      <td className="px-3 py-2">
+                        <div className="font-medium">{d?.nama_lengkap || '-'}</div>
+                        <div className="text-[11px] text-[#64748B]">{d?.unit_kerja || '-'} • {d?.jabatan || '-'} • {d?.no_hp || '-'}</div>
+                        <div className="text-[11px] font-semibold text-[#0369A1]">
+                          SP Tunai: {formatRp(Number(d?.sp_nominal ?? policy.simpanan_pokok))}{d?.sp_ref ? ` • Ref: ${String(d.sp_ref)}` : ''}
+                        </div>
+                      </td>
+                      <td className="px-3 py-2 font-ledger">{formatDateID(String(r.tgl_daftar))}</td>
+                      <td className="px-3 py-2 text-center whitespace-nowrap space-x-1.5">
+                        {d?.ktp_file && (
+                          <button onClick={() => openAuthenticatedAttachment(String(d.ktp_file)).catch((err) => showFeedbackPopup('err', (err as Error).message))} className="inline-flex items-center gap-1 rounded border border-[#CBD5E1] px-2 py-1 hover:bg-[#EFF4FA]">
+                            <Paperclip className="h-3 w-3" /> KTP
+                          </button>
+                        )}
+                        {d?.foto_file && (
+                          <button onClick={() => openAuthenticatedAttachment(String(d.foto_file)).catch((err) => showFeedbackPopup('err', (err as Error).message))} className="inline-flex items-center gap-1 rounded border border-[#CBD5E1] px-2 py-1 hover:bg-[#EFF4FA]">
+                            <Paperclip className="h-3 w-3" /> Foto
+                          </button>
+                        )}
+                        {d?.sp_file && (
+                          <button onClick={() => openAuthenticatedAttachment(String(d.sp_file)).catch((err) => showFeedbackPopup('err', (err as Error).message))} className="inline-flex items-center gap-1 rounded border border-[#CBD5E1] px-2 py-1 hover:bg-[#EFF4FA]">
+                            <Paperclip className="h-3 w-3" /> Kwitansi
                           </button>
                         )}
                         <button
-                          type="button"
-                          onClick={() => openKartuO1(m.no_anggota)}
-                          className="inline-flex items-center gap-1 rounded-md border border-[#CBD5E1] bg-white px-2.5 py-1.5 min-h-[36px] text-[#1E3A8A] font-semibold hover:bg-[#EFF6FF]"
+                          disabled={busyId === `reg-${r.id_pendaftaran}`}
+                          onClick={() => {
+                            setVerifyingReg(r);
+                            setVerSpChecked(false);
+                            setVerTglSp(todayLocalIso());
+                          }}
+                          className="rounded bg-[#1E3A8A] px-3 py-1 font-semibold text-white hover:bg-[#1E40AF] disabled:opacity-50"
                         >
-                          <FileText className="h-3.5 w-3.5" /> Lihat [O1]
+                          Verifikasi &amp; Terima SP
                         </button>
-                        <button
-                          type="button"
-                          disabled={activatingNo === m.no_anggota}
-                          onClick={() => handleQuickActivate(m.no_anggota, m.nama)}
-                          className="inline-flex items-center gap-1 rounded-md bg-[#1E3A8A] px-3 py-1.5 min-h-[36px] font-semibold text-white hover:bg-[#1E40AF] disabled:opacity-60"
-                        >
-                          <CheckCircle2 className="h-3.5 w-3.5" /> {activatingNo === m.no_anggota ? 'Memproses...' : 'Aktifkan'}
+                        <button disabled={busyId === `reg-${r.id_pendaftaran}`} onClick={() => handleRejectReg(Number(r.id_pendaftaran))} className="rounded bg-[#991B1B] px-3 py-1 font-semibold text-white hover:bg-red-900 disabled:opacity-50">
+                          Tolak
                         </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
-        </div>
-      )}
-
-      {/* FORM PENDAFTARAN ANGGOTA BARU [I1] - Petugas Koperasi Only */}
-      {isPetugas && (
-        <div className="overflow-hidden rounded-lg border border-[#CBD5E1] border-t-4 border-t-[#1E3A8A] bg-white">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#CBD5E1] bg-[#EFF4FA] px-6 py-3.5 text-[#0F172A]">
-            <h2 className="text-base font-bold tracking-wide text-[#1E3A8A]">FORM PENDAFTARAN ANGGOTA BARU [I1]</h2>
-            <span className="font-ledger text-xs font-semibold text-[#334155]">KOPERASI KARYAWAN PT ABC</span>
-          </div>
-
-          <form onSubmit={handleSubmit} className="p-6 space-y-4">
-            {feedback && (
-              <div
-                className={`flex items-start gap-2 rounded-md border px-4 py-3 text-xs font-medium ${
-                  feedback.type === 'ok'
-                    ? 'border-[#BFDBFE] bg-[#EFF6FF] text-[#1E3A8A]'
-                    : 'border-[#FECACA] bg-[#FEF2F2] text-[#991B1B]'
-                }`}
-              >
-                {feedback.type === 'ok' ? <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5" /> : <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />}
-                <span>{feedback.text}</span>
+          {verifyingReg && (
+            <form onSubmit={handleConfirmVerifyReg} className="border-t-2 border-[#1E3A8A] bg-[#EFF6FF] p-4 text-xs space-y-3">
+              <div className="font-bold text-[#1E3A8A]">
+                Konfirmasi Penerimaan Simpanan Pokok (Tunai) — {String(verifyingReg.no_formulir)}
               </div>
-            )}
-
-            <div className="grid grid-cols-1 md:grid-cols-12 items-center gap-2 md:gap-4">
-              <label className="md:col-span-4 text-sm font-semibold text-[#0F172A]">Pilih dari SI Personalia</label>
-              <div className="md:col-span-8">
-                <select
-                  className="input-editable text-xs"
-                  value={nip}
-                  onChange={(e) => {
-                    const val = e.target.value;
-                    setNip(val);
-                    if (val) {
-                      handleCekNip(val);
-                    } else {
-                      setCheckData(null);
-                    }
-                  }}
-                >
-                  <option value="">-- Pilih dari {pegawaiDir.length} karyawan PT ABC (Aktif / Non-Aktif) --</option>
-                  {pegawaiDir.map((p) => (
-                    <option key={p.nip} value={p.nip} disabled={Boolean(p.already_member)}>
-                      {p.nip} - {p.nama} ({p.nama_dept}) [{p.status_pegawai}]{p.already_member ? ' (Sudah Anggota)' : ''}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-12 items-center gap-2 md:gap-4">
-              <label className="md:col-span-4 text-sm font-semibold text-[#0F172A]">NIP Pegawai *</label>
-              <div className="md:col-span-8 flex gap-2">
-                <input
-                  type="text"
-                  className="input-editable font-ledger"
-                  placeholder="Ketik NIP lalu tekan Cek NIP (SI Personalia)"
-                  value={nip}
-                  onChange={(e) => {
-                    setNip(e.target.value);
-                    if (checkData) setCheckData(null);
-                  }}
-                />
-                <button
-                  type="button"
-                  onClick={() => handleCekNip()}
-                  disabled={checking}
-                  className="shrink-0 rounded-md bg-[#1E3A8A] px-5 py-2 min-h-[42px] text-sm font-semibold text-white hover:bg-[#1E40AF] transition-colors duration-150 disabled:opacity-60"
-                >
-                  {checking ? 'Cek...' : 'Cek NIP'}
-                </button>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-12 items-center gap-2 md:gap-4">
-              <label className="md:col-span-4 text-sm font-semibold text-[#0F172A]">No Anggota</label>
-              <div className="md:col-span-8">
-                <input
-                  type="text"
-                  readOnly
-                  className="input-readonly font-ledger"
-                  value={checkData ? checkData.preview_no_anggota : ''}
-                  placeholder="Dibuat otomatis oleh sistem"
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-12 items-center gap-2 md:gap-4">
-              <label className="md:col-span-4 text-sm font-medium text-[#334155]">Nama Pegawai</label>
-              <div className="md:col-span-8">
-                <input
-                  type="text"
-                  readOnly
-                  className="input-readonly"
-                  value={checkData?.pegawai.nama || ''}
-                  placeholder="terisi otomatis dari SI Personalia"
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-12 items-center gap-2 md:gap-4">
-              <label className="md:col-span-4 text-sm font-medium text-slate-700">Tempat, Tanggal Lahir</label>
-              <div className="md:col-span-8">
-                <input
-                  type="text"
-                  readOnly
-                  className="input-readonly"
-                  value={
-                    checkData
-                      ? `${checkData.pegawai.tempat_lahir}, ${formatDateID(checkData.pegawai.tgl_lahir)}`
-                      : ''
-                  }
-                  placeholder="terisi otomatis dari SI Personalia"
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-12 items-center gap-2 md:gap-4">
-              <label className="md:col-span-4 text-sm font-medium text-slate-700">Jenis Kelamin</label>
-              <div className="md:col-span-8">
-                <input
-                  type="text"
-                  readOnly
-                  className="input-readonly"
-                  value={checkData?.pegawai.jenis_kelamin || ''}
-                  placeholder="terisi otomatis dari SI Personalia"
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-12 items-center gap-2 md:gap-4">
-              <label className="md:col-span-4 text-sm font-medium text-slate-700">Alamat Lengkap</label>
-              <div className="md:col-span-8">
-                <input
-                  type="text"
-                  readOnly
-                  className="input-readonly"
-                  value={checkData?.pegawai.alamat || ''}
-                  placeholder="terisi otomatis dari SI Personalia"
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-12 items-center gap-2 md:gap-4">
-              <label className="md:col-span-4 text-sm font-medium text-slate-700">Departemen / Jabatan</label>
-              <div className="md:col-span-8">
-                <input
-                  type="text"
-                  readOnly
-                  className="input-readonly"
-                  value={checkData ? `${checkData.pegawai.nama_dept} / ${checkData.pegawai.jabatan}` : ''}
-                  placeholder="terisi otomatis dari SI Personalia"
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-12 items-center gap-2 md:gap-4">
-              <label className="md:col-span-4 text-sm font-medium text-slate-700">NIK / No. KTP (16 digit) *</label>
-              <div className="md:col-span-8">
-                <input
-                  type="text"
-                  maxLength={16}
-                  className="input-editable"
-                  placeholder="input 16 digit NIK sesuai KTP"
-                  value={nikKtp}
-                  onChange={(e) => setNikKtp(e.target.value.replace(/\D/g, ''))}
-                  required
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-12 items-center gap-2 md:gap-4">
-              <label className="md:col-span-4 text-sm font-medium text-slate-700">No Telepon / HP &amp; Email *</label>
-              <div className="md:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-2">
-                <input
-                  type="text"
-                  className="input-editable"
-                  placeholder="08xxxxxxxxxx"
-                  value={noTelp}
-                  onChange={(e) => setNoTelp(e.target.value)}
-                  required
-                />
-                <input
-                  type="email"
-                  className="input-editable"
-                  placeholder="email aktif (opsional)"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-12 items-center gap-2 md:gap-4">
-              <label className="md:col-span-4 text-sm font-medium text-slate-700">Tanggal Daftar</label>
-              <div className="md:col-span-8">
-                <input
-                  type="date"
-                  className="input-editable"
-                  value={tglDaftar}
-                  onChange={(e) => setTglDaftar(e.target.value)}
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-12 items-center gap-2 md:gap-4">
-              <label className="md:col-span-4 text-sm font-medium text-[#334155]">Unggah Berkas KTP *</label>
-              <div className="md:col-span-8">
-                <label className="flex cursor-pointer items-center justify-between rounded-md border border-[#CBD5E1] bg-white px-3 py-2 text-sm text-[#475569] hover:border-[#1E3A8A] transition">
-                  <span className="truncate">{ktpFile ? ktpFile.name : 'pilih file scan/foto KTP (.jpg / .png / .pdf)'}</span>
-                  <span className="inline-flex items-center gap-1 rounded bg-[#EFF4FA] px-2.5 py-0.5 text-xs font-semibold text-[#0F172A] border border-[#CBD5E1]">
-                    <Upload className="h-3.5 w-3.5" /> Unggah
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+                <div>
+                  <label className="font-semibold block mb-1">Tanggal Terima Kas</label>
+                  <input type="date" className="input-editable font-ledger" value={verTglSp} onChange={(e) => setVerTglSp(e.target.value)} required />
+                </div>
+                <label className="sm:col-span-2 flex items-start gap-2 rounded-md border border-[#93C5FD] bg-white p-2.5 cursor-pointer">
+                  <input type="checkbox" checked={verSpChecked} onChange={(e) => setVerSpChecked(e.target.checked)} className="mt-0.5 h-4 w-4" />
+                  <span>
+                    Uang <strong>Simpanan Pokok sebesar {formatRp(Number(((verifyingReg.detail as Record<string, unknown> | null)?.sp_nominal) ?? policy.simpanan_pokok))}</strong> telah diterima secara <strong>Tunai</strong> (akan langsung masuk ke kas &amp; saldo awal anggota).
                   </span>
-                  <input
-                    ref={ktpInputRef}
-                    type="file"
-                    accept=".jpg,.jpeg,.png,.pdf"
-                    className="hidden"
-                    onChange={(e) => setKtpFile(e.target.files?.[0] || null)}
-                  />
                 </label>
               </div>
-            </div>
-
-            {/* Setoran Awal Simpanan Pokok (Wajib saat Mendaftar) */}
-            <div className="rounded-lg border border-[#BFDBFE] bg-[#EFF6FF] p-4 space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#CBD5E1] pb-2">
-                <span className="text-sm font-bold text-[#1E3A8A]">
-                  Setoran Awal Simpanan Pokok (Wajib saat Mendaftar)
-                </span>
-                <span className="font-ledger rounded-xs bg-[#1E3A8A] px-2.5 py-0.5 text-xs font-semibold text-white">
-                  {formatRp(policy.simpanan_pokok)}
-                </span>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-12 items-center gap-2 md:gap-4">
-                <label className="md:col-span-4 text-sm font-semibold text-[#0F172A]">Nominal Simpanan Pokok</label>
-                <div className="md:col-span-8">
-                  <input
-                    type="text"
-                    readOnly
-                    className="input-readonly font-ledger font-semibold text-[#1E3A8A]"
-                    value={formatRp(policy.simpanan_pokok)}
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-12 items-center gap-2 md:gap-4">
-                <label className="md:col-span-4 text-sm font-semibold text-[#0F172A]">Metode Pembayaran *</label>
-                <div className="md:col-span-8">
-                  <select
-                    className="input-editable"
-                    value={caraBayarSimpok}
-                    onChange={(e) => {
-                      const next = e.target.value as 'Transfer' | 'Tunai' | 'Potong Gaji';
-                      setCaraBayarSimpok(next);
-                      if (next !== 'Transfer') {
-                        setRefSimpok('');
-                        setBankSimpok('');
-                      }
-                      if (next === 'Potong Gaji') {
-                        setBuktiSimpok(null);
-                        if (buktiSimpokInputRef.current) buktiSimpokInputRef.current.value = '';
-                      }
-                    }}
-                  >
-                    <option value="Transfer">Transfer Bank</option>
-                    <option value="Tunai">Tunai (Loket Koperasi)</option>
-                    <option value="Potong Gaji">Potong Gaji Awal</option>
-                  </select>
-                </div>
-              </div>
-
-              {caraBayarSimpok === 'Transfer' && (
-                <div className="grid grid-cols-1 md:grid-cols-12 items-center gap-2 md:gap-4">
-                  <label className="md:col-span-4 text-sm font-medium text-[#334155]">Ref. &amp; Bank Pengirim *</label>
-                  <div className="md:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    <input
-                      type="text"
-                      className="input-editable"
-                      placeholder="No. Referensi Transfer"
-                      value={refSimpok}
-                      onChange={(e) => setRefSimpok(e.target.value)}
-                    />
-                    <input
-                      type="text"
-                      className="input-editable"
-                      placeholder="Bank Asal (mis: BCA / Mandiri)"
-                      value={bankSimpok}
-                      onChange={(e) => setBankSimpok(e.target.value)}
-                    />
-                  </div>
-                </div>
-              )}
-
-              {caraBayarSimpok !== 'Potong Gaji' && (
-                <div className="grid grid-cols-1 md:grid-cols-12 items-center gap-2 md:gap-4">
-                  <label className="md:col-span-4 text-sm font-semibold text-[#0F172A]">Bukti Bayar Simpanan Pokok *</label>
-                  <div className="md:col-span-8">
-                    <label className="flex cursor-pointer items-center justify-between rounded-md border border-[#CBD5E1] bg-white px-3 py-2 min-h-[42px] text-sm text-[#475569] hover:border-[#1E3A8A]">
-                      <span className="truncate">
-                        {buktiSimpok ? buktiSimpok.name : 'Unggah bukti transfer / kuitansi tunai (.jpg / .png / .pdf)'}
-                      </span>
-                      <span className="inline-flex items-center gap-1 rounded-xs bg-[#EFF4FA] border border-[#CBD5E1] px-2.5 py-0.5 text-xs font-semibold text-[#0F172A]">
-                        <Upload className="h-3.5 w-3.5" /> Unggah
-                      </span>
-                      <input
-                        ref={buktiSimpokInputRef}
-                        type="file"
-                        accept=".jpg,.jpeg,.png,.pdf"
-                        className="hidden"
-                        onChange={(e) => setBuktiSimpok(e.target.files?.[0] || null)}
-                      />
-                    </label>
-                  </div>
-                </div>
-              )}
-
-              <label className="flex items-start gap-2 pt-1 cursor-pointer select-none text-xs text-[#0F172A]">
-                <input
-                  type="checkbox"
-                  checked={konfirmasiSimpok}
-                  onChange={(e) => setKonfirmasiSimpok(e.target.checked)}
-                  className="mt-0.5 h-4 w-4 rounded border-[#CBD5E1] text-[#1E3A8A]"
-                />
-                <span>
-                  Setoran awal <strong>Simpanan Pokok</strong> sebesar <strong>{formatRp(policy.simpanan_pokok)}</strong> telah
-                  diterima/diverifikasi dan otomatis dicatat ke Buku Simpanan (<code>SP</code>) &amp; Saldo Kas Koperasi saat pendaftaran.
-                </span>
-              </label>
-            </div>
-
-            <div className="pt-3 flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-t border-[#CBD5E1]">
-              <p className="text-xs italic text-[#475569] max-w-xl">
-                Kolom read-only terisi otomatis dari SI Personalia tanpa input ulang. Pendaftaran ditolak otomatis apabila NIP bukan pegawai aktif PT ABC atau Simpanan Pokok awal belum dibayar. Setelah disimpan, sistem menerbitkan Kartu Keanggotaan Aktif [O1].
-              </p>
-              <div className="flex items-center gap-3 shrink-0">
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  className="rounded-md bg-[#1E3A8A] px-7 py-2.5 min-h-[42px] text-sm font-semibold text-white hover:bg-[#1E40AF] transition-colors duration-150 disabled:opacity-60"
-                >
-                  {submitting ? 'Menyimpan...' : 'Simpan'}
-                </button>
-                <button
-                  type="button"
-                  onClick={handleReset}
-                  className="rounded-md border border-[#CBD5E1] bg-white px-7 py-2.5 min-h-[42px] text-sm font-semibold text-[#0F172A] hover:bg-[#EFF4FA] transition-colors duration-150"
-                >
-                  Batal
+              <div className="flex justify-end gap-2">
+                <button type="button" onClick={() => setVerifyingReg(null)} className="rounded border border-[#CBD5E1] bg-white px-4 py-1.5 font-semibold">Batal</button>
+                <button type="submit" disabled={!verSpChecked || busyId === `reg-${verifyingReg.id_pendaftaran}`} className="rounded bg-[#1E3A8A] px-4 py-1.5 font-semibold text-white hover:bg-[#1E40AF] disabled:opacity-50">
+                  Aktifkan Anggota &amp; Catat SP Tunai
                 </button>
               </div>
-            </div>
-          </form>
+            </form>
+          )}
         </div>
       )}
 
-      {/* Daftar Anggota Aktif & Cetak [O1] */}
-      <div id="anggota-list-section" className="rounded-lg border border-[#CBD5E1] bg-white p-6">
-        <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-          <div className="flex items-center gap-2">
-            <UserCheck className="h-5 w-5 text-[#1E3A8A]" />
-            <h3 className="text-base font-bold text-[#0F172A]">
-              {user.role === 'Anggota'
-                ? 'Kartu & Profil Keanggotaan Saya'
-                : 'Daftar Anggota Koperasi Terdaftar'}
-            </h3>
+      {isPengurus && (
+        <form onSubmit={handleRegisterDirect} className="rounded-lg border border-[#CBD5E1] bg-white p-6 space-y-3 text-xs">
+          <h2 className="text-sm font-bold text-[#1E3A8A] flex items-center gap-1.5">
+            <UserCheck className="h-4 w-4" /> Formulir Pendaftaran Anggota Baru oleh Pengurus [I-1 → O-1]
+          </h2>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <input className="input-editable font-ledger" placeholder="NIP Pegawai *" value={nip} onChange={(e) => setNip(e.target.value)} required />
+            <input className="input-editable font-ledger" maxLength={16} placeholder="NIK 16 digit *" value={nik} onChange={(e) => setNik(e.target.value.replace(/\D/g, ''))} required />
+            <input className="input-editable" placeholder="Nama Lengkap *" value={nama} onChange={(e) => setNama(e.target.value)} required />
+            <input className="input-editable" placeholder="Tempat Lahir" value={tempatLahir} onChange={(e) => setTempatLahir(e.target.value)} />
+            <input type="date" className="input-editable" value={tglLahir} onChange={(e) => setTglLahir(e.target.value)} />
+            <select className="input-editable" value={jk} onChange={(e) => setJk(e.target.value as 'L' | 'P')}>
+              <option value="L">Laki-laki (L)</option>
+              <option value="P">Perempuan (P)</option>
+            </select>
+            <input className="input-editable" placeholder="Unit Kerja" value={unit} onChange={(e) => setUnit(e.target.value)} />
+            <input className="input-editable" placeholder="Jabatan" value={jabatan} onChange={(e) => setJabatan(e.target.value)} />
+            <input className="input-editable font-ledger" placeholder="No. HP *" value={hp} onChange={(e) => setHp(e.target.value)} required />
+            <input className="input-editable sm:col-span-2" placeholder="Alamat Lengkap" value={alamat} onChange={(e) => setAlamat(e.target.value)} />
+            <input type="email" className="input-editable" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} />
+            <input type="password" className="input-editable" placeholder="Password Awal (min 6 karakter) *" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={6} />
+            <label className="flex cursor-pointer items-center justify-between rounded-md border border-[#CBD5E1] px-3 py-2 text-[#475569]">
+              <span className="truncate">{ktpFile ? ktpFile.name : 'Scan KTP (.jpg/.png/.pdf) *'}</span>
+              <Upload className="h-3.5 w-3.5" />
+              <input ref={ktpRef} type="file" accept=".jpg,.jpeg,.png,.pdf" className="hidden" onChange={(e) => setKtpFile(e.target.files?.[0] || null)} />
+            </label>
+            <label className="flex cursor-pointer items-center justify-between rounded-md border border-[#CBD5E1] px-3 py-2 text-[#475569]">
+              <span className="truncate">{fotoFile ? fotoFile.name : 'Pas Foto (opsional)'}</span>
+              <Upload className="h-3.5 w-3.5" />
+              <input ref={fotoRef} type="file" accept=".jpg,.jpeg,.png" className="hidden" onChange={(e) => setFotoFile(e.target.files?.[0] || null)} />
+            </label>
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input type="checkbox" checked={setuju} onChange={(e) => setSetuju(e.target.checked)} className="h-4 w-4" />
+              <span>Setuju Potong Gaji (Simp. Wajib)</span>
+            </label>
           </div>
-          {user.role !== 'Anggota' && (
-            <div className="relative w-full sm:w-72">
-              <Search className="h-4 w-4 text-[#475569] absolute left-3 top-3" />
-              <input
-                type="text"
-                className="input-editable pl-9"
-                placeholder="Cari No. Anggota / NIP / Nama..."
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-              />
+          <div className="rounded-md border border-[#BFDBFE] bg-[#EFF6FF] p-3.5 space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="font-bold text-[#1E3A8A]">Setoran Awal Simpanan Pokok (Wajib Tunai)</span>
+              <span className="font-ledger rounded bg-[#1E3A8A] px-2 py-0.5 text-[11px] font-bold text-white">
+                {formatRp(policy.simpanan_pokok)} • TUNAI
+              </span>
             </div>
-          )}
-        </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-center">
+              <input className="input-editable" placeholder="No. Kwitansi Tunai (opsional)" value={spRef} onChange={(e) => setSpRef(e.target.value)} />
+              <label className="flex cursor-pointer items-center justify-between rounded-md border border-[#CBD5E1] bg-white px-3 py-2 text-[#475569]">
+                <span className="truncate">{spFile ? spFile.name : 'Foto Kwitansi SP (opsional)'}</span>
+                <Upload className="h-3.5 w-3.5" />
+                <input ref={spFileRef} type="file" accept=".jpg,.jpeg,.png,.pdf" className="hidden" onChange={(e) => setSpFile(e.target.files?.[0] || null)} />
+              </label>
+              <label className="flex items-center gap-2 cursor-pointer font-semibold text-[#1E3A8A]">
+                <input type="checkbox" checked={spDiterimaTunai} onChange={(e) => setSpDiterimaTunai(e.target.checked)} className="h-4 w-4" />
+                <span>Uang Tunai {formatRp(policy.simpanan_pokok)} diterima *</span>
+              </label>
+            </div>
+          </div>
+          <div className="flex justify-end">
+            <button type="submit" disabled={busyReg} className="rounded-md bg-[#1E3A8A] px-5 py-2 font-semibold text-white hover:bg-[#1E40AF] disabled:opacity-50">
+              {busyReg ? 'Mendaftarkan...' : 'Daftarkan & Terbitkan [O-1]'}
+            </button>
+          </div>
+        </form>
+      )}
 
+      {/* Daftar Anggota */}
+      <div className="rounded-lg border border-[#CBD5E1] bg-white p-6">
+        <div className="flex justify-between items-center mb-3">
+          <h2 className="text-sm font-bold text-[#0F172A]">Daftar Induk Anggota</h2>
+          <button onClick={() => openDoc('O-1')} className="inline-flex items-center gap-1 rounded border border-[#CBD5E1] px-3 py-1.5 text-xs font-semibold hover:bg-[#EFF4FA]">
+            <FileText className="h-3.5 w-3.5" /> Cetak [O-1]
+          </button>
+        </div>
         <div className="overflow-x-auto rounded-md border border-[#CBD5E1]">
-          <table className="w-full text-sm border-collapse">
+          <table className="w-full text-xs border-collapse">
             <thead>
-              <tr className="border-b border-[#CBD5E1] bg-[#EFF4FA] text-left text-xs font-bold text-[#0F172A]">
+              <tr className="bg-[#EFF4FA] border-b border-[#CBD5E1] text-left">
                 <th className="px-3 py-2.5">No. Anggota</th>
-                <th className="px-3 py-2.5">NIP</th>
-                <th className="px-3 py-2.5">Nama Anggota</th>
-                <th className="px-3 py-2.5">Departemen / Jabatan</th>
-                <th className="px-3 py-2.5">Tgl Daftar</th>
-                <th className="px-3 py-2.5 text-right">Saldo Simpanan</th>
+                <th className="px-3 py-2.5">NIP / NIK</th>
+                <th className="px-3 py-2.5">Nama Lengkap</th>
+                <th className="px-3 py-2.5">Unit / Jabatan</th>
+                <th className="px-3 py-2.5 text-right">Total Simpanan</th>
                 <th className="px-3 py-2.5 text-center">Status</th>
                 <th className="px-3 py-2.5 text-center">Aksi</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#EFF4FA] text-xs">
-              {filtered.map((m) => (
-                <tr
-                  key={m.no_anggota}
-                  data-ref={m.no_anggota}
-                  className={`transition-colors duration-300 ${
-                    highlightedRef === m.no_anggota
-                      ? 'bg-[#DBEAFE]/75 ring-2 ring-inset ring-[#1E3A8A]'
-                      : 'hover:bg-[#F8FAFC]'
-                  }`}
-                >
-                  <td className="px-3 py-2.5 font-ledger font-semibold text-[#1E3A8A]">{m.no_anggota}</td>
-                  <td className="px-3 py-2.5 font-ledger text-[#475569]">{m.nip}</td>
-                  <td className="px-3 py-2.5 font-medium text-[#0F172A]">{m.nama}</td>
-                  <td className="px-3 py-2.5 text-[#475569]">{m.nama_dept} &bull; {m.jabatan}</td>
-                  <td className="px-3 py-2.5 font-ledger text-[#475569]">{formatDateID(m.tgl_daftar)}</td>
-                  <td className="px-3 py-2.5 text-right font-ledger font-semibold text-[#1E3A8A]">
-                    {formatRp(Number(m.saldo_simpanan || 0))}
+            <tbody className="divide-y divide-[#EFF4FA]">
+              {members.map((m) => (
+                <tr key={String(m.id_anggota)} data-ref={String(m.no_anggota)} className={highlightedRef === String(m.no_anggota) ? 'bg-amber-50' : 'hover:bg-[#F8FAFC]'}>
+                  <td className="px-3 py-2 font-ledger font-semibold text-[#1E3A8A]">{String(m.no_anggota)}</td>
+                  <td className="px-3 py-2 font-ledger">
+                    <div>{String(m.nip)}</div>
+                    <div className="text-[11px] text-[#64748B]">{String(m.nik)}</div>
                   </td>
-                  <td className="px-3 py-2.5 text-center">
-                    {m.menunggu_aktivasi ? (
-                      <span className="ledger-stamp border-[#BAE6FD] bg-[#E0F2FE] text-[#075985]">
-                        Menunggu Aktivasi
-                      </span>
-                    ) : (
-                      <span
-                        className={`ledger-stamp ${
-                          m.status_anggota === 'Aktif'
-                            ? 'border-[#BFDBFE] bg-[#EFF6FF] text-[#1E3A8A]'
-                            : 'border-[#CBD5E1] bg-[#EFF4FA] text-[#334155]'
-                        }`}
-                      >
-                        {m.status_anggota}
-                      </span>
-                    )}
+                  <td className="px-3 py-2 font-medium">{String(m.nama_lengkap)}</td>
+                  <td className="px-3 py-2">{String(m.unit_kerja || '-')} • {String(m.jabatan || '-')}</td>
+                  <td className="px-3 py-2 text-right font-ledger font-semibold">{formatRp(Number(m.saldo_simpanan))}</td>
+                  <td className="px-3 py-2 text-center">
+                    <span className={`inline-block rounded px-2 py-0.5 text-[11px] font-semibold ${
+                      m.status_anggota === 'Aktif' ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-700'
+                    }`}>{String(m.status_anggota)}</span>
                   </td>
-                  <td className="px-3 py-2 text-center whitespace-nowrap">
-                    <div className="inline-flex items-center gap-1.5">
-                      {isPetugas && m.status_anggota === 'Non-Aktif' && (
-                        <button
-                          disabled={activatingNo === m.no_anggota}
-                          onClick={() => handleQuickActivate(m.no_anggota, m.nama)}
-                          className="inline-flex items-center gap-1 rounded-md bg-[#1E3A8A] px-2.5 py-1.5 min-h-[38px] text-[11px] font-semibold text-white hover:bg-[#1E40AF] disabled:opacity-60"
-                        >
-                          <CheckCircle2 className="h-3 w-3" /> {activatingNo === m.no_anggota ? 'Memproses...' : 'Aktifkan'}
-                        </button>
-                      )}
+                  <td className="px-3 py-2 text-center whitespace-nowrap space-x-1.5">
+                    <button onClick={() => openDoc('O-1', `?id_anggota=${m.id_anggota}`)} className="rounded border border-[#CBD5E1] px-2 py-1 text-[11px] font-semibold hover:bg-[#EFF4FA]">
+                      Kartu [O-1]
+                    </button>
+                    {isPengurus && (
                       <button
-                        onClick={() => openKartuO1(m.no_anggota)}
-                        className="inline-flex items-center gap-1 rounded-md border border-[#CBD5E1] bg-white px-2.5 py-1.5 min-h-[38px] text-[#1E3A8A] font-semibold hover:bg-[#EFF6FF]"
+                        onClick={() => handleToggleStatus(Number(m.id_anggota), m.status_anggota === 'Aktif' ? 'Nonaktif' : 'Aktif')}
+                        className="rounded border border-[#CBD5E1] px-2 py-1 text-[11px] font-semibold hover:bg-[#EFF4FA]"
                       >
-                        <FileText className="h-3.5 w-3.5" /> Lihat [O1]
+                        {m.status_anggota === 'Aktif' ? 'Nonaktifkan' : 'Aktifkan'}
                       </button>
-                      {m.lampiran_ktp && (
-                        <button
-                          onClick={async () => {
-                            try {
-                              await openAuthenticatedAttachment(m.lampiran_ktp!);
-                            } catch (err) {
-                              setFeedback({ type: 'err', text: (err as Error).message });
-                            }
-                          }}
-                          className="inline-flex items-center gap-1 rounded-md border border-[#CBD5E1] bg-white px-2.5 py-1.5 min-h-[38px] text-[#0F172A] font-semibold hover:bg-[#EFF4FA]"
-                        >
-                          <Paperclip className="h-3.5 w-3.5" /> KTP
-                        </button>
-                      )}
-                      {isPetugas && (
-                        <button
-                          onClick={() => openEditModal(m)}
-                          className="inline-flex items-center gap-1 rounded-md border border-[#CBD5E1] bg-white px-2.5 py-1.5 min-h-[38px] text-[#0369A1] font-semibold hover:bg-[#E0F2FE]"
-                        >
-                          <Pencil className="h-3 w-3" /> Edit
-                        </button>
-                      )}
-                    </div>
+                    )}
                   </td>
                 </tr>
               ))}
-              {filtered.length === 0 && (
-                <tr>
-                  <td colSpan={8} className="py-8 text-center text-[#475569]">
-                    <p className="font-semibold text-[#0F172A]">Tidak ada data anggota yang sesuai.</p>
-                    <p className="mt-1 text-xs">Ubah kata kunci pencarian atau daftarkan anggota baru melalui form [I1].</p>
-                  </td>
-                </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* [I-7 -> O-7] Perubahan Data Anggota */}
+      <div className="rounded-lg border border-[#CBD5E1] bg-white p-6 space-y-4">
+        <div className="flex flex-wrap justify-between items-center gap-2">
+          <h2 className="text-sm font-bold text-[#1E3A8A]">Formulir Perubahan Data Anggota [I-7] &amp; Konfirmasi [O-7]</h2>
+          <button onClick={() => openDoc('O-7')} className="inline-flex items-center gap-1 rounded border border-[#CBD5E1] px-3 py-1.5 text-xs font-semibold hover:bg-[#EFF4FA]">
+            <FileText className="h-3.5 w-3.5" /> Cetak [O-7]
+          </button>
+        </div>
+
+        {(user.role === 'Anggota' || isPengurus) && (
+          <form onSubmit={handleSubmitPerubahan} className="grid grid-cols-1 sm:grid-cols-5 gap-3 text-xs border border-[#CBD5E1] rounded-md p-4 bg-[#F8FAFC]">
+            {isPengurus && (
+              <select className="input-editable" value={updAnggota} onChange={(e) => setUpdAnggota(Number(e.target.value))}>
+                {members.filter((m) => m.status_anggota === 'Aktif').map((m) => (
+                  <option key={String(m.id_anggota)} value={Number(m.id_anggota)}>{String(m.no_anggota)} - {String(m.nama_lengkap)}</option>
+                ))}
+              </select>
+            )}
+            <select className="input-editable" value={updField} onChange={(e) => setUpdField(e.target.value)}>
+              {UPDATE_FIELDS.map((f) => (
+                <option key={f.key} value={f.key}>{f.label}</option>
+              ))}
+            </select>
+            <input className="input-editable" placeholder="Nilai Data Baru *" value={updBaru} onChange={(e) => setUpdBaru(e.target.value)} required />
+            <input className="input-editable" placeholder="Alasan Perubahan" value={updAlasan} onChange={(e) => setUpdAlasan(e.target.value)} />
+            <div className={`flex gap-2 ${isPengurus ? '' : 'sm:col-span-2'}`}>
+              <label className="flex-1 flex cursor-pointer items-center justify-center gap-1 rounded-md border border-[#CBD5E1] bg-white px-2 py-2 text-[#475569]">
+                <Upload className="h-3.5 w-3.5" /> {updFile ? updFile.name : 'Berkas'}
+                <input ref={updFileRef} type="file" accept=".jpg,.jpeg,.png,.pdf" className="hidden" onChange={(e) => setUpdFile(e.target.files?.[0] || null)} />
+              </label>
+              <button type="submit" disabled={busyUpd} className="rounded-md bg-[#1E3A8A] px-3 py-2 font-semibold text-white hover:bg-[#1E40AF] disabled:opacity-50">
+                Ajukan
+              </button>
+            </div>
+          </form>
+        )}
+
+        <div className="overflow-x-auto rounded-md border border-[#CBD5E1]">
+          <table className="w-full text-xs border-collapse">
+            <thead>
+              <tr className="bg-[#EFF4FA] border-b border-[#CBD5E1] text-left">
+                <th className="px-3 py-2.5">No. Perubahan</th>
+                <th className="px-3 py-2.5">Anggota</th>
+                <th className="px-3 py-2.5">Data Diubah</th>
+                <th className="px-3 py-2.5">Lama → Baru</th>
+                <th className="px-3 py-2.5 text-center">Berkas</th>
+                <th className="px-3 py-2.5 text-center">Status</th>
+                {isPengurus && <th className="px-3 py-2.5 text-center">Verifikasi ({pendingUpd.length})</th>}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#EFF4FA]">
+              {perubahan.length === 0 ? (
+                <tr><td colSpan={isPengurus ? 7 : 6} className="py-5 text-center text-[#64748B]">Belum ada permohonan perubahan data.</td></tr>
+              ) : (
+                perubahan.map((u) => (
+                  <tr key={String(u.id_perubahan)} data-ref={String(u.no_perubahan)} className={highlightedRef === String(u.no_perubahan) ? 'bg-amber-50' : ''}>
+                    <td className="px-3 py-2 font-ledger font-semibold text-[#1E3A8A]">{String(u.no_perubahan)}</td>
+                    <td className="px-3 py-2">{String(u.no_anggota)} - {String(u.nama_lengkap)}</td>
+                    <td className="px-3 py-2 font-medium">{String(u.data_diubah)}</td>
+                    <td className="px-3 py-2">{String(u.data_lama || '-')} → <strong>{String(u.data_baru)}</strong></td>
+                    <td className="px-3 py-2 text-center">
+                      {u.dokumen_pendukung ? (
+                        <button onClick={() => openAuthenticatedAttachment(String(u.dokumen_pendukung)).catch((err) => showFeedbackPopup('err', (err as Error).message))} className="inline-flex items-center gap-1 rounded border border-[#CBD5E1] px-2 py-1 hover:bg-[#EFF4FA]">
+                          <Paperclip className="h-3 w-3" /> Lihat
+                        </button>
+                      ) : '-'}
+                    </td>
+                    <td className="px-3 py-2 text-center font-semibold">{String(u.status_verifikasi)}</td>
+                    {isPengurus && (
+                      <td className="px-3 py-2 text-center whitespace-nowrap space-x-1">
+                        {u.status_verifikasi === 'Menunggu' ? (
+                          <>
+                            <button disabled={busyId === `upd-${u.id_perubahan}`} onClick={() => handleVerifyUpd(Number(u.id_perubahan), 'Terverifikasi')} className="inline-flex items-center gap-1 rounded bg-[#1E3A8A] px-2.5 py-1 text-white font-semibold hover:bg-[#1E40AF] disabled:opacity-50">
+                              <CheckCircle2 className="h-3 w-3" /> Setujui
+                            </button>
+                            <button disabled={busyId === `upd-${u.id_perubahan}`} onClick={() => handleVerifyUpd(Number(u.id_perubahan), 'Ditolak')} className="rounded bg-[#991B1B] px-2.5 py-1 text-white font-semibold hover:bg-red-900 disabled:opacity-50">
+                              Tolak
+                            </button>
+                          </>
+                        ) : (
+                          <span className="text-[#64748B]">{String(u.petugas_verifikasi || '-')}</span>
+                        )}
+                      </td>
+                    )}
+                  </tr>
+                ))
               )}
             </tbody>
           </table>
         </div>
       </div>
 
-      {/* Modal Edit Kontak / Status Anggota (Petugas only) */}
-      {editingMember && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="modal-edit-agt-title"
-          className="fixed inset-0 z-40 flex items-center justify-center bg-[#0F172A]/60 p-4"
-        >
-          <form
-            onSubmit={handleSaveEdit}
-            className="w-full max-w-md rounded-lg border border-[#CBD5E1] bg-white p-6 shadow-xl space-y-4"
-          >
-            <h3 id="modal-edit-agt-title" className="text-base font-bold text-[#1E3A8A] border-b border-[#CBD5E1] pb-2">
-              Perbarui Data Anggota (<span className="font-ledger">{editingMember.no_anggota}</span>)
-            </h3>
-            <div>
-              <label className="block text-xs font-semibold text-[#0F172A] mb-1">Nama Anggota</label>
-              <input type="text" readOnly className="input-readonly" value={editingMember.nama} />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-[#0F172A] mb-1">No. Telepon / HP *</label>
-              <input
-                type="text"
-                className="input-editable font-ledger"
-                value={editTelp}
-                onChange={(e) => setEditTelp(e.target.value)}
-                required
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-[#0F172A] mb-1">Email Aktif</label>
-              <input
-                type="email"
-                className="input-editable"
-                value={editEmail}
-                onChange={(e) => setEditEmail(e.target.value)}
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-[#0F172A] mb-1">Status Keanggotaan</label>
-              <select
-                className="input-editable"
-                value={editStatus}
-                onChange={(e) => setEditStatus(e.target.value as 'Aktif' | 'Non-Aktif')}
-              >
-                <option value="Aktif">Aktif</option>
-                <option value="Non-Aktif">Non-Aktif</option>
-              </select>
-            </div>
-            <div className="flex justify-end gap-2 pt-2">
-              <button
-                type="button"
-                onClick={() => setEditingMember(null)}
-                className="rounded-md border border-[#CBD5E1] bg-white px-4 py-2 min-h-[42px] text-xs font-semibold text-[#0F172A] hover:bg-[#EFF4FA]"
-              >
-                Batal
-              </button>
-              <button
-                type="submit"
-                disabled={editSaving}
-                className="rounded-md bg-[#1E3A8A] px-5 py-2 min-h-[42px] text-xs font-semibold text-white hover:bg-[#1E40AF] disabled:opacity-60"
-              >
-                {editSaving ? 'Menyimpan...' : 'Simpan Perubahan'}
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
-
       <DocumentModal
-        open={Boolean(docPayload)}
-        code="O1"
-        payload={docPayload}
+        open={Boolean(docModal)}
+        code={docModal?.code || 'O-1'}
+        payload={docModal?.payload || null}
         policy={policy}
-        onClose={() => setDocPayload(null)}
+        onClose={() => setDocModal(null)}
       />
     </div>
   );

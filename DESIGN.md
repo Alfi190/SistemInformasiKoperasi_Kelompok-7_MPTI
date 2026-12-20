@@ -1,6 +1,6 @@
 # DESIGN.md: Arah Desain Antarmuka SI Koperasi Karyawan PT ABC
 
-> **Design Read:** Membaca proyek ini sebagai aplikasi web operasional keuangan koperasi karyawan (multi-peran Petugas, Pengurus, Anggota) untuk PT ABC Padang, Sumatera Barat, dengan bahasa visual **Arsip Biru & Putih (*Crisp Institutional Blue & White Ledger*)**, dial **ENERGY 2 / RHYTHM 2 / MOTION 1**.
+> **Design Read:** Membaca proyek ini sebagai aplikasi web operasional keuangan koperasi karyawan (multi-peran Pengurus, Manajer, Anggota) untuk PT ABC Padang, Sumatera Barat, dengan bahasa visual **Arsip Biru & Putih (*Crisp Institutional Blue & White Ledger*)**, dial **ENERGY 2 / RHYTHM 2 / MOTION 1**.
 
 ## 1. Prinsip Utama & Batasan Mutlak (Zero Functional Regression)
 
@@ -42,7 +42,7 @@ Seluruh pasangan warna di bawah memenuhi standar minimal `4.5:1` untuk teks norm
 ## 4. Tipografi & Penjajaran Angka
 
 1. **Font Tunggal Selaras (`Plus Jakarta Sans`):** Seluruh antarmuka — mulai dari judul halaman, menu navigasi, label formulir, tombol, tabel, hingga kode dokumen dan nominal Rupiah — menggunakan satu keluarga huruf `Plus Jakarta Sans` yang bersih, berkarakter khas Indonesia/modern, namun tetap familiar dan nyaman dibaca di aplikasi operasional.
-2. **Penjajaran Angka (`tabular-nums` / `tnum`):** Kelas `.font-ledger` mewarisi `Plus Jakarta Sans` yang sama namun mengaktifkan `font-variant-numeric: tabular-nums` dan `font-feature-settings: "tnum" 1` agar nilai mata uang (`Rp ...`), NIP, nomor transaksi (`AGT-`, `PJ-`, `SP-`), tanggal, dan kode dokumen (`[I1]`..`[I6]`, `[O1]`..`[O9]`) tetap lurus vertikal di tabel tanpa berganti jenis font.
+2. **Penjajaran Angka (`tabular-nums` / `tnum`):** Kelas `.font-ledger` mewarisi `Plus Jakarta Sans` yang sama namun mengaktifkan `font-variant-numeric: tabular-nums` dan `font-feature-settings: "tnum" 1` agar nilai mata uang (`Rp ...`), NIP, nomor transaksi (`AGT-`, `PJ-`, `SP-`), tanggal, dan kode dokumen (`[I-1]`..`[I-7]`, `[O-1]`..`[O-8]`) tetap lurus vertikal di tabel tanpa berganti jenis font.
 
 ---
 
@@ -51,8 +51,8 @@ Seluruh pasangan warna di bawah memenuhi standar minimal `4.5:1` untuk teks norm
 1. **One Focal Point per Screen (Titik Fokus Tunggal):**
    - Di `DashboardPage` dan `SaldoKoperasiPage`, ringkasan terpenting ditampilkan dalam satu panel utama yang menonjol (`border-t-4 border-t-[#1E3A8A]` + angka besar), disertai 3 metrik pendukung ringkas yang lebih tenang. Tidak lagi memakai 4 kartu berukuran sama dengan 4 warna atas berbeda.
 2. **Motif Identitas "Ledger Rule & Stamp" (Garis Arsip & Cap Dokumen):**
-   - Header tiap formulir `[I1]`-`[I6]` dan tabel memakai garis atas `border-t-2 border-t-[#1E3A8A]` di atas panel putih dengan header tabel `#EFF4FA` bertinta `#334155`.
-   - Kode input/output (`[I1]`, `[O4]`, status verifikasi) menggunakan gaya cap administrasi bersudut tegas (`rounded-xs` / `2px`), **bukan** kapsul pill `rounded-full`.
+   - Header tiap formulir `[I-1]`-`[I-7]` dan tabel memakai garis atas `border-t-2 border-t-[#1E3A8A]` di atas panel putih dengan header tabel `#EFF4FA` bertinta `#334155`.
+   - Kode input/output (`[I-1]`, `[O-4]`, status verifikasi) menggunakan gaya cap administrasi bersudut tegas (`rounded-xs` / `2px`), **bukan** kapsul pill `rounded-full`.
 3. **Skala Radius Terkendali (`R-11`):**
    - `2px` (`rounded-xs`): Cap status, kode dokumen, dan tag kategori tabel.
    - `6px` (`rounded-md`): Tombol aksi, kolom input formulir, dan item navigasi.

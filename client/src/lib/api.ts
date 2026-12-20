@@ -2,22 +2,26 @@ const TOKEN_KEY = 'koperasi_pt_abc_token';
 const USER_KEY = 'koperasi_pt_abc_user';
 
 export function getToken(): string | null {
-  return localStorage.getItem(TOKEN_KEY);
+  return sessionStorage.getItem(TOKEN_KEY);
 }
 
 export function setAuthSession(token: string, user: unknown): void {
-  localStorage.setItem(TOKEN_KEY, token);
-  localStorage.setItem(USER_KEY, JSON.stringify(user));
+  sessionStorage.setItem(TOKEN_KEY, token);
+  sessionStorage.setItem(USER_KEY, JSON.stringify(user));
+  localStorage.removeItem(TOKEN_KEY);
+  localStorage.removeItem(USER_KEY);
 }
 
 export function clearAuthSession(): void {
+  sessionStorage.removeItem(TOKEN_KEY);
+  sessionStorage.removeItem(USER_KEY);
   localStorage.removeItem(TOKEN_KEY);
   localStorage.removeItem(USER_KEY);
 }
 
 export function getStoredUser<T>(): T | null {
   try {
-    const raw = localStorage.getItem(USER_KEY);
+    const raw = sessionStorage.getItem(USER_KEY);
     return raw ? (JSON.parse(raw) as T) : null;
   } catch {
     return null;
@@ -154,14 +158,55 @@ export async function downloadAuthenticatedFile(url: string, fallbackFilename: s
   setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
 }
 
+export function todayLocalIso(): string {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function inferAttachmentMime(filename: string, rawType: string): string {
+  if (rawType && rawType !== 'application/octet-stream') return rawType;
+  const ext = filename.split('.').pop()?.toLowerCase() || '';
+  if (ext === 'pdf') return 'application/pdf';
+  if (ext === 'png') return 'image/png';
+  if (ext === 'jpg' || ext === 'jpeg') return 'image/jpeg';
+  if (ext === 'webp') return 'image/webp';
+  return rawType || 'application/octet-stream';
+}
+
 export async function openAuthenticatedAttachment(filename: string): Promise<void> {
+  // Jangan pakai fitur 'noopener,noreferrer' di window.open karena membuat return value selalu null
+  // (tab about:blank terbuka tapi tidak pernah diarahkan ke blob URL).
+  const win = window.open('about:blank', '_blank');
+  if (win) {
+    try {
+      win.opener = null;
+      win.document.title = `Memuat ${filename}...`;
+      win.document.body.innerHTML =
+        '<p style="font-family:system-ui,sans-serif;padding:24px;color:#334155">Memuat dokumen...</p>';
+    } catch {
+      // Abaikan jika browser membatasi akses DOM tab baru
+    }
+  }
+
   const token = getToken();
   const headers = new Headers();
   if (token) {
     headers.set('Authorization', `Bearer ${token}`);
   }
-  const res = await fetch(`/api/uploads/${encodeURIComponent(filename)}`, { headers });
+
+  let res: Response;
+  try {
+    res = await fetch(`/api/uploads/${encodeURIComponent(filename)}`, { headers });
+  } catch (err) {
+    win?.close();
+    throw err;
+  }
+
   if (!res.ok) {
+    win?.close();
     const text = await res.text();
     let msg = `Berkas lampiran tidak dapat dibuka (${res.status})`;
     try {
@@ -172,8 +217,22 @@ export async function openAuthenticatedAttachment(filename: string): Promise<voi
     }
     throw new Error(msg);
   }
-  const blob = await res.blob();
+
+  const rawBlob = await res.blob();
+  const mime = inferAttachmentMime(filename, rawBlob.type);
+  const blob = mime !== rawBlob.type ? new Blob([rawBlob], { type: mime }) : rawBlob;
   const objectUrl = URL.createObjectURL(blob);
-  window.open(objectUrl, '_blank', 'noopener,noreferrer');
-  setTimeout(() => URL.revokeObjectURL(objectUrl), 60_000);
+
+  if (win && !win.closed) {
+    win.location.replace(objectUrl);
+  } else {
+    const a = document.createElement('a');
+    a.href = objectUrl;
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  }
+  setTimeout(() => URL.revokeObjectURL(objectUrl), 300_000);
 }

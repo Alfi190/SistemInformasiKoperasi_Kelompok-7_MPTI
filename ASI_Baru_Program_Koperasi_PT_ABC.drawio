@@ -28,37 +28,37 @@
         <mxCell id="c105" value="Anggota / Calon Anggota" style="html=1;whiteSpace=wrap;fontStyle=1;fontSize=14.5;fillColor=#ffffff;strokeColor=#000000;strokeWidth=2;" vertex="1" parent="1">
           <mxGeometry x="204" y="19" width="190" height="71" as="geometry" />
         </mxCell>
-        <mxCell id="c105b" value="Petugas Koperasi&lt;br&gt;&lt;i style='font-weight:normal;font-size:12px'&gt;(operasional &amp; verifikasi)&lt;/i&gt;" style="html=1;whiteSpace=wrap;fontStyle=1;fontSize=14.5;fillColor=#ffffff;strokeColor=#000000;strokeWidth=2;" vertex="1" parent="1">
+        <mxCell id="c105b" value="Pengurus&lt;br&gt;&lt;i style='font-weight:normal;font-size:12px'&gt;(operasional &amp; verifikasi)&lt;/i&gt;" style="html=1;whiteSpace=wrap;fontStyle=1;fontSize=14.5;fillColor=#ffffff;strokeColor=#000000;strokeWidth=2;" vertex="1" parent="1">
           <mxGeometry x="394" y="19" width="190" height="71" as="geometry" />
         </mxCell>
         <mxCell id="c106" value="Sistem Informasi Koperasi&lt;br&gt;&lt;i style='font-weight:normal;font-size:12px'&gt;(Web + SQLite + SSE Real-Time + Audit)&lt;/i&gt;" style="html=1;whiteSpace=wrap;fontStyle=1;fontSize=14.5;fillColor=#ffffff;strokeColor=#000000;strokeWidth=2;" vertex="1" parent="1">
           <mxGeometry x="584" y="19" width="570" height="71" as="geometry" />
         </mxCell>
-        <mxCell id="c107" value="Pimpinan&lt;br&gt;&lt;i style='font-weight:normal;font-size:12px'&gt;(Keputusan, Kebijakan &amp; Akun)&lt;/i&gt;" style="html=1;whiteSpace=wrap;fontStyle=1;fontSize=14.5;fillColor=#ffffff;strokeColor=#000000;strokeWidth=2;" vertex="1" parent="1">
+        <mxCell id="c107" value="Manajer&lt;br&gt;&lt;i style='font-weight:normal;font-size:12px'&gt;(Keputusan, Kebijakan &amp; Akun)&lt;/i&gt;" style="html=1;whiteSpace=wrap;fontStyle=1;fontSize=14.5;fillColor=#ffffff;strokeColor=#000000;strokeWidth=2;" vertex="1" parent="1">
           <mxGeometry x="1154" y="19" width="190" height="71" as="geometry" />
         </mxCell>
         <mxCell id="c108" value="Sistem Penggajian&lt;br&gt;&lt;i style='font-weight:normal;font-size:12px'&gt;(sistem eksternal)&lt;/i&gt;" style="html=1;whiteSpace=wrap;fontStyle=1;fontSize=14.5;fillColor=#d9d9d9;strokeColor=#000000;strokeWidth=2;" vertex="1" parent="1">
           <mxGeometry x="1344" y="19" width="380" height="71" as="geometry" />
         </mxCell>
-        <mxCell id="b1" value="1. Verifikasi pegawai (SI Personalia 45 data) &amp; pendaftaran anggota [I1] -&gt; [O1]: cek NIP, 6 field terpisah, magic bytes, aktivasi &amp; SSE" style="html=1;align=left;spacingLeft=8;verticalAlign=middle;fontStyle=3;fontSize=14;fillColor=#cfcfcf;strokeColor=#000000;strokeWidth=1;" vertex="1" parent="1">
+        <mxCell id="b1" value="1. Verifikasi pegawai (SI Personalia 45 data) &amp; pendaftaran anggota [I-1] -&gt; [O-1]: cek NIP, 6 field terpisah, magic bytes, aktivasi &amp; SSE" style="html=1;align=left;spacingLeft=8;verticalAlign=middle;fontStyle=3;fontSize=14;fillColor=#cfcfcf;strokeColor=#000000;strokeWidth=1;" vertex="1" parent="1">
           <mxGeometry x="14" y="100" width="1710" height="34" as="geometry" />
         </mxCell>
-        <mxCell id="b2" value="2. Pengelolaan simpanan: Potong Gaji Simp. Pokok &amp; Wajib [I2] -&gt; [O2] (pegawai aktif + cek gaji) &amp; Simpanan Sukarela [I3] -&gt; [O3] (+ antrean &amp; SSE)" style="html=1;align=left;spacingLeft=8;verticalAlign=middle;fontStyle=3;fontSize=14;fillColor=#cfcfcf;strokeColor=#000000;strokeWidth=1;" vertex="1" parent="1">
+        <mxCell id="b2" value="2. Pengelolaan simpanan: Potong Gaji Simp. Pokok &amp; Wajib [I-2] -&gt; [O-2] (pegawai aktif + cek gaji) &amp; Simpanan Sukarela [I-3] -&gt; [O-3] (+ antrean &amp; SSE)" style="html=1;align=left;spacingLeft=8;verticalAlign=middle;fontStyle=3;fontSize=14;fillColor=#cfcfcf;strokeColor=#000000;strokeWidth=1;" vertex="1" parent="1">
           <mxGeometry x="14" y="660" width="1710" height="34" as="geometry" />
         </mxCell>
-        <mxCell id="b3" value="3. Perhitungan &amp; pemantauan saldo [O4]: agregasi real-time, plafon kelipatan 200%-500% (default 300%/3x simpanan) &amp; isolasi RBAC 3 peran" style="html=1;align=left;spacingLeft=8;verticalAlign=middle;fontStyle=3;fontSize=14;fillColor=#cfcfcf;strokeColor=#000000;strokeWidth=1;" vertex="1" parent="1">
+        <mxCell id="b3" value="3. Perhitungan &amp; pemantauan saldo [O-8]: agregasi real-time, plafon kelipatan 80% (default 80%/3x simpanan) &amp; isolasi RBAC 3 peran" style="html=1;align=left;spacingLeft=8;verticalAlign=middle;fontStyle=3;fontSize=14;fillColor=#cfcfcf;strokeColor=#000000;strokeWidth=1;" vertex="1" parent="1">
           <mxGeometry x="14" y="1295" width="1710" height="34" as="geometry" />
         </mxCell>
-        <mxCell id="b4" value="4. Pengelolaan pinjaman [I4] -&gt; [O5]: validasi real-time plafon 3x, kas, 35% THP, guard pegawai aktif, keputusan Pimpinan, klausul HRD &amp; SSE" style="html=1;align=left;spacingLeft=8;verticalAlign=middle;fontStyle=3;fontSize=14;fillColor=#cfcfcf;strokeColor=#000000;strokeWidth=1;" vertex="1" parent="1">
+        <mxCell id="b4" value="4. Pengelolaan pinjaman [I-4] -&gt; [O-4]: validasi real-time plafon 3x, kas, 35% THP, guard pegawai aktif, keputusan Manajer, klausul HRD &amp; SSE" style="html=1;align=left;spacingLeft=8;verticalAlign=middle;fontStyle=3;fontSize=14;fillColor=#cfcfcf;strokeColor=#000000;strokeWidth=1;" vertex="1" parent="1">
           <mxGeometry x="14" y="1781" width="1710" height="34" as="geometry" />
         </mxCell>
-        <mxCell id="b5" value="5. Integrasi Sistem Penggajian untuk cicilan [I5] -&gt; [O6]: tarik tunggal (guard manual, early &amp; pegawai aktif) &amp; Batch Potong Gaji Bulanan (+ SSE)" style="html=1;align=left;spacingLeft=8;verticalAlign=middle;fontStyle=3;fontSize=14;fillColor=#cfcfcf;strokeColor=#000000;strokeWidth=1;" vertex="1" parent="1">
+        <mxCell id="b5" value="5. Integrasi Sistem Penggajian untuk cicilan [I-5] -&gt; [O-6]: tarik tunggal (guard manual, early &amp; pegawai aktif) &amp; Batch Potong Gaji Bulanan (+ SSE)" style="html=1;align=left;spacingLeft=8;verticalAlign=middle;fontStyle=3;fontSize=14;fillColor=#cfcfcf;strokeColor=#000000;strokeWidth=1;" vertex="1" parent="1">
           <mxGeometry x="14" y="2706" width="1710" height="34" as="geometry" />
         </mxCell>
-        <mxCell id="b6" value="6. Pembayaran cicilan terkonfirmasi / manual / pelunasan dipercepat &amp; HRD [I6] -&gt; [O7]: verifikasi Petugas (reset bila tolak), sisa pinjaman &amp; SSE" style="html=1;align=left;spacingLeft=8;verticalAlign=middle;fontStyle=3;fontSize=14;fillColor=#cfcfcf;strokeColor=#000000;strokeWidth=1;" vertex="1" parent="1">
+        <mxCell id="b6" value="6. Pembayaran cicilan terkonfirmasi / manual / pelunasan dipercepat &amp; HRD [I-5] -&gt; [O-5]: verifikasi Pengurus (reset bila tolak), sisa pinjaman &amp; SSE" style="html=1;align=left;spacingLeft=8;verticalAlign=middle;fontStyle=3;fontSize=14;fillColor=#cfcfcf;strokeColor=#000000;strokeWidth=1;" vertex="1" parent="1">
           <mxGeometry x="14" y="3146" width="1710" height="34" as="geometry" />
         </mxCell>
-        <mxCell id="b7" value="7. Dokumen &amp; laporan keluaran [O8] &amp; [O9] (PDF &amp; Excel): klausul HRD [O8], rekap [O9] (+ mutasi), pengesahan &amp; catatan perbaikan Pimpinan ke Petugas" style="html=1;align=left;spacingLeft=8;verticalAlign=middle;fontStyle=3;fontSize=14;fillColor=#cfcfcf;strokeColor=#000000;strokeWidth=1;" vertex="1" parent="1">
+        <mxCell id="b7" value="7. Dokumen &amp; laporan keluaran [O-8] &amp; [O-8] (PDF &amp; Excel): klausul HRD [O-8], rekap [O-8] (+ mutasi), pengesahan &amp; catatan perbaikan Manajer ke Pengurus" style="html=1;align=left;spacingLeft=8;verticalAlign=middle;fontStyle=3;fontSize=14;fillColor=#cfcfcf;strokeColor=#000000;strokeWidth=1;" vertex="1" parent="1">
           <mxGeometry x="14" y="3636" width="1710" height="34" as="geometry" />
         </mxCell>
         <mxCell id="b8" value="8. Hak akses RBAC 3 peran, kebijakan (2x-5x &amp; 35% THP), penyelesaian resign via Simpanan + HRD, notifikasi real-time SSE, pop-up &amp; audit trail" style="html=1;align=left;spacingLeft=8;verticalAlign=middle;fontStyle=3;fontSize=14;fillColor=#cfcfcf;strokeColor=#000000;strokeWidth=1;" vertex="1" parent="1">
@@ -67,7 +67,7 @@
         <mxCell id="s1_db_peg" value="Basis Data Pegawai &amp; Dept&lt;br&gt;(45 Pegawai Padang)" style="whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.2;shape=cylinder3;boundedLbl=1;size=8;backgroundOutline=1;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="1">
           <mxGeometry x="31" y="152" width="156" height="80" as="geometry" />
         </mxCell>
-        <mxCell id="s1_io_reg" value="[I1] Daftar Daring (6 Field Terpisah + KTP &amp; SP)" style="whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.2;shape=parallelogram;perimeter=parallelogramPerimeter;fixedSize=1;size=14;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="1">
+        <mxCell id="s1_io_reg" value="[I-1] Daftar Daring (6 Field Terpisah + KTP &amp; SP)" style="whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.2;shape=parallelogram;perimeter=parallelogramPerimeter;fixedSize=1;size=14;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="1">
           <mxGeometry x="221" y="152" width="156" height="86" as="geometry" />
         </mxCell>
         <mxCell id="s1_p_cek" value="Cek NIP Pegawai Aktif &amp; Magic Bytes" style="whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.2;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="1">
@@ -76,7 +76,7 @@
         <mxCell id="s1_p_pers" value="Verifikasi Pegawai Aktif&lt;br&gt;(Tolak Non-Aktif)" style="whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.2;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="1">
           <mxGeometry x="31" y="268" width="156" height="78" as="geometry" />
         </mxCell>
-        <mxCell id="s1_p_pet" value="Periksa [I1] &amp; KTP / Input Langsung / Aktivasi" style="whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.2;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="1">
+        <mxCell id="s1_p_pet" value="Periksa [I-1] &amp; KTP / Input Langsung / Aktivasi" style="whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.2;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="1">
           <mxGeometry x="411" y="264" width="156" height="84" as="geometry" />
         </mxCell>
         <mxCell id="s1_io_peg" value="Data Pegawai (No. AGT, Nama, TTL, Dept, Jabatan)" style="whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.2;shape=parallelogram;perimeter=parallelogramPerimeter;fixedSize=1;size=14;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="1">
@@ -94,13 +94,13 @@
         <mxCell id="s1_db_agt" value="Tabel anggota, user &amp;&lt;br&gt;notifikasi (Aktif / Pending)" style="whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.2;shape=cylinder3;boundedLbl=1;size=8;backgroundOutline=1;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="1">
           <mxGeometry x="981" y="388" width="156" height="80" as="geometry" />
         </mxCell>
-        <mxCell id="s1_doc_o1" value="[O1] Kartu Keanggotaan Aktif (Lembar 1)" style="whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.2;shape=document;boundedLbl=1;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="1">
+        <mxCell id="s1_doc_o1" value="[O-1] Kartu Keanggotaan Aktif (Lembar 1)" style="whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.2;shape=document;boundedLbl=1;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="1">
           <mxGeometry x="221" y="514" width="156" height="86" as="geometry" />
         </mxCell>
-        <mxCell id="s1_doc_ars" value="[O1] Arsip Keanggotaan&lt;br&gt;(Lembar 2 - Kode: N)" style="whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.2;shape=document;boundedLbl=1;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="1">
+        <mxCell id="s1_doc_ars" value="[O-1] Arsip Keanggotaan&lt;br&gt;(Lembar 2 - Kode: N)" style="whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.2;shape=document;boundedLbl=1;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="1">
           <mxGeometry x="411" y="514" width="156" height="86" as="geometry" />
         </mxCell>
-        <mxCell id="s1_note" value="Catatan [I1]:&lt;br&gt;• Daftar Daring: SP Pending -&gt; notif SSE Petugas&lt;br&gt;• Input Petugas: langsung Aktif &amp; Terverifikasi" style="shape=note;whiteSpace=wrap;html=1;backgroundOutline=1;size=10;fillColor=#f9f9f9;strokeColor=#000000;strokeWidth=1;dashed=1;fontSize=11;align=left;spacingLeft=8;spacingTop=4;spacingRight=6;fontFamily=Helvetica;" vertex="1" parent="1">
+        <mxCell id="s1_note" value="Catatan [I-1]:&lt;br&gt;• Daftar Daring: SP Pending -&gt; notif SSE Pengurus&lt;br&gt;• Input Pengurus: langsung Aktif &amp; Terverifikasi" style="shape=note;whiteSpace=wrap;html=1;backgroundOutline=1;size=10;fillColor=#f9f9f9;strokeColor=#000000;strokeWidth=1;dashed=1;fontSize=11;align=left;spacingLeft=8;spacingTop=4;spacingRight=6;fontFamily=Helvetica;" vertex="1" parent="1">
           <mxGeometry x="601" y="500" width="156" height="142" as="geometry" />
         </mxCell>
         <mxCell id="s1_db_simp" value="Tabel simpanan&lt;br&gt;(SP Pokok Awal)" style="whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.2;shape=cylinder3;boundedLbl=1;size=8;backgroundOutline=1;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="1">
@@ -109,7 +109,7 @@
         <mxCell id="s1_db_log" value="Tabel log_aktivitas&lt;br&gt;(SI_PERSONALIA &amp; SISTEM)" style="whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.2;shape=cylinder3;boundedLbl=1;size=8;backgroundOutline=1;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="1">
           <mxGeometry x="981" y="514" width="156" height="82" as="geometry" />
         </mxCell>
-        <mxCell id="s2_io_ss" value="[I3] Bukti Setor Simp. Sukarela + Magic Bytes" style="whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.2;shape=parallelogram;perimeter=parallelogramPerimeter;fixedSize=1;size=14;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="1">
+        <mxCell id="s2_io_ss" value="[I-3] Bukti Setor Simp. Sukarela + Magic Bytes" style="whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.2;shape=parallelogram;perimeter=parallelogramPerimeter;fixedSize=1;size=14;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="1">
           <mxGeometry x="221" y="712" width="156" height="84" as="geometry" />
         </mxCell>
         <mxCell id="s2_db_agt" value="Tabel anggota&lt;br&gt;(Anggota &amp; Pegawai Aktif)" style="whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.2;shape=cylinder3;boundedLbl=1;size=8;backgroundOutline=1;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="1">
@@ -121,13 +121,13 @@
         <mxCell id="s2_db_gaji" value="Tabel pegawai&lt;br&gt;(gaji_bersih &amp; potongan)" style="whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.2;shape=cylinder3;boundedLbl=1;size=8;backgroundOutline=1;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="1">
           <mxGeometry x="1551" y="712" width="156" height="82" as="geometry" />
         </mxCell>
-        <mxCell id="s2_p_pet" value="Tarik Batch [I2] &amp; Antrean Verifikasi [I3]" style="whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.2;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="1">
+        <mxCell id="s2_p_pet" value="Tarik Batch [I-2] &amp; Antrean Verifikasi [I-3]" style="whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.2;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="1">
           <mxGeometry x="411" y="832" width="156" height="88" as="geometry" />
         </mxCell>
         <mxCell id="s2_db_js" value="Tabel jenis_simpanan&lt;br&gt;(SP, SW, SS)" style="whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.2;shape=cylinder3;boundedLbl=1;size=8;backgroundOutline=1;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="1">
           <mxGeometry x="791" y="836" width="156" height="74" as="geometry" />
         </mxCell>
-        <mxCell id="s2_io_i2" value="[I2] Daftar Potong Gaji SP/SW + Cukup Gaji" style="whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.2;shape=parallelogram;perimeter=parallelogramPerimeter;fixedSize=1;size=14;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="1">
+        <mxCell id="s2_io_i2" value="[I-2] Daftar Potong Gaji SP/SW + Cukup Gaji" style="whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.2;shape=parallelogram;perimeter=parallelogramPerimeter;fixedSize=1;size=14;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="1">
           <mxGeometry x="1361" y="832" width="156" height="82" as="geometry" />
         </mxCell>
         <mxCell id="s2_io_ver" value="Data Simpanan Terverifikasi / Ditolak" style="whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.2;shape=parallelogram;perimeter=parallelogramPerimeter;fixedSize=1;size=14;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="1">
@@ -139,10 +139,10 @@
         <mxCell id="s2_p_proc" value="Transaksi Atomik (Skip Gaji Kurang), Saldo &amp; SSE" style="whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.2;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="1">
           <mxGeometry x="791" y="958" width="156" height="88" as="geometry" />
         </mxCell>
-        <mxCell id="s2_doc_o23" value="[O2] Bukti Potongan SP/SW &amp;&lt;br&gt;[O3] Kuitansi Sukarela" style="whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.2;shape=document;boundedLbl=1;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="1">
+        <mxCell id="s2_doc_o23" value="[O-2] Bukti Potongan SP/SW &amp;&lt;br&gt;[O-3] Kuitansi Sukarela" style="whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.2;shape=document;boundedLbl=1;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="1">
           <mxGeometry x="221" y="1134" width="156" height="88" as="geometry" />
         </mxCell>
-        <mxCell id="s2_doc_ars" value="[O2]/[O3] Arsip Simpanan&lt;br&gt;(Lembar 2 - Kode: D)" style="whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.2;shape=document;boundedLbl=1;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="1">
+        <mxCell id="s2_doc_ars" value="[O-2]/[O-3] Arsip Simpanan&lt;br&gt;(Lembar 2 - Kode: D)" style="whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.2;shape=document;boundedLbl=1;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="1">
           <mxGeometry x="411" y="1134" width="156" height="84" as="geometry" />
         </mxCell>
         <mxCell id="s2_db_simp" value="Tabel simpanan&lt;br&gt;(SP, SW, SS + status)" style="whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.2;shape=cylinder3;boundedLbl=1;size=8;backgroundOutline=1;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="1">
@@ -160,22 +160,22 @@
         <mxCell id="s3_db_cic" value="Tabel cicilan&lt;br&gt;(status = Lunas)" style="whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.2;shape=cylinder3;boundedLbl=1;size=8;backgroundOutline=1;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="1">
           <mxGeometry x="981" y="1348" width="156" height="74" as="geometry" />
         </mxCell>
-        <mxCell id="s3_note" value="Rumus Saldo [O4]:&lt;br&gt;• Simp = Σ(SP+SW+SS)&lt;br&gt;• Plafon = Simp × 300% (3x)&lt;br&gt;• Sisa Pinj = Pinj - ΣPokok&lt;br&gt;• Kas = Total Simp + ΣCicilan - ΣPinj Cair" style="shape=note;whiteSpace=wrap;html=1;backgroundOutline=1;size=10;fillColor=#f9f9f9;strokeColor=#000000;strokeWidth=1;dashed=1;fontSize=11;align=left;spacingLeft=8;spacingTop=4;spacingRight=6;fontFamily=Helvetica;" vertex="1" parent="1">
+        <mxCell id="s3_note" value="Rumus Saldo [O-8]:&lt;br&gt;• Simp = Σ(SP+SW+SS)&lt;br&gt;• Plafon = Simp × 80%&lt;br&gt;• Sisa Pinj = Pinj - ΣPokok&lt;br&gt;• Kas = Total Simp + ΣCicilan - ΣPinj Cair" style="shape=note;whiteSpace=wrap;html=1;backgroundOutline=1;size=10;fillColor=#f9f9f9;strokeColor=#000000;strokeWidth=1;dashed=1;fontSize=11;align=left;spacingLeft=8;spacingTop=4;spacingRight=6;fontFamily=Helvetica;" vertex="1" parent="1">
           <mxGeometry x="601" y="1454" width="156" height="164" as="geometry" />
         </mxCell>
         <mxCell id="s3_p_calc" value="Hitung Saldo, Plafon 3x, Sisa Piutang &amp; Saldo Kas" style="whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.2;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="1">
           <mxGeometry x="791" y="1460" width="156" height="88" as="geometry" />
         </mxCell>
-        <mxCell id="s3_doc_agt" value="[O4] Saldo Pribadi &amp; Plafon 3x Anggota (RBAC)" style="whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.2;shape=document;boundedLbl=1;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="1">
+        <mxCell id="s3_doc_agt" value="[O-8] Saldo Pribadi &amp; Plafon 3x Anggota (RBAC)" style="whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.2;shape=document;boundedLbl=1;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="1">
           <mxGeometry x="221" y="1644" width="156" height="84" as="geometry" />
         </mxCell>
-        <mxCell id="s3_doc_pet" value="[O4] Rekap Saldo Anggota &amp; Kas Koperasi" style="whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.2;shape=document;boundedLbl=1;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="1">
+        <mxCell id="s3_doc_pet" value="[O-8] Rekap Saldo Anggota &amp; Kas Koperasi" style="whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.2;shape=document;boundedLbl=1;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="1">
           <mxGeometry x="411" y="1644" width="156" height="84" as="geometry" />
         </mxCell>
-        <mxCell id="s3_doc_pim" value="[O4] Laporan Saldo Kas Koperasi" style="whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.2;shape=document;boundedLbl=1;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="1">
+        <mxCell id="s3_doc_pim" value="[O-8] Laporan Saldo Kas Koperasi" style="whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.2;shape=document;boundedLbl=1;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="1">
           <mxGeometry x="1171" y="1644" width="156" height="84" as="geometry" />
         </mxCell>
-        <mxCell id="s4_p_isi" value="Cek Plafon 3x, Kas &amp; Isi Form [I4] Real-Time" style="whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.2;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="1">
+        <mxCell id="s4_p_isi" value="Cek Plafon 3x, Kas &amp; Isi Form [I-4] Real-Time" style="whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.2;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="1">
           <mxGeometry x="221" y="1832" width="156" height="84" as="geometry" />
         </mxCell>
         <mxCell id="s4_p_pre" value="Prefill Saldo, Plafon 3x, Kapasitas 35% &amp; Pegawai" style="whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.2;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="1">
@@ -184,19 +184,19 @@
         <mxCell id="s4_db_gaji" value="Tabel pegawai&lt;br&gt;(Slip Gaji, Status &amp; Potongan)" style="whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.2;shape=cylinder3;boundedLbl=1;size=8;backgroundOutline=1;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="1">
           <mxGeometry x="1551" y="1832" width="156" height="82" as="geometry" />
         </mxCell>
-        <mxCell id="s4_io_i4" value="[I4] Form Pinjaman (Nominal, Tenor, Dokumen)" style="whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.2;shape=parallelogram;perimeter=parallelogramPerimeter;fixedSize=1;size=14;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="1">
+        <mxCell id="s4_io_i4" value="[I-4] Form Pinjaman (Nominal, Tenor, Dokumen)" style="whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.2;shape=parallelogram;perimeter=parallelogramPerimeter;fixedSize=1;size=14;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="1">
           <mxGeometry x="221" y="1950" width="156" height="86" as="geometry" />
         </mxCell>
-        <mxCell id="s4_p_pet1" value="Terima [I4], Cek Berkas &amp; Minta Cek Slip Gaji" style="whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.2;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="1">
+        <mxCell id="s4_p_pet1" value="Terima [I-4], Cek Berkas &amp; Minta Cek Slip Gaji" style="whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.2;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="1">
           <mxGeometry x="411" y="1950" width="156" height="86" as="geometry" />
         </mxCell>
         <mxCell id="s4_p_gaji" value="Cek Pegawai Aktif, Slip Gaji &amp; Potongan" style="whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.2;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="1">
           <mxGeometry x="1361" y="1950" width="156" height="86" as="geometry" />
         </mxCell>
-        <mxCell id="s4_io_ver" value="Data Permohonan Terverifikasi ([I4])" style="whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.2;shape=parallelogram;perimeter=parallelogramPerimeter;fixedSize=1;size=14;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="1">
+        <mxCell id="s4_io_ver" value="Data Permohonan Terverifikasi ([I-4])" style="whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.2;shape=parallelogram;perimeter=parallelogramPerimeter;fixedSize=1;size=14;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="1">
           <mxGeometry x="411" y="2074" width="156" height="78" as="geometry" />
         </mxCell>
-        <mxCell id="s4_db_ket" value="Ketentuan Koperasi&lt;br&gt;(Plafon 2x-5x/300%, Bunga)" style="whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.2;shape=cylinder3;boundedLbl=1;size=8;backgroundOutline=1;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="1">
+        <mxCell id="s4_db_ket" value="Ketentuan Koperasi&lt;br&gt;(Plafon 2x-5x/80%, Bunga)" style="whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.2;shape=cylinder3;boundedLbl=1;size=8;backgroundOutline=1;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="1">
           <mxGeometry x="601" y="2074" width="156" height="80" as="geometry" />
         </mxCell>
         <mxCell id="s4_db_pinj_cek" value="Tabel pinjaman&lt;br&gt;(Cek Sisa Plafon Kumulatif)" style="whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.2;shape=cylinder3;boundedLbl=1;size=8;backgroundOutline=1;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="1">
@@ -205,7 +205,7 @@
         <mxCell id="s4_io_slip" value="Hasil Cek Slip Gaji (Angsuran ≤ 35% THP)" style="whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.2;shape=parallelogram;perimeter=parallelogramPerimeter;fixedSize=1;size=14;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="1">
           <mxGeometry x="1361" y="2074" width="156" height="80" as="geometry" />
         </mxCell>
-        <mxCell id="s4_note" value="Syarat Pinjaman [I4]:&lt;br&gt;• Plafon 200%-500% (3x)&lt;br&gt;• Pokok+Pending ≤ Plafon&lt;br&gt;• Angsuran ≤ 35% THP&lt;br&gt;• Nominal ≤ Saldo Kas&lt;br&gt;• Pegawai Aktif&lt;br&gt;• Resign: Simp. + HRD" style="shape=note;whiteSpace=wrap;html=1;backgroundOutline=1;size=10;fillColor=#f9f9f9;strokeColor=#000000;strokeWidth=1;dashed=1;fontSize=11;align=left;spacingLeft=8;spacingTop=4;spacingRight=6;fontFamily=Helvetica;" vertex="1" parent="1">
+        <mxCell id="s4_note" value="Syarat Pinjaman [I-4]:&lt;br&gt;• Plafon 80% (3x)&lt;br&gt;• Pokok+Pending ≤ Plafon&lt;br&gt;• Angsuran ≤ 35% THP&lt;br&gt;• Nominal ≤ Saldo Kas&lt;br&gt;• Pegawai Aktif&lt;br&gt;• Resign: Simp. + HRD" style="shape=note;whiteSpace=wrap;html=1;backgroundOutline=1;size=10;fillColor=#f9f9f9;strokeColor=#000000;strokeWidth=1;dashed=1;fontSize=11;align=left;spacingLeft=8;spacingTop=4;spacingRight=6;fontFamily=Helvetica;" vertex="1" parent="1">
           <mxGeometry x="601" y="2186" width="156" height="204" as="geometry" />
         </mxCell>
         <mxCell id="s4_p_eval" value="Validasi Plafon 3x, Kas, 35% THP, Pegawai &amp; SSE" style="whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.2;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="1">
@@ -223,10 +223,10 @@
         <mxCell id="s4_p_dec" value="Putuskan Pinjaman: Disetujui / Ditolak" style="whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.2;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="1">
           <mxGeometry x="1171" y="2324" width="156" height="86" as="geometry" />
         </mxCell>
-        <mxCell id="s4_doc_tol" value="[O5] SK Penolakan Pinjaman (+ Alasan)" style="whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.2;shape=document;boundedLbl=1;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="1">
+        <mxCell id="s4_doc_tol" value="[O-4] SK Penolakan Pinjaman (+ Alasan)" style="whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.2;shape=document;boundedLbl=1;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="1">
           <mxGeometry x="221" y="2458" width="156" height="84" as="geometry" />
         </mxCell>
-        <mxCell id="s4_doc_ars" value="[O5] Arsip SK &amp; Pencairan&lt;br&gt;(Lembar 2 - Kode: N)" style="whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.2;shape=document;boundedLbl=1;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="1">
+        <mxCell id="s4_doc_ars" value="[O-4] Arsip SK &amp; Pencairan&lt;br&gt;(Lembar 2 - Kode: N)" style="whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.2;shape=document;boundedLbl=1;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="1">
           <mxGeometry x="411" y="2458" width="156" height="84" as="geometry" />
         </mxCell>
         <mxCell id="s4_db_pinj" value="Tabel pinjaman&lt;br&gt;(Aktif / Ditolak + Snapshot)" style="whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.2;shape=cylinder3;boundedLbl=1;size=8;backgroundOutline=1;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="1">
@@ -235,19 +235,19 @@
         <mxCell id="s4_db_cic" value="Tabel cicilan&lt;br&gt;(Jadwal Angsuran 1..N)" style="whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.2;shape=cylinder3;boundedLbl=1;size=8;backgroundOutline=1;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="1">
           <mxGeometry x="981" y="2458" width="156" height="82" as="geometry" />
         </mxCell>
-        <mxCell id="s4_doc_acc" value="[O5] SK Persetujuan, Pencairan &amp; Klausul HRD" style="whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.2;shape=document;boundedLbl=1;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="1">
+        <mxCell id="s4_doc_acc" value="[O-4] SK Persetujuan, Pencairan &amp; Klausul HRD" style="whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.2;shape=document;boundedLbl=1;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="1">
           <mxGeometry x="221" y="2580" width="156" height="88" as="geometry" />
         </mxCell>
         <mxCell id="s4_db_log" value="Tabel log_aktivitas &amp;&lt;br&gt;notifikasi (Pencairan)" style="whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.2;shape=cylinder3;boundedLbl=1;size=8;backgroundOutline=1;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="1">
           <mxGeometry x="981" y="2580" width="156" height="84" as="geometry" />
         </mxCell>
-        <mxCell id="s5_p_pet" value="Tarik SI Gaji / Batch Potong Gaji Cicilan [I5]" style="whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.2;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="1">
+        <mxCell id="s5_p_pet" value="Tarik SI Gaji / Batch Potong Gaji Cicilan [I-5]" style="whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.2;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="1">
           <mxGeometry x="411" y="2758" width="156" height="86" as="geometry" />
         </mxCell>
         <mxCell id="s5_db_cic" value="Tabel cicilan (Guard Pending, Tempo &amp; Aktif)" style="whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.2;shape=cylinder3;boundedLbl=1;size=8;backgroundOutline=1;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="1">
           <mxGeometry x="601" y="2760" width="156" height="84" as="geometry" />
         </mxCell>
-        <mxCell id="s5_io_i5" value="[I5] Pengajuan Potong Cicilan (Pegawai Aktif)" style="whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.2;shape=parallelogram;perimeter=parallelogramPerimeter;fixedSize=1;size=14;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="1">
+        <mxCell id="s5_io_i5" value="[I-5] Pengajuan Potong Cicilan (Pegawai Aktif)" style="whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.2;shape=parallelogram;perimeter=parallelogramPerimeter;fixedSize=1;size=14;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="1">
           <mxGeometry x="981" y="2758" width="156" height="86" as="geometry" />
         </mxCell>
         <mxCell id="s5_p_gaji" value="Cek Pegawai Aktif, Kecukupan Gaji &amp; Potong" style="whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.2;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="1">
@@ -262,10 +262,10 @@
         <mxCell id="s5_io_res" value="Konfirmasi Gaji (Cukup / Kurang / Resign-&gt;I6)" style="whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.2;shape=parallelogram;perimeter=parallelogramPerimeter;fixedSize=1;size=14;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="1">
           <mxGeometry x="1361" y="2888" width="156" height="84" as="geometry" />
         </mxCell>
-        <mxCell id="s5_doc_agt" value="[O6] Info Potongan Tertunda / Bukti Gaji" style="whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.2;shape=document;boundedLbl=1;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="1">
+        <mxCell id="s5_doc_agt" value="[O-6] Info Potongan Tertunda / Bukti Gaji" style="whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.2;shape=document;boundedLbl=1;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="1">
           <mxGeometry x="221" y="3018" width="156" height="84" as="geometry" />
         </mxCell>
-        <mxCell id="s5_doc_pet" value="[O6] Daftar Potongan Tertunda (Kode: D)" style="whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.2;shape=document;boundedLbl=1;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="1">
+        <mxCell id="s5_doc_pet" value="[O-6] Daftar Potongan Tertunda (Kode: D)" style="whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.2;shape=document;boundedLbl=1;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="1">
           <mxGeometry x="411" y="3018" width="156" height="84" as="geometry" />
         </mxCell>
         <mxCell id="s5_db_stat" value="Tabel cicilan (Terkonfirmasi / Belum Terlaksana)" style="whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.2;shape=cylinder3;boundedLbl=1;size=8;backgroundOutline=1;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="1">
@@ -274,13 +274,13 @@
         <mxCell id="s5_db_log" value="Tabel log_aktivitas &amp;&lt;br&gt;notifikasi (SI_PENGGAJIAN)" style="whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.2;shape=cylinder3;boundedLbl=1;size=8;backgroundOutline=1;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="1">
           <mxGeometry x="981" y="3018" width="156" height="82" as="geometry" />
         </mxCell>
-        <mxCell id="s6_io_i6" value="[I6] Bukti Manual / Pelunasan Dipercepat &amp; HRD" style="whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.2;shape=parallelogram;perimeter=parallelogramPerimeter;fixedSize=1;size=14;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="1">
+        <mxCell id="s6_io_i6" value="[I-5] Bukti Manual / Pelunasan Dipercepat &amp; HRD" style="whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.2;shape=parallelogram;perimeter=parallelogramPerimeter;fixedSize=1;size=14;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="1">
           <mxGeometry x="221" y="3198" width="156" height="86" as="geometry" />
         </mxCell>
-        <mxCell id="s6_p_pet" value="Verifikasi Manual [I6] (Setujui / Tolak -&gt; Reset)" style="whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.2;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="1">
+        <mxCell id="s6_p_pet" value="Verifikasi Manual [I-5] (Setujui / Tolak -&gt; Reset)" style="whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.2;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="1">
           <mxGeometry x="411" y="3198" width="156" height="86" as="geometry" />
         </mxCell>
-        <mxCell id="s6_io_ver" value="Data Bayar Terverifikasi&lt;br&gt;([I5] / [I6] / HRD)" style="whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.2;shape=parallelogram;perimeter=parallelogramPerimeter;fixedSize=1;size=14;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="1">
+        <mxCell id="s6_io_ver" value="Data Bayar Terverifikasi&lt;br&gt;([I-5] / [I-5] / HRD)" style="whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.2;shape=parallelogram;perimeter=parallelogramPerimeter;fixedSize=1;size=14;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="1">
           <mxGeometry x="601" y="3200" width="156" height="82" as="geometry" />
         </mxCell>
         <mxCell id="s6_db_pinj" value="Tabel pinjaman &amp; cicilan&lt;br&gt;(Sisa Pokok &amp; Cicilan)" style="whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.2;shape=cylinder3;boundedLbl=1;size=8;backgroundOutline=1;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="1">
@@ -292,10 +292,10 @@
         <mxCell id="s6_p_upd" value="Catat Cicilan Lunas, Kurangi Sisa, Kas &amp; SSE" style="whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.2;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="1">
           <mxGeometry x="791" y="3334" width="156" height="88" as="geometry" />
         </mxCell>
-        <mxCell id="s6_doc_agt" value="[O7] Kuitansi Cicilan &amp; Sisa Pinjaman (Lembar 1)" style="whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.2;shape=document;boundedLbl=1;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="1">
+        <mxCell id="s6_doc_agt" value="[O-5] Kuitansi Cicilan &amp; Sisa Pinjaman (Lembar 1)" style="whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.2;shape=document;boundedLbl=1;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="1">
           <mxGeometry x="221" y="3508" width="156" height="86" as="geometry" />
         </mxCell>
-        <mxCell id="s6_doc_ars" value="[O7] Arsip Kuitansi Cicilan&lt;br&gt;(Lembar 2 - Kode: N)" style="whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.2;shape=document;boundedLbl=1;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="1">
+        <mxCell id="s6_doc_ars" value="[O-5] Arsip Kuitansi Cicilan&lt;br&gt;(Lembar 2 - Kode: N)" style="whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.2;shape=document;boundedLbl=1;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="1">
           <mxGeometry x="411" y="3508" width="156" height="86" as="geometry" />
         </mxCell>
         <mxCell id="s6_db_cic" value="Tabel cicilan &amp; pinjaman&lt;br&gt;(Lunas &amp; No. Kuitansi)" style="whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.2;shape=cylinder3;boundedLbl=1;size=8;backgroundOutline=1;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="1">
@@ -307,28 +307,28 @@
         <mxCell id="s7_db_all" value="Basis Data Transaksi (anggota, simp, pinj, cic)" style="whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.2;shape=cylinder3;boundedLbl=1;size=8;backgroundOutline=1;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="1">
           <mxGeometry x="601" y="3690" width="156" height="82" as="geometry" />
         </mxCell>
-        <mxCell id="s7_p_gen" value="Susun [O8], [O9] (+ Mutasi Periode) &amp; PDF/XLSX" style="whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.2;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="1">
+        <mxCell id="s7_p_gen" value="Susun [O-8], [O-8] (+ Mutasi Periode) &amp; PDF/XLSX" style="whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.2;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="1">
           <mxGeometry x="791" y="3690" width="156" height="88" as="geometry" />
         </mxCell>
         <mxCell id="s7_db_log" value="Tabel log_aktivitas &amp;&lt;br&gt;Riwayat Saldo Koperasi" style="whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.2;shape=cylinder3;boundedLbl=1;size=8;backgroundOutline=1;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="1">
           <mxGeometry x="981" y="3690" width="156" height="82" as="geometry" />
         </mxCell>
-        <mxCell id="s7_doc_o8" value="[O8] Laporan Pinjaman, Cicilan &amp; Klausul HRD" style="whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.2;shape=document;boundedLbl=1;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="1">
+        <mxCell id="s7_doc_o8" value="[O-8] Laporan Pinjaman, Cicilan &amp; Klausul HRD" style="whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.2;shape=document;boundedLbl=1;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="1">
           <mxGeometry x="221" y="3820" width="156" height="86" as="geometry" />
         </mxCell>
-        <mxCell id="s7_p_pet" value="Susun, Cetak [O8]/[O9] &amp; Terima Catatan Revisi" style="whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.2;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="1">
+        <mxCell id="s7_p_pet" value="Susun, Cetak [O-8]/[O-8] &amp; Terima Catatan Revisi" style="whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.2;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="1">
           <mxGeometry x="411" y="3820" width="156" height="84" as="geometry" />
         </mxCell>
-        <mxCell id="s7_io_o9" value="[O9] Draf Laporan Operasional &amp; Rekap" style="whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.2;shape=parallelogram;perimeter=parallelogramPerimeter;fixedSize=1;size=14;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="1">
+        <mxCell id="s7_io_o9" value="[O-8] Draf Laporan Operasional &amp; Rekap" style="whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.2;shape=parallelogram;perimeter=parallelogramPerimeter;fixedSize=1;size=14;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="1">
           <mxGeometry x="1171" y="3820" width="156" height="82" as="geometry" />
         </mxCell>
-        <mxCell id="s7_doc_o9_ars" value="[O9] Arsip Laporan / Catatan Revisi (Lembar 2)" style="whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.2;shape=document;boundedLbl=1;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="1">
+        <mxCell id="s7_doc_o9_ars" value="[O-8] Arsip Laporan / Catatan Revisi (Lembar 2)" style="whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.2;shape=document;boundedLbl=1;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="1">
           <mxGeometry x="411" y="3948" width="156" height="86" as="geometry" />
         </mxCell>
-        <mxCell id="s7_p_pim" value="Periksa, Isi Catatan &amp; Sahkan / Revisi [O9]" style="whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.2;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="1">
+        <mxCell id="s7_p_pim" value="Periksa, Isi Catatan &amp; Sahkan / Revisi [O-8]" style="whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.2;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="1">
           <mxGeometry x="1171" y="3950" width="156" height="84" as="geometry" />
         </mxCell>
-        <mxCell id="s7_doc_o9_fin" value="[O9] Laporan Disahkan / Catatan Revisi + SSE" style="whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.2;shape=document;boundedLbl=1;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="1">
+        <mxCell id="s7_doc_o9_fin" value="[O-8] Laporan Disahkan / Catatan Revisi + SSE" style="whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.2;shape=document;boundedLbl=1;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="1">
           <mxGeometry x="981" y="3948" width="156" height="86" as="geometry" />
         </mxCell>
         <mxCell id="s8_io_resign" value="Update Status Pegawai&lt;br&gt;(Resign / Non-Aktif HRD)" style="whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.2;shape=parallelogram;perimeter=parallelogramPerimeter;fixedSize=1;size=14;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="1">
@@ -349,10 +349,10 @@
         <mxCell id="s8_io_sse_agt" value="Notifikasi Real-Time SSE &amp; Pop-up (Anggota)" style="whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.2;shape=parallelogram;perimeter=parallelogramPerimeter;fixedSize=1;size=14;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="1">
           <mxGeometry x="221" y="4330" width="156" height="86" as="geometry" />
         </mxCell>
-        <mxCell id="s8_io_sse_pet" value="Notifikasi SSE Verifikasi &amp; Resign HRD (Petugas)" style="whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.2;shape=parallelogram;perimeter=parallelogramPerimeter;fixedSize=1;size=14;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="1">
+        <mxCell id="s8_io_sse_pet" value="Notifikasi SSE Verifikasi &amp; Resign HRD (Pengurus)" style="whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.2;shape=parallelogram;perimeter=parallelogramPerimeter;fixedSize=1;size=14;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="1">
           <mxGeometry x="411" y="4330" width="156" height="86" as="geometry" />
         </mxCell>
-        <mxCell id="s8_note" value="Pengaman &amp; SSE:&lt;br&gt;• Plafon 200%-500% (3x)&lt;br&gt;• Angsuran ≤ 35% THP&lt;br&gt;• Resign: Simp. + HRD&lt;br&gt;• SSE klik ke data" style="shape=note;whiteSpace=wrap;html=1;backgroundOutline=1;size=10;fillColor=#f9f9f9;strokeColor=#000000;strokeWidth=1;dashed=1;fontSize=11;align=left;spacingLeft=8;spacingTop=4;spacingRight=6;fontFamily=Helvetica;" vertex="1" parent="1">
+        <mxCell id="s8_note" value="Pengaman &amp; SSE:&lt;br&gt;• Plafon 80% (3x)&lt;br&gt;• Angsuran ≤ 35% THP&lt;br&gt;• Resign: Simp. + HRD&lt;br&gt;• SSE klik ke data" style="shape=note;whiteSpace=wrap;html=1;backgroundOutline=1;size=10;fillColor=#f9f9f9;strokeColor=#000000;strokeWidth=1;dashed=1;fontSize=11;align=left;spacingLeft=8;spacingTop=4;spacingRight=6;fontFamily=Helvetica;" vertex="1" parent="1">
           <mxGeometry x="601" y="4324" width="156" height="150" as="geometry" />
         </mxCell>
         <mxCell id="s8_doc_hrd" value="[HRD] Rincian Potong Simpanan &amp; Pesangon Resign" style="whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.2;shape=document;boundedLbl=1;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="1">
@@ -364,7 +364,7 @@
         <mxCell id="s8_io_hrd_pgj" value="Potong Pesangon &amp; Gaji Terakhir via HRD" style="whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.2;shape=parallelogram;perimeter=parallelogramPerimeter;fixedSize=1;size=14;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="1">
           <mxGeometry x="1361" y="4330" width="156" height="88" as="geometry" />
         </mxCell>
-        <mxCell id="e_1" value="kirim [I1] + KTP" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;endArrow=open;endFill=0;endSize=8;strokeWidth=1.2;strokeColor=#000000;fontSize=11.5;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="s1_io_reg" target="s1_p_cek">
+        <mxCell id="e_1" value="kirim [I-1] + KTP" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;endArrow=open;endFill=0;endSize=8;strokeWidth=1.2;strokeColor=#000000;fontSize=11.5;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="s1_io_reg" target="s1_p_cek">
           <mxGeometry relative="1" as="geometry"><Array as="points">
             <mxPoint x="394" y="195" />
             <mxPoint x="394" y="192" />
@@ -423,7 +423,7 @@
             <mxPoint x="964" y="555" />
           </Array></mxGeometry>
         </mxCell>
-        <mxCell id="e_13" value="arsip [O1]" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;endArrow=open;endFill=0;endSize=8;strokeWidth=1.2;strokeColor=#000000;fontSize=11.5;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="s1_p_save" target="s1_doc_ars">
+        <mxCell id="e_13" value="arsip [O-1]" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;endArrow=open;endFill=0;endSize=8;strokeWidth=1.2;strokeColor=#000000;fontSize=11.5;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="s1_p_save" target="s1_doc_ars">
           <mxGeometry relative="1" as="geometry"><Array as="points">
             <mxPoint x="772" y="486" />
             <mxPoint x="489" y="486" />
@@ -448,14 +448,14 @@
         <mxCell id="e_17" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;endArrow=open;endFill=0;endSize=8;strokeWidth=1.2;strokeColor=#000000;fontSize=11.5;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="s2_p_pg" target="s2_io_i2">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="e_18" value="tarik [I2]" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;endArrow=open;endFill=0;endSize=8;dashed=1;strokeWidth=2;strokeColor=#000000;fontSize=11.5;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="s2_io_i2" target="s2_p_pet">
+        <mxCell id="e_18" value="tarik [I-2]" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;endArrow=open;endFill=0;endSize=8;dashed=1;strokeWidth=2;strokeColor=#000000;fontSize=11.5;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="s2_io_i2" target="s2_p_pet">
           <mxGeometry relative="1" as="geometry"><Array as="points">
             <mxPoint x="1344" y="810" />
             <mxPoint x="580" y="810" />
             <mxPoint x="580" y="876" />
           </Array></mxGeometry>
         </mxCell>
-        <mxCell id="e_19" value="setor [I3]" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;endArrow=open;endFill=0;endSize=8;strokeWidth=1.2;strokeColor=#000000;fontSize=11.5;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="s2_io_ss" target="s2_p_pet">
+        <mxCell id="e_19" value="setor [I-3]" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;endArrow=open;endFill=0;endSize=8;strokeWidth=1.2;strokeColor=#000000;fontSize=11.5;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="s2_io_ss" target="s2_p_pet">
           <mxGeometry relative="1" as="geometry"><Array as="points">
             <mxPoint x="299" y="876" />
           </Array></mxGeometry>
@@ -482,7 +482,7 @@
             <mxPoint x="1059" y="1002" />
           </Array></mxGeometry>
         </mxCell>
-        <mxCell id="e_25" value="cetak [O2]/[O3]" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;endArrow=open;endFill=0;endSize=8;strokeWidth=1.2;strokeColor=#000000;fontSize=11.5;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="s2_p_proc" target="s2_doc_ars">
+        <mxCell id="e_25" value="cetak [O-2]/[O-3]" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;endArrow=open;endFill=0;endSize=8;strokeWidth=1.2;strokeColor=#000000;fontSize=11.5;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="s2_p_proc" target="s2_doc_ars">
           <mxGeometry relative="1" as="geometry"><Array as="points">
             <mxPoint x="869" y="1114" />
             <mxPoint x="489" y="1114" />
@@ -521,7 +521,7 @@
             <mxPoint x="489" y="1628" />
           </Array></mxGeometry>
         </mxCell>
-        <mxCell id="e_32" value="ke Pimpinan" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;endArrow=open;endFill=0;endSize=8;strokeWidth=1.2;strokeColor=#000000;fontSize=11.5;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="s3_p_calc" target="s3_doc_pim">
+        <mxCell id="e_32" value="ke Manajer" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;endArrow=open;endFill=0;endSize=8;strokeWidth=1.2;strokeColor=#000000;fontSize=11.5;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="s3_p_calc" target="s3_doc_pim">
           <mxGeometry relative="1" as="geometry"><Array as="points">
             <mxPoint x="869" y="1628" />
             <mxPoint x="1249" y="1628" />
@@ -596,7 +596,7 @@
             <mxPoint x="869" y="2300" />
           </Array></mxGeometry>
         </mxCell>
-        <mxCell id="e_49" value="tolak [O5]" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;endArrow=open;endFill=0;endSize=8;strokeWidth=1.2;strokeColor=#000000;fontSize=11.5;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="s4_p_tol" target="s4_doc_tol">
+        <mxCell id="e_49" value="tolak [O-4]" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;endArrow=open;endFill=0;endSize=8;strokeWidth=1.2;strokeColor=#000000;fontSize=11.5;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="s4_p_tol" target="s4_doc_tol">
           <mxGeometry relative="1" as="geometry"><Array as="points">
             <mxPoint x="869" y="2436" />
             <mxPoint x="299" y="2436" />
@@ -621,7 +621,7 @@
             <mxPoint x="964" y="2622" />
           </Array></mxGeometry>
         </mxCell>
-        <mxCell id="e_54" value="terbit [O5]" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;endArrow=open;endFill=0;endSize=8;strokeWidth=1.2;strokeColor=#000000;fontSize=11.5;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="s4_p_cair" target="s4_doc_ars">
+        <mxCell id="e_54" value="terbit [O-4]" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;endArrow=open;endFill=0;endSize=8;strokeWidth=1.2;strokeColor=#000000;fontSize=11.5;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="s4_p_cair" target="s4_doc_ars">
           <mxGeometry relative="1" as="geometry"><Array as="points">
             <mxPoint x="964" y="2420" />
             <mxPoint x="489" y="2420" />
@@ -638,7 +638,7 @@
         <mxCell id="e_56" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;endArrow=open;endFill=0;endSize=8;strokeWidth=1.2;strokeColor=#000000;fontSize=11.5;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="s5_db_cic" target="s5_p_pet">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="e_57" value="kirim [I5]" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;endArrow=open;endFill=0;endSize=8;strokeWidth=1.2;strokeColor=#000000;fontSize=11.5;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="s5_p_pet" target="s5_io_i5">
+        <mxCell id="e_57" value="kirim [I-5]" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;endArrow=open;endFill=0;endSize=8;strokeWidth=1.2;strokeColor=#000000;fontSize=11.5;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="s5_p_pet" target="s5_io_i5">
           <mxGeometry relative="1" as="geometry"><Array as="points">
             <mxPoint x="489" y="2742" />
             <mxPoint x="1059" y="2742" />
@@ -651,7 +651,7 @@
             <mxPoint x="772" y="2931" />
           </Array></mxGeometry>
         </mxCell>
-        <mxCell id="e_59" value="tarik SI Gaji [I5]" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;endArrow=open;endFill=0;endSize=8;dashed=1;strokeWidth=2;strokeColor=#000000;fontSize=11.5;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="s5_io_i5" target="s5_p_gaji">
+        <mxCell id="e_59" value="tarik SI Gaji [I-5]" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;endArrow=open;endFill=0;endSize=8;dashed=1;strokeWidth=2;strokeColor=#000000;fontSize=11.5;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="s5_io_i5" target="s5_p_gaji">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
         <mxCell id="e_60" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;endArrow=open;endFill=0;endSize=8;strokeWidth=1.2;strokeColor=#000000;fontSize=11.5;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="s5_db_gaji" target="s5_p_gaji">
@@ -671,7 +671,7 @@
             <mxPoint x="1059" y="2931" />
           </Array></mxGeometry>
         </mxCell>
-        <mxCell id="e_65" value="gaji kurang [O6]" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;endArrow=open;endFill=0;endSize=8;strokeWidth=1.2;strokeColor=#000000;fontSize=11.5;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="s5_p_val" target="s5_doc_pet">
+        <mxCell id="e_65" value="gaji kurang [O-6]" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;endArrow=open;endFill=0;endSize=8;strokeWidth=1.2;strokeColor=#000000;fontSize=11.5;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="s5_p_val" target="s5_doc_pet">
           <mxGeometry relative="1" as="geometry"><Array as="points">
             <mxPoint x="772" y="2994" />
             <mxPoint x="489" y="2994" />
@@ -707,7 +707,7 @@
             <mxPoint x="1059" y="3378" />
           </Array></mxGeometry>
         </mxCell>
-        <mxCell id="e_73" value="terbit [O7]" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;endArrow=open;endFill=0;endSize=8;strokeWidth=1.2;strokeColor=#000000;fontSize=11.5;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="s6_p_upd" target="s6_doc_ars">
+        <mxCell id="e_73" value="terbit [O-5]" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;endArrow=open;endFill=0;endSize=8;strokeWidth=1.2;strokeColor=#000000;fontSize=11.5;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="s6_p_upd" target="s6_doc_ars">
           <mxGeometry relative="1" as="geometry"><Array as="points">
             <mxPoint x="869" y="3490" />
             <mxPoint x="489" y="3490" />
@@ -737,7 +737,7 @@
             <mxPoint x="489" y="3798" />
           </Array></mxGeometry>
         </mxCell>
-        <mxCell id="e_79" value="ajukan [O9]" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;endArrow=open;endFill=0;endSize=8;strokeWidth=1.2;strokeColor=#000000;fontSize=11.5;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="s7_p_pet" target="s7_io_o9">
+        <mxCell id="e_79" value="ajukan [O-8]" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;endArrow=open;endFill=0;endSize=8;strokeWidth=1.2;strokeColor=#000000;fontSize=11.5;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="s7_p_pet" target="s7_io_o9">
           <mxGeometry relative="1" as="geometry"><Array as="points">
             <mxPoint x="584" y="3922" />
             <mxPoint x="1249" y="3922" />

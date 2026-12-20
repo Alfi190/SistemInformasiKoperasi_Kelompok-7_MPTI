@@ -16,15 +16,17 @@ export interface PolicyConfig {
   plafon_persen: number;
   rasio_gaji_maks_persen: number;
   bunga_default_persen: number;
+  metode_perhitungan_default: 'Flat' | 'Tanpa Jasa';
   kop_surat: KopSuratConfig;
 }
 
 const DEFAULT_POLICY: PolicyConfig = {
   simpanan_pokok: 100000,
   simpanan_wajib: 50000,
-  plafon_persen: 300,
+  plafon_persen: 80,
   rasio_gaji_maks_persen: 35,
   bunga_default_persen: 1,
+  metode_perhitungan_default: 'Flat',
   kop_surat: {
     nama_koperasi: 'KOPERASI KARYAWAN PT. ABC',
     badan_hukum: 'Badan Hukum No. 518/BH/XII.4/KOP/2020',
@@ -61,20 +63,24 @@ export function validatePolicyInput(next: PolicyConfig): void {
     [Number.isFinite(next.simpanan_pokok) && next.simpanan_pokok > 0, 'Simpanan Pokok harus lebih besar dari Rp 0.'],
     [Number.isFinite(next.simpanan_wajib) && next.simpanan_wajib > 0, 'Simpanan Wajib harus lebih besar dari Rp 0.'],
     [
-      Number.isFinite(next.plafon_persen) && next.plafon_persen >= 200 && next.plafon_persen <= 500,
-      'Plafon maksimal pinjaman (kelipatan simpanan) harus antara 200% (2x) sampai 500% (5x) total simpanan.',
+      Number.isFinite(next.plafon_persen) && next.plafon_persen > 0 && next.plafon_persen <= 100,
+      'Plafon maksimal pinjaman harus antara 1% sampai 100% dari saldo simpanan anggota (bawaan: 80%).',
     ],
     [
       Number.isFinite(next.rasio_gaji_maks_persen) &&
         next.rasio_gaji_maks_persen > 0 &&
         next.rasio_gaji_maks_persen <= 50,
-      'Batas angsuran terhadap gaji bersih (Take Home Pay) harus antara 1% sampai 50% (standar Kopkar: 30% - 35%).',
+      'Batas angsuran terhadap gaji bersih harus antara 1% sampai 50% (bawaan: 35%).',
     ],
     [
       Number.isFinite(next.bunga_default_persen) &&
         next.bunga_default_persen >= 0 &&
         next.bunga_default_persen <= 100,
-      'Bunga / jasa default harus antara 0% sampai 100%.',
+      'Jasa/bunga default harus antara 0% sampai 100% per bulan.',
+    ],
+    [
+      ['Flat', 'Tanpa Jasa'].includes(next.metode_perhitungan_default),
+      'Metode perhitungan jasa wajib Flat atau Tanpa Jasa.',
     ],
     [Boolean(next.kop_surat?.nama_koperasi?.trim()), 'Nama koperasi pada kop surat wajib diisi.'],
   ];
@@ -94,6 +100,10 @@ export function updatePolicy(partial: Partial<PolicyConfig>): PolicyConfig {
     plafon_persen: Number(partial.plafon_persen ?? current.plafon_persen),
     rasio_gaji_maks_persen: Number(partial.rasio_gaji_maks_persen ?? current.rasio_gaji_maks_persen),
     bunga_default_persen: Number(partial.bunga_default_persen ?? current.bunga_default_persen),
+    metode_perhitungan_default:
+      partial.metode_perhitungan_default === 'Tanpa Jasa' || partial.metode_perhitungan_default === 'Flat'
+        ? partial.metode_perhitungan_default
+        : current.metode_perhitungan_default,
     kop_surat: {
       ...current.kop_surat,
       ...(partial.kop_surat || {}),

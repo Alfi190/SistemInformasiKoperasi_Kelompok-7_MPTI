@@ -78,20 +78,56 @@
 }
 
 @media print {
-  body * {
-    visibility: hidden;
+  @page {
+    size: A4 portrait;
+    margin: 12mm;
   }
-  #printable-document,
-  #printable-document * {
-    visibility: visible;
+  html,
+  body,
+  #root {
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  body:has(#printable-document) *:not(:has(#printable-document)):not(#printable-document):not(#printable-document *) {
+    display: none !important;
+  }
+  body:has(#printable-document) *:has(#printable-document) {
+    position: static !important;
+    display: block !important;
+    inset: auto !important;
+    width: 100% !important;
+    max-width: none !important;
+    height: auto !important;
+    max-height: none !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    background: #ffffff !important;
+    overflow: visible !important;
+    transform: none !important;
   }
   #printable-document {
-    position: absolute;
-    left: 0;
-    top: 0;
-    width: 100%;
-    padding: 12mm;
-    background: #ffffff;
+    position: static !important;
+    display: block !important;
+    width: 100% !important;
+    max-height: none !important;
+    height: auto !important;
+    overflow: visible !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+  }
+  #printable-document tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  #printable-document thead {
+    display: table-header-group;
   }
   .no-print {
     display: none !important;

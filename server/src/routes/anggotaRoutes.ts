@@ -1,772 +1,875 @@
 import { Router } from 'express';
 import bcrypt from 'bcryptjs';
-import { db, runInTransaction } from '../db/database.js';
-import { requireAuth, requireRole, resolveOperatorPetugasId, type AuthedRequest } from '../middleware/auth.js';
+import { assertPeriodOpen, db, getNowIso, getTodayIso, isValidIsoDate, nextDocNumber, runInTransaction } from '../db/database.js';
+import { requireAuth, requireRole, revokeUserTokens, type AuthedRequest } from '../middleware/auth.js';
 import { upload, cleanupUploadedFiles, verifyUploadedMagicBytes } from '../middleware/upload.js';
-import { getMemberBalances } from '../services/balanceService.js';
-import { recordLog } from '../services/logService.js';
-import { notifyMember, notifyRole } from '../services/notificationService.js';
+import {
+  clearRegistrationSecret,
+  getRegistrationMeta,
+  linkRegistrationMember,
+  registerFileOwner,
+  saveRegistrationMeta,
+  saveSimpananFile,
+} from '../services/fileMetaService.js';
+import { createCashTransaction, getMemberBalances } from '../services/balanceService.js';
+import { broadcastRefresh } from '../services/notificationService.js';
 import { getPolicy } from '../services/policyService.js';
 
 const router = Router();
 
 const registerUpload = upload.fields([
-  { name: 'lampiran_ktp', maxCount: 1 },
-  { name: 'bukti_simpanan_pokok', maxCount: 1 },
+  { name: 'berkas_ktp_file', maxCount: 1 },
+  { name: 'pas_foto_file', maxCount: 1 },
+  { name: 'bukti_sp_file', maxCount: 1 },
 ]);
 
-function nextSpTxNumber(): string {
-  const year = String(new Date().getFullYear());
-  const row = db
-    .prepare(`SELECT MAX(CAST(substr(no_transaksi, -4) AS INTEGER)) AS max_seq FROM simpanan WHERE no_transaksi LIKE ?`)
-    .get(`SP-${year}-%`) as { max_seq: number | null } | undefined;
-  const seq = Number(row?.max_seq || 0) + 1;
-  return `SP-${year}-${String(seq).padStart(4, '0')}`;
-}
+const ALLOWED_UPDATE_FIELDS = new Set([
+  'nama_lengkap',
+  'tempat_lahir',
+  'tgl_lahir',
+  'jenis_kelamin',
+  'unit_kerja',
+  'jabatan',
+  'alamat',
+  'no_hp',
+  'email',
+]);
 
-function getDefaultPetugasId(): number {
-  const row = db
-    .prepare(`SELECT id_petugas FROM petugas WHERE peran = 'Petugas' ORDER BY id_petugas ASC LIMIT 1`)
-    .get() as { id_petugas: number } | undefined;
-  return row?.id_petugas || 2;
-}
+// Public policy endpoint (used on LoginPage / I-1 form)
+router.get('/public/policy', (_req, res) => {
+  res.json({ policy: getPolicy() });
+});
 
-function derivePeriodeFromDate(isoDate: string): string {
-  const m = isoDate.match(/^(\d{4})-(\d{2})-/);
-  if (m) return `${m[2]}/${m[1]}`;
-  const now = new Date();
-  return `${String(now.getMonth() + 1).padStart(2, '0')}/${now.getFullYear()}`;
-}
-
-function nextAnggotaNumber(): string {
-  const year = String(new Date().getFullYear());
-  const row = db
-    .prepare(`SELECT MAX(CAST(substr(no_anggota, -4) AS INTEGER)) AS max_seq FROM anggota WHERE no_anggota LIKE ?`)
-    .get(`AGT-${year}-%`) as { max_seq: number | null } | undefined;
-  const seq = Number(row?.max_seq || 0) + 1;
-  return `AGT-${year}-${String(seq).padStart(4, '0')}`;
-}
-
-function nextFormulirNumber(): string {
-  const year = String(new Date().getFullYear());
-  const row = db
-    .prepare(`SELECT MAX(CAST(substr(no_formulir, -4) AS INTEGER)) AS max_seq FROM anggota WHERE no_formulir LIKE ?`)
-    .get(`FORM-${year}-%`) as { max_seq: number | null } | undefined;
-  const seq = Number(row?.max_seq || 0) + 1;
-  return `FORM-${year}-${String(seq).padStart(4, '0')}`;
-}
-
-function getSystemUserIdFallback(): number {
-  const row = db.prepare(`SELECT id_user FROM user ORDER BY id_user ASC LIMIT 1`).get() as { id_user: number } | undefined;
-  return row?.id_user || 1;
-}
-
-function getPimpinanName(): string {
-  const row = db
-    .prepare(`SELECT nama_petugas FROM petugas WHERE peran = 'Pimpinan' ORDER BY id_petugas ASC LIMIT 1`)
-    .get() as { nama_petugas: string } | undefined;
-  return row?.nama_petugas || 'Hendra Wijaya';
-}
-
-function handleCheckNip(nipInput: string, actorUserId: number, includeSensitivePii = true) {
-  const nip = nipInput.trim();
-  if (!nip) {
-    return { status: 400, body: { error: 'NIP wajib diisi.' } };
-  }
-
-  const pegawai = db
-    .prepare(`
-      SELECT p.*, d.nama_dept
-      FROM pegawai p
-      JOIN departemen d ON d.kode_dept = p.kode_dept
-      WHERE p.nip = ?
-    `)
-    .get(nip) as
-    | {
-        nip: string;
-        nama: string;
-        tempat_lahir: string;
-        tgl_lahir: string;
-        jenis_kelamin: string;
-        alamat: string;
-        no_telp: string;
-        kode_dept: string;
-        nama_dept: string;
-        jabatan: string;
-        status_pegawai: string;
-        gaji_bersih: number;
-        potongan_berjalan: number;
-        email: string | null;
-      }
-    | undefined;
-
-  if (!pegawai) {
-    recordLog({
-      id_user: actorUserId,
-      aktivitas: 'Verifikasi NIP SI Personalia [I1]',
-      keterangan: `Pencarian NIP ${nip} tidak ditemukan di Basis Data Kepegawaian PT ABC.`,
-      kategori: 'SI_PERSONALIA',
-      referensi_id: nip,
-    });
-    return { status: 404, body: { error: `NIP ${nip} tidak terdaftar pada SI Personalia PT ABC.` } };
-  }
-
-  const safePegawai = includeSensitivePii
-    ? pegawai
-    : {
-        nip: pegawai.nip,
-        nama: pegawai.nama,
-        tempat_lahir: pegawai.tempat_lahir,
-        tgl_lahir: pegawai.tgl_lahir,
-        jenis_kelamin: pegawai.jenis_kelamin,
-        kode_dept: pegawai.kode_dept,
-        nama_dept: pegawai.nama_dept,
-        jabatan: pegawai.jabatan,
-        no_telp: pegawai.no_telp,
-        email: pegawai.email,
-        status_pegawai: pegawai.status_pegawai,
-      };
-
-  if (pegawai.status_pegawai !== 'Aktif') {
-    recordLog({
-      id_user: actorUserId,
-      aktivitas: 'Penolakan NIP Non-Aktif SI Personalia [I1/RB-01]',
-      keterangan: `NIP ${nip} (${pegawai.nama}) berstatus Non-Aktif. Pendaftaran anggota ditolak otomatis.`,
-      kategori: 'SI_PERSONALIA',
-      referensi_id: nip,
-    });
-    return {
-      status: 400,
-      body: {
-        error: `Ditolak (RB-01): Pegawai ${pegawai.nama} (NIP ${nip}) berstatus Non-Aktif pada SI Personalia PT ABC.`,
-        pegawai: safePegawai,
-      },
-    };
-  }
-
-  const existing = db.prepare(`SELECT no_anggota FROM anggota WHERE nip = ?`).get(nip) as
-    | { no_anggota: string }
-    | undefined;
-
-  recordLog({
-    id_user: actorUserId,
-    aktivitas: 'Verifikasi NIP SI Personalia [I1]',
-    keterangan: `NIP ${nip} (${pegawai.nama} - ${pegawai.nama_dept}) terverifikasi Aktif dari SI Personalia.`,
-    kategori: 'SI_PERSONALIA',
-    referensi_id: nip,
-  });
-
-  return {
-    status: 200,
-    body: {
-      valid: true,
-      already_member: Boolean(existing),
-      existing_no_anggota: existing?.no_anggota || null,
-      preview_no_anggota: existing ? existing.no_anggota : nextAnggotaNumber(),
-      preview_no_formulir: nextFormulirNumber(),
-      pegawai: safePegawai,
-    },
-  };
-}
-
-function handleRegisterMember(
-  body: {
-    nip?: string;
-    nik_ktp?: string;
-    no_telp?: string;
-    email?: string;
-    tgl_daftar?: string;
-    password?: string;
-    cara_bayar_simpok?: string;
-    nominal_simpok?: string | number;
-    no_referensi_simpok?: string;
-    bank_asal_simpok?: string;
-    konfirmasi_simpok?: string | boolean;
-  },
-  files: { ktpFile?: Express.Multer.File; buktiSimpokFile?: Express.Multer.File },
-  actorUserId: number | null,
-  actorPetugasId: number | null,
-  isPublicSelfRegister: boolean
-) {
-  const uploadedFiles = [files.ktpFile, files.buktiSimpokFile];
+// Public Self-Registration [I-1] (id_anggota remains NULL until Pengurus verifies!)
+router.post('/public/pendaftaran', registerUpload, verifyUploadedMagicBytes, (req, res) => {
+  const filesMap = req.files as Record<string, Express.Multer.File[]> | undefined;
+  const ktpFile = filesMap?.berkas_ktp_file?.[0];
+  const fotoFile = filesMap?.pas_foto_file?.[0];
+  const spFile = filesMap?.bukti_sp_file?.[0];
   const fail = (status: number, error: string) => {
-    cleanupUploadedFiles(uploadedFiles);
-    return { status, body: { error } };
+    cleanupUploadedFiles([ktpFile, fotoFile, spFile]);
+    res.status(status).json({ error });
   };
 
-  const cleanNip = (body.nip || '').trim();
-  const cleanNik = (body.nik_ktp || '').trim();
-  const cleanTelp = (body.no_telp || '').trim();
-  const cleanDate = (body.tgl_daftar || new Date().toISOString().slice(0, 10)).trim();
-  const rawPassword = (body.password || '').trim();
-
-  if (!cleanNip) {
-    return fail(400, 'NIP Pegawai wajib diisi.');
-  }
-  if (!/^\d{16}$/.test(cleanNik)) {
-    return fail(400, 'NIK / No. KTP wajib berupa 16 digit angka.');
-  }
-  if (!cleanTelp) {
-    return fail(400, 'Nomor HP / Telepon wajib diisi.');
-  }
-  if (isPublicSelfRegister && rawPassword.length < 6) {
-    return fail(400, 'Password akun baru minimal 6 karakter.');
-  }
-  if (!isPublicSelfRegister && rawPassword && rawPassword.length < 6) {
-    return fail(400, 'Password minimal 6 karakter.');
-  }
-
-  if (!files.ktpFile) {
-    return fail(400, 'Unggah berkas scan/foto KTP wajib dilakukan (RB-01).');
-  }
-  const lampiranFilename = files.ktpFile.filename;
-
-  // Validasi Setoran Awal Simpanan Pokok (wajib saat mendaftar anggota baru)
   const policy = getPolicy();
-  const requiredSimpok = Number(policy.simpanan_pokok);
-  const konfirmasiSimpok = body.konfirmasi_simpok === true || body.konfirmasi_simpok === 'true' || body.konfirmasi_simpok === '1';
-  if (!konfirmasiSimpok) {
-    return fail(400, 'Konfirmasi pembayaran setoran awal Simpanan Pokok wajib dicentang saat mendaftar.');
-  }
+  const body = req.body as Record<string, string | undefined>;
+  const nip = (body.nip || '').trim();
+  const nik = (body.nik || '').trim();
+  const nama_lengkap = (body.nama_lengkap || '').trim();
+  const jenis_kelamin = (body.jenis_kelamin || '').trim().toUpperCase();
+  const no_hp = (body.no_hp || '').trim();
+  const email = (body.email || '').trim() || null;
+  const password = (body.password || '').trim();
+  const setujuPotong = body.setuju_potong_gaji === 'true' || body.setuju_potong_gaji === '1';
+  const setujuSpTunai = body.setuju_sp_tunai === 'true' || body.setuju_sp_tunai === '1';
+  const spRef = (body.no_referensi_sp || '').trim() || null;
 
-  const caraBayarSimpok = (body.cara_bayar_simpok || '').trim();
-  if (!['Transfer', 'Tunai', 'Potong Gaji'].includes(caraBayarSimpok)) {
-    return fail(400, 'Metode pembayaran Simpanan Pokok wajib dipilih (Transfer / Tunai / Potong Gaji).');
-  }
-
-  const nominalSimpok = Number(body.nominal_simpok);
-  if (!Number.isFinite(nominalSimpok) || nominalSimpok !== requiredSimpok) {
+  if (!nip) return fail(400, 'NIP Pegawai wajib diisi.');
+  if (!/^\d{16}$/.test(nik)) return fail(400, 'NIK wajib tepat 16 digit angka.');
+  if (!nama_lengkap) return fail(400, 'Nama lengkap sesuai KTP wajib diisi.');
+  if (!['L', 'P'].includes(jenis_kelamin)) return fail(400, 'Jenis kelamin wajib dipilih (L/P).');
+  if (!no_hp) return fail(400, 'Nomor HP wajib diisi.');
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return fail(400, 'Format email tidak valid.');
+  if (password.length < 6) return fail(400, 'Password akun baru minimal 6 karakter.');
+  if (!ktpFile) return fail(400, 'Fotokopi / scan KTP wajib diunggah.');
+  if (!setujuSpTunai) {
     return fail(
       400,
-      `Nominal setoran awal Simpanan Pokok wajib sesuai kebijakan koperasi (Rp ${requiredSimpok.toLocaleString('id-ID')}).`
+      `Konfirmasi pembayaran Simpanan Pokok awal Rp ${policy.simpanan_pokok.toLocaleString('id-ID')} secara Tunai wajib dicentang.`
     );
   }
+  if (!setujuPotong) return fail(400, 'Persetujuan pemotongan gaji Simpanan Wajib bulanan wajib dicentang.');
 
-  const noRefSimpok = (body.no_referensi_simpok || '').trim();
-  const bankAsalSimpok = (body.bank_asal_simpok || '').trim();
-  if (caraBayarSimpok === 'Transfer' && !noRefSimpok) {
-    return fail(400, 'No. Referensi transfer Simpanan Pokok wajib diisi untuk metode Transfer.');
+  if (body.tgl_lahir && !isValidIsoDate(body.tgl_lahir.trim())) {
+    return fail(400, 'Format tanggal lahir wajib YYYY-MM-DD.');
   }
 
-  if ((caraBayarSimpok === 'Transfer' || caraBayarSimpok === 'Tunai') && !files.buktiSimpokFile) {
-    return fail(400, 'Bukti pembayaran Simpanan Pokok wajib diunggah untuk metode Transfer/Tunai.');
-  }
-  const buktiSimpokFilename = files.buktiSimpokFile?.filename;
-
-  const pegawai = db
-    .prepare(`SELECT p.*, d.nama_dept FROM pegawai p JOIN departemen d ON d.kode_dept = p.kode_dept WHERE p.nip = ?`)
-    .get(cleanNip) as
-    | {
-        nip: string;
-        nama: string;
-        tempat_lahir: string;
-        tgl_lahir: string;
-        jenis_kelamin: string;
-        alamat: string;
-        no_telp: string;
-        kode_dept: string;
-        nama_dept: string;
-        jabatan: string;
-        status_pegawai: string;
-        email: string | null;
-      }
-    | undefined;
-
-  if (!pegawai) {
-    return fail(404, `NIP ${cleanNip} tidak ditemukan pada SI Personalia.`);
-  }
-  if (pegawai.status_pegawai !== 'Aktif') {
-    recordLog({
-      id_user: actorUserId || getSystemUserIdFallback(),
-      aktivitas: 'Penolakan Pendaftaran Anggota [I1/RB-01]',
-      keterangan: `Pendaftaran NIP ${cleanNip} (${pegawai.nama}) ditolak karena status pegawai Non-Aktif.`,
-      kategori: 'SI_PERSONALIA',
-      referensi_id: cleanNip,
-    });
-    return fail(400, `Ditolak (RB-01): Pegawai ${pegawai.nama} bukan pegawai aktif PT ABC.`);
-  }
-
-  const dupNip = db.prepare(`SELECT no_anggota FROM anggota WHERE nip = ?`).get(cleanNip);
-  if (dupNip) {
-    return fail(400, `Pegawai dengan NIP ${cleanNip} sudah terdaftar sebagai anggota koperasi.`);
-  }
-
-  const dupNik = db.prepare(`SELECT no_anggota FROM anggota WHERE nik_ktp = ?`).get(cleanNik);
-  if (dupNik) {
-    return fail(400, `NIK KTP ${cleanNik} sudah digunakan oleh anggota lain.`);
-  }
-
-  const periodeSimpok = derivePeriodeFromDate(cleanDate);
-  const systemPetugasRow = db
-    .prepare(`SELECT id_petugas FROM petugas WHERE peran = 'Sistem' ORDER BY id_petugas ASC LIMIT 1`)
-    .get() as { id_petugas: number } | undefined;
-  const idPetugasSp = isPublicSelfRegister
-    ? systemPetugasRow?.id_petugas || getDefaultPetugasId()
-    : actorPetugasId || getDefaultPetugasId();
-  const passwordHash = bcrypt.hashSync(rawPassword || 'password123', 10);
-  const initialMemberStatus = isPublicSelfRegister ? 'Non-Aktif' : 'Aktif';
-  const initialAccountStatus = isPublicSelfRegister ? 'Non-Aktif' : 'Aktif';
-  const initialVerifStatus = isPublicSelfRegister ? 'Menunggu Verifikasi' : 'Terverifikasi';
-
-  let noAnggota = '';
+  const year = String(new Date().getFullYear());
+  const tglDaftar = getTodayIso();
   let noFormulir = '';
-  let noTransaksiSp = '';
 
   try {
     runInTransaction(() => {
-      noAnggota = nextAnggotaNumber();
-      noFormulir = nextFormulirNumber();
-      noTransaksiSp = nextSpTxNumber();
+      const dupNip = db.prepare(`SELECT 1 FROM anggota WHERE nip = ?`).get(nip);
+      if (dupNip) throw Object.assign(new Error(`NIP ${nip} sudah terdaftar sebagai anggota koperasi.`), { status: 400 });
+      const dupNik = db.prepare(`SELECT 1 FROM anggota WHERE nik = ?`).get(nik);
+      if (dupNik) throw Object.assign(new Error(`NIK ${nik} sudah terdaftar pada anggota lain.`), { status: 400 });
 
-      db.prepare(`
-        INSERT INTO anggota (no_anggota, nip, tgl_daftar, status_anggota, no_formulir, nik_ktp, no_telp, email, lampiran_ktp)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-      `).run(
-        noAnggota,
-        cleanNip,
-        cleanDate,
-        initialMemberStatus,
-        noFormulir,
-        cleanNik,
-        cleanTelp,
-        body.email || pegawai.email || null,
-        lampiranFilename
-      );
-
-      let createdUserId = actorUserId;
-      const existingUser = db.prepare(`SELECT id_user FROM user WHERE username = ?`).get(cleanNip) as
-        | { id_user: number }
-        | undefined;
-      if (!existingUser) {
-        const uRes = db
-          .prepare(`
-            INSERT INTO user (username, password_hash, role, status_akun, id_petugas, no_anggota)
-            VALUES (?, ?, 'Anggota', ?, NULL, ?)
-          `)
-          .run(cleanNip, passwordHash, initialAccountStatus, noAnggota);
-        if (!createdUserId) createdUserId = Number(uRes.lastInsertRowid);
+      const pendingForms = db
+        .prepare(`SELECT no_formulir FROM pendaftaran_anggota WHERE status_verifikasi = 'Menunggu'`)
+        .all() as Array<{ no_formulir: string }>;
+      for (const pf of pendingForms) {
+        const pm = getRegistrationMeta(pf.no_formulir);
+        if (pm?.nip === nip) {
+          throw Object.assign(
+            new Error(`NIP ${nip} sudah memiliki pengajuan pendaftaran yang sedang menunggu verifikasi (${pf.no_formulir}).`),
+            { status: 400 }
+          );
+        }
+        if (pm?.nik === nik) {
+          throw Object.assign(
+            new Error(`NIK ${nik} sudah memiliki pengajuan pendaftaran yang sedang menunggu verifikasi (${pf.no_formulir}).`),
+            { status: 400 }
+          );
+        }
       }
 
+      noFormulir = nextDocNumber('pendaftaran_anggota', 'no_formulir', `FORM-${year}-`, 4);
       db.prepare(`
-        INSERT INTO simpanan (
-          no_transaksi, no_anggota, kode_jenis, id_petugas, tgl_transaksi,
-          periode_simpanan, jumlah_setoran, cara_bayar, no_referensi, bank_asal, bukti_lampiran, keterangan, status_verifikasi
-        ) VALUES (?, ?, 'SP', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-      `).run(
-        noTransaksiSp,
-        noAnggota,
-        idPetugasSp,
-        cleanDate,
-        periodeSimpok,
-        requiredSimpok,
-        caraBayarSimpok,
-        noRefSimpok || null,
-        bankAsalSimpok || null,
-        buktiSimpokFilename || null,
-        isPublicSelfRegister
-          ? 'Pengajuan Setoran Awal Simpanan Pokok (menunggu verifikasi Petugas)'
-          : 'Setoran Awal Simpanan Pokok saat pendaftaran anggota baru [I1]',
-        initialVerifStatus
-      );
+        INSERT INTO pendaftaran_anggota (
+          no_formulir, id_anggota, tgl_daftar, berkas_ktp, pas_foto, setuju_potong_gaji, status_verifikasi
+        ) VALUES (?, NULL, ?, 1, ?, 1, 'Menunggu')
+      `).run(noFormulir, tglDaftar, fotoFile ? 1 : 0);
+    });
 
-      const logActorId = createdUserId || getSystemUserIdFallback();
-      recordLog({
-        id_user: logActorId,
-        aktivitas: isPublicSelfRegister ? 'Pengajuan Pendaftaran Anggota Daring [I1]' : 'Pendaftaran Anggota Baru [I1 -> O1]',
-        keterangan: isPublicSelfRegister
-          ? `Calon anggota ${pegawai.nama} (NIP ${cleanNip}) mengajukan pendaftaran ${noAnggota} & setoran awal SP [${noTransaksiSp}]. Menunggu verifikasi Petugas.`
-          : `Anggota baru ${pegawai.nama} (NIP ${cleanNip}) terdaftar dengan No. Anggota ${noAnggota} & Simpanan Pokok awal Rp ${requiredSimpok.toLocaleString('id-ID')} Lunas [${noTransaksiSp}]. Kartu Anggota [O1] diterbitkan.`,
-        kategori: 'SI_PERSONALIA',
-        referensi_id: noAnggota,
-      });
-
-      if (!isPublicSelfRegister) {
-        recordLog({
-          id_user: logActorId,
-          aktivitas: 'Setoran Awal Simpanan Pokok [I1 -> SP]',
-          keterangan: `Setoran awal Simpanan Pokok saat pendaftaran ${noAnggota} (${pegawai.nama}) via ${caraBayarSimpok}${bankAsalSimpok ? ` (${bankAsalSimpok})` : ''}.`,
-          kategori: 'RIWAYAT_SALDO',
-          referensi_id: noTransaksiSp,
-          nominal_perubahan: requiredSimpok,
-        });
-      }
+    saveRegistrationMeta({
+      no_formulir: noFormulir,
+      id_anggota: null,
+      nip,
+      nik,
+      nama_lengkap,
+      tempat_lahir: (body.tempat_lahir || '').trim() || null,
+      tgl_lahir: (body.tgl_lahir || '').trim() || null,
+      jenis_kelamin: jenis_kelamin as 'L' | 'P',
+      unit_kerja: (body.unit_kerja || '').trim() || null,
+      jabatan: (body.jabatan || '').trim() || null,
+      alamat: (body.alamat || '').trim() || null,
+      no_hp,
+      email,
+      password_hash: bcrypt.hashSync(password, 10),
+      ktp_file: ktpFile.filename,
+      foto_file: fotoFile?.filename || null,
+      sp_nominal: policy.simpanan_pokok,
+      sp_ref: spRef,
+      sp_file: spFile?.filename || null,
+      sp_setuju_tunai: true,
     });
   } catch (err) {
-    cleanupUploadedFiles(uploadedFiles);
+    cleanupUploadedFiles([ktpFile, fotoFile, spFile]);
     throw err;
   }
 
-  const created = db
-    .prepare(`
-      SELECT a.*, p.nama, p.tempat_lahir, p.tgl_lahir, p.jenis_kelamin, p.alamat,
-             p.kode_dept, p.jabatan, d.nama_dept
-      FROM anggota a
-      JOIN pegawai p ON p.nip = a.nip
-      JOIN departemen d ON d.kode_dept = p.kode_dept
-      WHERE a.no_anggota = ?
-    `)
-    .get(noAnggota) as Record<string, unknown>;
+  broadcastRefresh({
+    judul: 'Pendaftaran Anggota Baru [I-1]',
+    pesan: `${nama_lengkap} (NIP ${nip}) mengajukan pendaftaran ${noFormulir} (SP Tunai Rp ${policy.simpanan_pokok.toLocaleString('id-ID')}). Menunggu verifikasi Pengurus.`,
+    tipe: 'warning',
+    kategori: 'VERIFIKASI',
+    target_nav: 'anggota',
+    referensi_id: noFormulir,
+    roles: ['Pengurus'],
+  });
 
-  if (isPublicSelfRegister) {
-    notifyRole('Petugas', {
-      judul: 'Verifikasi Pendaftaran Anggota Baru',
-      pesan: `${pegawai.nama} (NIP ${cleanNip}, ${noAnggota}) mendaftar daring dengan Simpanan Pokok Rp ${requiredSimpok.toLocaleString('id-ID')}. Menunggu aktivasi Petugas.`,
-      tipe: 'warning',
-      kategori: 'VERIFIKASI',
-      target_nav: 'anggota',
-      referensi_id: noAnggota,
+  res.status(201).json({
+    message: `Pengajuan pendaftaran ${noFormulir} berhasil dikirim. Serahkan Simpanan Pokok Rp ${policy.simpanan_pokok.toLocaleString('id-ID')} secara Tunai ke Pengurus agar akun & saldo awal Anda diaktifkan.`,
+    no_formulir: noFormulir,
+    status_verifikasi: 'Menunggu',
+    sp_nominal: policy.simpanan_pokok,
+  });
+});
+
+// Direct registration by Pengurus [I-1] -> [O-1] (+ Setoran Awal Simpanan Pokok Tunai)
+router.post('/anggota', requireAuth, requireRole('Pengurus'), registerUpload, verifyUploadedMagicBytes, (req: AuthedRequest, res) => {
+  const filesMap = req.files as Record<string, Express.Multer.File[]> | undefined;
+  const ktpFile = filesMap?.berkas_ktp_file?.[0];
+  const fotoFile = filesMap?.pas_foto_file?.[0];
+  const spFile = filesMap?.bukti_sp_file?.[0];
+  const fail = (status: number, error: string) => {
+    cleanupUploadedFiles([ktpFile, fotoFile, spFile]);
+    res.status(status).json({ error });
+  };
+
+  const policy = getPolicy();
+  const body = req.body as Record<string, string | undefined>;
+  const nip = (body.nip || '').trim();
+  const nik = (body.nik || '').trim();
+  const nama_lengkap = (body.nama_lengkap || '').trim();
+  const jenis_kelamin = (body.jenis_kelamin || '').trim().toUpperCase();
+  const no_hp = (body.no_hp || '').trim();
+  const email = (body.email || '').trim() || null;
+  const password = (body.password || '').trim();
+  const setujuPotong = body.setuju_potong_gaji === 'true' || body.setuju_potong_gaji === '1';
+  const spDiterimaTunai = body.sp_diterima_tunai === 'true' || body.sp_diterima_tunai === '1';
+  const spRef = (body.no_referensi_sp || '').trim() || null;
+
+  if (!nip) return fail(400, 'NIP Pegawai wajib diisi.');
+  if (!/^\d{16}$/.test(nik)) return fail(400, 'NIK wajib tepat 16 digit angka.');
+  if (!nama_lengkap) return fail(400, 'Nama lengkap wajib diisi.');
+  if (!['L', 'P'].includes(jenis_kelamin)) return fail(400, 'Jenis kelamin wajib L atau P.');
+  if (!no_hp) return fail(400, 'Nomor HP wajib diisi.');
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return fail(400, 'Format email tidak valid.');
+  if (body.tgl_lahir && !isValidIsoDate(body.tgl_lahir.trim())) return fail(400, 'Format tanggal lahir wajib YYYY-MM-DD.');
+  if (body.tgl_daftar && !isValidIsoDate(body.tgl_daftar.trim())) return fail(400, 'Format tanggal daftar wajib YYYY-MM-DD.');
+  if (password.length < 6) return fail(400, 'Password awal anggota wajib diisi (minimal 6 karakter).');
+  if (!ktpFile) return fail(400, 'Berkas KTP wajib diunggah pada pendaftaran anggota [I-1].');
+  if (!spDiterimaTunai) {
+    return fail(
+      400,
+      `Konfirmasi penerimaan uang Tunai Simpanan Pokok awal Rp ${policy.simpanan_pokok.toLocaleString('id-ID')} wajib dicentang.`
+    );
+  }
+  if (!setujuPotong) return fail(400, 'Persetujuan pemotongan gaji wajib dicentang sebelum aktivasi.');
+
+  const year = String(new Date().getFullYear());
+  const today = (body.tgl_daftar || getTodayIso()).trim();
+  const spNominal = policy.simpanan_pokok;
+  let noAnggota = '';
+  let noFormulir = '';
+  let noTransaksiSp = '';
+  let idAnggota = 0;
+
+  try {
+    runInTransaction(() => {
+      assertPeriodOpen(today);
+      const dupNip = db.prepare(`SELECT 1 FROM anggota WHERE nip = ?`).get(nip);
+      if (dupNip) throw Object.assign(new Error(`NIP ${nip} sudah terdaftar sebagai anggota koperasi.`), { status: 400 });
+      const dupNik = db.prepare(`SELECT 1 FROM anggota WHERE nik = ?`).get(nik);
+      if (dupNik) throw Object.assign(new Error(`NIK ${nik} sudah terdaftar pada anggota lain.`), { status: 400 });
+
+      noAnggota = nextDocNumber('anggota', 'no_anggota', `AGT-${year}-`, 4);
+      noFormulir = nextDocNumber('pendaftaran_anggota', 'no_formulir', `FORM-${year}-`, 4);
+
+      const aRes = db
+        .prepare(`
+          INSERT INTO anggota (
+            no_anggota, nip, nik, nama_lengkap, tempat_lahir, tgl_lahir, jenis_kelamin,
+            unit_kerja, jabatan, alamat, no_hp, email, status_anggota, tgl_daftar, tgl_aktif
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Aktif', ?, ?)
+        `)
+        .run(
+          noAnggota,
+          nip,
+          nik,
+          nama_lengkap,
+          (body.tempat_lahir || '').trim() || null,
+          (body.tgl_lahir || '').trim() || null,
+          jenis_kelamin,
+          (body.unit_kerja || '').trim() || null,
+          (body.jabatan || '').trim() || null,
+          (body.alamat || '').trim() || null,
+          no_hp,
+          email,
+          today,
+          today
+        );
+      idAnggota = Number(aRes.lastInsertRowid);
+
+      db.prepare(`
+        INSERT INTO pendaftaran_anggota (
+          no_formulir, id_anggota, tgl_daftar, berkas_ktp, pas_foto, setuju_potong_gaji,
+          status_verifikasi, tgl_verifikasi, petugas_verifikasi, catatan_verifikasi
+        ) VALUES (?, ?, ?, 1, ?, 1, 'Diverifikasi', ?, ?, ?)
+      `).run(
+        noFormulir,
+        idAnggota,
+        today,
+        fotoFile ? 1 : 0,
+        today,
+        req.user!.nama,
+        `Didaftarkan langsung oleh Pengurus. Simpanan Pokok Tunai Rp ${spNominal.toLocaleString('id-ID')} diterima.`
+      );
+
+      db.prepare(`
+        INSERT INTO users (id_anggota, nama, username, password_hash, role, status_user)
+        VALUES (?, ?, ?, ?, 'Anggota', 'Aktif')
+      `).run(idAnggota, nama_lengkap, nip, bcrypt.hashSync(password, 10));
+
+      const idKas = createCashTransaction({
+        tgl_transaksi: today,
+        jenis_transaksi: 'Penerimaan',
+        kategori: 'Simpanan Pokok',
+        nominal: spNominal,
+        keterangan: `Setoran awal Simpanan Pokok (Tunai) pendaftaran ${noFormulir} — ${nama_lengkap} (${noAnggota})`,
+        bukti_transaksi: spFile?.filename || null,
+        status_verifikasi: 'Terverifikasi',
+        idempotency_key: `KAS-SP-REG-${noFormulir}`,
+        petugas: req.user!.nama,
+      });
+
+      noTransaksiSp = nextDocNumber('transaksi_simpanan', 'no_transaksi', `SP-${year}-`, 4);
+      db.prepare(`
+        INSERT INTO transaksi_simpanan (
+          no_transaksi, id_anggota, id_detail_potongan, tgl_transaksi, jenis_simpanan,
+          jenis_transaksi, nominal, cara_bayar, bank_asal, no_referensi, tgl_transfer,
+          status_verifikasi, id_transaksi_kas, idempotency_key, petugas_verifikasi, tgl_verifikasi
+        ) VALUES (?, ?, NULL, ?, 'Pokok', 'Setoran', ?, 'Tunai', NULL, ?, NULL, 'Terverifikasi', ?, ?, ?, ?)
+      `).run(
+        noTransaksiSp,
+        idAnggota,
+        today,
+        spNominal,
+        spRef || noFormulir,
+        idKas,
+        `SIMP-SP-REG-${noFormulir}`,
+        req.user!.nama,
+        today
+      );
     });
-  } else {
-    notifyMember(noAnggota, {
-      judul: 'Keanggotaan Koperasi Anda Diterima',
-      pesan: `Selamat! Pendaftaran anggota Anda (${noAnggota}) telah aktif dan Simpanan Pokok awal Rp ${requiredSimpok.toLocaleString('id-ID')} tercatat lunas.`,
-      tipe: 'success',
-      kategori: 'KEANGGOTAAN',
-      target_nav: 'anggota',
-      referensi_id: noAnggota,
+
+    saveRegistrationMeta({
+      no_formulir: noFormulir,
+      id_anggota: idAnggota,
+      nip,
+      nik,
+      nama_lengkap,
+      tempat_lahir: (body.tempat_lahir || '').trim() || null,
+      tgl_lahir: (body.tgl_lahir || '').trim() || null,
+      jenis_kelamin: jenis_kelamin as 'L' | 'P',
+      unit_kerja: (body.unit_kerja || '').trim() || null,
+      jabatan: (body.jabatan || '').trim() || null,
+      alamat: (body.alamat || '').trim() || null,
+      no_hp,
+      email,
+      ktp_file: ktpFile?.filename || null,
+      foto_file: fotoFile?.filename || null,
+      sp_nominal: spNominal,
+      sp_ref: spRef || noFormulir,
+      sp_file: spFile?.filename || null,
+      sp_setuju_tunai: true,
     });
+    if (spFile) {
+      saveSimpananFile(noTransaksiSp, spFile.filename, idAnggota);
+    }
+  } catch (err) {
+    cleanupUploadedFiles([ktpFile, fotoFile, spFile]);
+    throw err;
   }
 
-  const pimpinanName = getPimpinanName();
-  const simpananPokokAwal = {
-    no_transaksi: noTransaksiSp,
-    nominal: requiredSimpok,
-    cara_bayar: caraBayarSimpok,
-    status: isPublicSelfRegister ? 'Menunggu Verifikasi' : 'Lunas',
-  };
-
-  return {
-    status: 201,
-    body: {
-      message: isPublicSelfRegister
-        ? `Pengajuan pendaftaran (${noAnggota}) berhasil dikirim! Menunggu verifikasi & aktivasi oleh Petugas Koperasi sebelum Anda dapat login.`
-        : `Pendaftaran berhasil! Nomor Anggota ${noAnggota}, Setoran Awal Simpanan Pokok (${noTransaksiSp}: Rp ${requiredSimpok.toLocaleString('id-ID')}) Lunas, & Kartu Keanggotaan [O1] telah diterbitkan (username: ${cleanNip}).`,
-      anggota: created,
-      simpanan_pokok_awal: simpananPokokAwal,
-      o1: {
-        code: 'O1',
-        title: 'Bukti Pendaftaran & Kartu Keanggotaan Aktif',
-        items: [
-          {
-            no_bukti: `KTA-${noAnggota}`,
-            tanggal_terbit: cleanDate,
-            ...created,
-            simpok_no_transaksi: noTransaksiSp,
-            simpok_nominal: requiredSimpok,
-            simpok_cara_bayar: caraBayarSimpok,
-            simpok_status: isPublicSelfRegister ? 'Menunggu Verifikasi' : 'Lunas',
-          },
-        ],
-        signatories: {
-          left_label: 'Penerima (Anggota)',
-          left_name: String(created.nama || pegawai.nama),
-          right_label: 'Pimpinan Koperasi (Arsip Cetak Kode: N)',
-          right_name: pimpinanName,
-        },
-      },
-    },
-  };
-}
-
-// Public Policy & NIP Verification Endpoints (terbatas tanpa data gaji/PII sensitif)
-router.get('/public/personalia/list', (_req, res) => {
-  res.json({ pegawai: [], policy: getPolicy() });
+  const created = db.prepare(`SELECT * FROM anggota WHERE id_anggota = ?`).get(idAnggota);
+  res.status(201).json({
+    message: `Anggota baru ${nama_lengkap} (${noAnggota}) aktif dengan saldo awal Simpanan Pokok Tunai Rp ${spNominal.toLocaleString('id-ID')} (${noTransaksiSp}). Kartu Anggota [O-1] diterbitkan.`,
+    anggota: created,
+    no_formulir: noFormulir,
+    no_transaksi_sp: noTransaksiSp,
+    saldo_awal: spNominal,
+  });
 });
 
-router.get('/public/personalia/check-nip/:nip', (req, res) => {
-  const result = handleCheckNip(String(req.params.nip || ''), getSystemUserIdFallback(), false);
-  res.status(result.status).json(result.body);
-});
-
-router.post('/public/anggota/register', registerUpload, verifyUploadedMagicBytes, (req, res) => {
-  const filesMap = req.files as Record<string, Express.Multer.File[]> | undefined;
-  const result = handleRegisterMember(
-    req.body,
-    {
-      ktpFile: filesMap?.lampiran_ktp?.[0],
-      buktiSimpokFile: filesMap?.bukti_simpanan_pokok?.[0],
-    },
-    null,
-    null,
-    true
-  );
-  res.status(result.status).json(result.body);
-});
-
-// SI Personalia endpoints (Petugas only)
-router.get('/personalia/list', requireAuth, requireRole('Petugas'), (_req, res) => {
+// List registration forms [I-1] (Pengurus & Manajer)
+router.get('/pendaftaran', requireAuth, requireRole('Pengurus', 'Manajer'), (_req, res) => {
   const rows = db
-    .prepare(`
-      SELECT p.nip, p.nama, p.jabatan, p.status_pegawai, d.nama_dept,
-             CASE WHEN a.no_anggota IS NOT NULL THEN 1 ELSE 0 END AS already_member
-      FROM pegawai p
-      JOIN departemen d ON d.kode_dept = p.kode_dept
-      LEFT JOIN anggota a ON a.nip = p.nip
-      WHERE p.nip NOT IN (SELECT COALESCE(nip, '') FROM petugas)
-      ORDER BY p.status_pegawai ASC, p.nip ASC
-    `)
-    .all();
-  res.json({ pegawai: rows, policy: getPolicy() });
+    .prepare(`SELECT * FROM pendaftaran_anggota ORDER BY id_pendaftaran DESC`)
+    .all() as Array<Record<string, unknown>>;
+
+  const enriched = rows.map((r) => {
+    const meta = getRegistrationMeta(String(r.no_formulir));
+    const safeMeta = meta
+      ? {
+          nip: meta.nip,
+          nik: meta.nik,
+          nama_lengkap: meta.nama_lengkap,
+          tempat_lahir: meta.tempat_lahir,
+          tgl_lahir: meta.tgl_lahir,
+          jenis_kelamin: meta.jenis_kelamin,
+          unit_kerja: meta.unit_kerja,
+          jabatan: meta.jabatan,
+          alamat: meta.alamat,
+          no_hp: meta.no_hp,
+          email: meta.email,
+          ktp_file: meta.ktp_file || null,
+          foto_file: meta.foto_file || null,
+          sp_nominal: meta.sp_nominal ?? getPolicy().simpanan_pokok,
+          sp_ref: meta.sp_ref || null,
+          sp_file: meta.sp_file || null,
+        }
+      : null;
+    return { ...r, detail: safeMeta };
+  });
+
+  res.json({ pendaftaran: enriched });
 });
 
-router.get('/personalia/check-nip/:nip', requireAuth, requireRole('Petugas'), (req: AuthedRequest, res) => {
-  const result = handleCheckNip(String(req.params.nip || ''), req.user!.id_user, true);
-  res.status(result.status).json(result.body);
+// Verify / reject public registration [I-1] -> [O-1] + Posting Simpanan Pokok Tunai (Pengurus only)
+router.post('/pendaftaran/:id/verifikasi', requireAuth, requireRole('Pengurus'), (req: AuthedRequest, res) => {
+  const idPendaftaran = Number(req.params.id);
+  const { aksi, catatan, sp_diterima_tunai, tgl_terima_sp } = (req.body || {}) as {
+    aksi?: 'Diverifikasi' | 'Ditolak';
+    catatan?: string;
+    sp_diterima_tunai?: boolean;
+    tgl_terima_sp?: string;
+  };
+  if (!aksi || !['Diverifikasi', 'Ditolak'].includes(aksi)) {
+    res.status(400).json({ error: 'Aksi verifikasi wajib Diverifikasi atau Ditolak.' });
+    return;
+  }
+
+  const today = getTodayIso();
+  if (aksi === 'Ditolak') {
+    let noForm = '';
+    runInTransaction(() => {
+      const row = db
+        .prepare(`SELECT no_formulir, status_verifikasi FROM pendaftaran_anggota WHERE id_pendaftaran = ?`)
+        .get(idPendaftaran) as { no_formulir: string; status_verifikasi: string } | undefined;
+      if (!row) throw Object.assign(new Error('Formulir pendaftaran tidak ditemukan.'), { status: 404 });
+      if (row.status_verifikasi !== 'Menunggu') {
+        throw Object.assign(new Error(`Formulir ${row.no_formulir} sudah berstatus '${row.status_verifikasi}'.`), { status: 400 });
+      }
+      noForm = row.no_formulir;
+      const upd = db
+        .prepare(`
+          UPDATE pendaftaran_anggota
+          SET status_verifikasi = 'Ditolak', tgl_verifikasi = ?, petugas_verifikasi = ?, catatan_verifikasi = ?
+          WHERE id_pendaftaran = ? AND status_verifikasi = 'Menunggu'
+        `)
+        .run(today, req.user!.nama, (catatan || '').trim() || 'Ditolak oleh Pengurus.', idPendaftaran);
+      if (Number(upd.changes) !== 1) {
+        throw Object.assign(new Error(`Formulir ${noForm} sudah diproses oleh permintaan lain.`), { status: 409 });
+      }
+    });
+    clearRegistrationSecret(noForm);
+    res.json({ message: `Pendaftaran ${noForm} telah ditolak.` });
+    return;
+  }
+
+  const policy = getPolicy();
+  if (sp_diterima_tunai !== true) {
+    res.status(400).json({
+      error: `Konfirmasi penerimaan uang Tunai Simpanan Pokok sebesar Rp ${policy.simpanan_pokok.toLocaleString('id-ID')} wajib dicentang sebelum aktivasi.`,
+    });
+    return;
+  }
+
+  const tglTerimaSp = (tgl_terima_sp || today).trim();
+  if (!isValidIsoDate(tglTerimaSp)) {
+    res.status(400).json({ error: 'Format tanggal penerimaan Simpanan Pokok wajib YYYY-MM-DD.' });
+    return;
+  }
+
+  const year = String(new Date().getFullYear());
+  let noFormulir = '';
+  let noAnggota = '';
+  let noTransaksiSp = '';
+  let idAnggota = 0;
+  let namaLengkap = '';
+  let spNominal = policy.simpanan_pokok;
+  let spFileToLink: string | null = null;
+
+  runInTransaction(() => {
+    assertPeriodOpen(tglTerimaSp);
+    const row = db
+      .prepare(`SELECT * FROM pendaftaran_anggota WHERE id_pendaftaran = ?`)
+      .get(idPendaftaran) as
+      | {
+          id_pendaftaran: number;
+          no_formulir: string;
+          id_anggota: number | null;
+          tgl_daftar: string;
+          berkas_ktp: number;
+          setuju_potong_gaji: number;
+          status_verifikasi: string;
+        }
+      | undefined;
+
+    if (!row) throw Object.assign(new Error('Formulir pendaftaran tidak ditemukan.'), { status: 404 });
+    if (row.status_verifikasi !== 'Menunggu') {
+      throw Object.assign(new Error(`Formulir ${row.no_formulir} sudah berstatus '${row.status_verifikasi}'.`), { status: 400 });
+    }
+    if (!row.berkas_ktp || !row.setuju_potong_gaji) {
+      throw Object.assign(new Error('Berkas KTP dan persetujuan potong gaji wajib lengkap sebelum aktivasi.'), { status: 400 });
+    }
+
+    const meta = getRegistrationMeta(row.no_formulir);
+    if (!meta) throw Object.assign(new Error('Data identitas calon anggota tidak ditemukan.'), { status: 400 });
+    if (!meta.password_hash) {
+      throw Object.assign(new Error('Kredensial awal calon anggota tidak tersedia. Silakan daftarkan ulang.'), { status: 400 });
+    }
+
+    const dupNip = db.prepare(`SELECT 1 FROM anggota WHERE nip = ?`).get(meta.nip);
+    if (dupNip) throw Object.assign(new Error(`NIP ${meta.nip} sudah terdaftar sebagai anggota.`), { status: 400 });
+    const dupNik = db.prepare(`SELECT 1 FROM anggota WHERE nik = ?`).get(meta.nik);
+    if (dupNik) throw Object.assign(new Error(`NIK ${meta.nik} sudah terdaftar pada anggota lain.`), { status: 400 });
+
+    noFormulir = row.no_formulir;
+    namaLengkap = meta.nama_lengkap;
+    spNominal = meta.sp_nominal && meta.sp_nominal > 0 ? meta.sp_nominal : policy.simpanan_pokok;
+    spFileToLink = meta.sp_file || null;
+    noAnggota = nextDocNumber('anggota', 'no_anggota', `AGT-${year}-`, 4);
+
+    const aRes = db
+      .prepare(`
+        INSERT INTO anggota (
+          no_anggota, nip, nik, nama_lengkap, tempat_lahir, tgl_lahir, jenis_kelamin,
+          unit_kerja, jabatan, alamat, no_hp, email, status_anggota, tgl_daftar, tgl_aktif
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Aktif', ?, ?)
+      `)
+      .run(
+        noAnggota,
+        meta.nip,
+        meta.nik,
+        meta.nama_lengkap,
+        meta.tempat_lahir,
+        meta.tgl_lahir,
+        meta.jenis_kelamin,
+        meta.unit_kerja,
+        meta.jabatan,
+        meta.alamat,
+        meta.no_hp,
+        meta.email,
+        row.tgl_daftar,
+        today
+      );
+    idAnggota = Number(aRes.lastInsertRowid);
+
+    const upd = db
+      .prepare(`
+        UPDATE pendaftaran_anggota
+        SET id_anggota = ?, status_verifikasi = 'Diverifikasi', tgl_verifikasi = ?, petugas_verifikasi = ?, catatan_verifikasi = ?
+        WHERE id_pendaftaran = ? AND status_verifikasi = 'Menunggu'
+      `)
+      .run(
+        idAnggota,
+        today,
+        req.user!.nama,
+        (catatan || '').trim() || `Diverifikasi & diaktifkan. Simpanan Pokok Tunai Rp ${spNominal.toLocaleString('id-ID')} diterima.`,
+        idPendaftaran
+      );
+    if (Number(upd.changes) !== 1) {
+      throw Object.assign(new Error(`Formulir ${noFormulir} sudah diproses oleh permintaan lain.`), { status: 409 });
+    }
+
+    db.prepare(`
+      INSERT INTO users (id_anggota, nama, username, password_hash, role, status_user)
+      VALUES (?, ?, ?, ?, 'Anggota', 'Aktif')
+    `).run(idAnggota, meta.nama_lengkap, meta.nip, meta.password_hash);
+
+    const idKas = createCashTransaction({
+      tgl_transaksi: tglTerimaSp,
+      jenis_transaksi: 'Penerimaan',
+      kategori: 'Simpanan Pokok',
+      nominal: spNominal,
+      keterangan: `Setoran awal Simpanan Pokok (Tunai) pendaftaran ${noFormulir} — ${meta.nama_lengkap} (${noAnggota})`,
+      bukti_transaksi: meta.sp_file || null,
+      status_verifikasi: 'Terverifikasi',
+      idempotency_key: `KAS-SP-REG-${noFormulir}`,
+      petugas: req.user!.nama,
+    });
+
+    noTransaksiSp = nextDocNumber('transaksi_simpanan', 'no_transaksi', `SP-${year}-`, 4);
+    db.prepare(`
+      INSERT INTO transaksi_simpanan (
+        no_transaksi, id_anggota, id_detail_potongan, tgl_transaksi, jenis_simpanan,
+        jenis_transaksi, nominal, cara_bayar, bank_asal, no_referensi, tgl_transfer,
+        status_verifikasi, id_transaksi_kas, idempotency_key, petugas_verifikasi, tgl_verifikasi
+      ) VALUES (?, ?, NULL, ?, 'Pokok', 'Setoran', ?, 'Tunai', NULL, ?, NULL, 'Terverifikasi', ?, ?, ?, ?)
+    `).run(
+      noTransaksiSp,
+      idAnggota,
+      tglTerimaSp,
+      spNominal,
+      meta.sp_ref || noFormulir,
+      idKas,
+      `SIMP-SP-REG-${noFormulir}`,
+      req.user!.nama,
+      today
+    );
+  });
+
+  linkRegistrationMember(noFormulir, idAnggota);
+  if (spFileToLink) {
+    saveSimpananFile(noTransaksiSp, spFileToLink, idAnggota);
+  }
+
+  broadcastRefresh({
+    judul: 'Pendaftaran Anggota Diverifikasi [O-1]',
+    pesan: `${namaLengkap} aktif (${noAnggota}) dengan saldo awal Simpanan Pokok Rp ${spNominal.toLocaleString('id-ID')} (${noTransaksiSp}).`,
+    tipe: 'success',
+    kategori: 'KEANGGOTAAN',
+    target_nav: 'anggota',
+    referensi_id: noAnggota,
+    roles: ['Pengurus', 'Manajer'],
+  });
+
+  res.json({
+    message: `Pendaftaran ${noFormulir} diverifikasi! ${namaLengkap} aktif (${noAnggota}) dengan saldo awal Simpanan Pokok Tunai Rp ${spNominal.toLocaleString('id-ID')} (${noTransaksiSp}).`,
+    no_anggota: noAnggota,
+    id_anggota: idAnggota,
+    no_transaksi_sp: noTransaksiSp,
+    saldo_awal: spNominal,
+  });
 });
 
 // List members
 router.get('/anggota', requireAuth, (req: AuthedRequest, res) => {
   const user = req.user!;
-  const no_anggota_filter = user.role === 'Anggota' ? user.no_anggota || '__NONE__' : undefined;
+  const idFilter = user.role === 'Anggota' ? user.id_anggota || -1 : undefined;
+  const rows = idFilter
+    ? (db.prepare(`SELECT * FROM anggota WHERE id_anggota = ? ORDER BY no_anggota ASC`).all(idFilter) as Array<Record<string, unknown>>)
+    : (db.prepare(`SELECT * FROM anggota ORDER BY no_anggota ASC`).all() as Array<Record<string, unknown>>);
 
-  let query = `
-    SELECT a.*, p.nama, p.tempat_lahir, p.tgl_lahir, p.jenis_kelamin, p.alamat,
-           p.kode_dept, p.jabatan, p.status_pegawai, d.nama_dept
-    FROM anggota a
-    JOIN pegawai p ON p.nip = a.nip
-    JOIN departemen d ON d.kode_dept = p.kode_dept
-  `;
-  const params: string[] = [];
-  if (no_anggota_filter) {
-    query += ' WHERE a.no_anggota = ?';
-    params.push(no_anggota_filter);
-  }
-  query += ' ORDER BY a.no_anggota ASC';
+  const balances = getMemberBalances(idFilter ? { id_anggota: idFilter } : undefined);
+  const balMap = new Map(balances.map((b) => [b.id_anggota, b]));
 
-  const rows = db.prepare(query).all(...params) as Array<Record<string, unknown>>;
-  const pendingSpRows = db
-    .prepare(`SELECT no_anggota FROM simpanan WHERE kode_jenis = 'SP' AND status_verifikasi = 'Menunggu Verifikasi'`)
-    .all() as Array<{ no_anggota: string }>;
-  const pendingSpSet = new Set(pendingSpRows.map((p) => p.no_anggota));
-
-  const balances = getMemberBalances(no_anggota_filter ? { no_anggota: no_anggota_filter } : undefined);
-  const balMap = new Map(balances.map((b) => [b.no_anggota, b]));
-
-  const enriched = rows.map((r) => {
-    const b = balMap.get(String(r.no_anggota));
+  const enriched = rows.map((m) => {
+    const b = balMap.get(Number(m.id_anggota));
     return {
-      ...r,
-      menunggu_aktivasi: r.status_anggota === 'Non-Aktif' && pendingSpSet.has(String(r.no_anggota)),
-      simpok: b?.simpok || 0,
-      tot_simwaj: b?.tot_simwaj || 0,
-      tot_simsuk: b?.tot_simsuk || 0,
-      saldo_simpanan: b?.saldo_simpanan || 0,
-      sisa_pinjaman: b?.sisa_pinjaman || 0,
+      ...m,
+      simpanan_pokok: b?.simpanan_pokok ?? 0,
+      simpanan_wajib: b?.simpanan_wajib ?? 0,
+      simpanan_sukarela: b?.simpanan_sukarela ?? 0,
+      saldo_simpanan: b?.saldo_simpanan ?? 0,
+      plafon_maksimal: b?.plafon_maksimal ?? 0,
+      sisa_pokok_pinjaman: b?.sisa_pokok_pinjaman ?? 0,
+      sisa_plafon_tersedia: b?.sisa_plafon_tersedia ?? 0,
     };
   });
 
   res.json({ anggota: enriched });
 });
 
-// Get single member
-router.get('/anggota/:no_anggota', requireAuth, (req: AuthedRequest, res) => {
-  const noAnggota = String(req.params.no_anggota);
-  if (req.user!.role === 'Anggota' && req.user!.no_anggota !== noAnggota) {
-    res.status(403).json({ error: 'Anda hanya dapat melihat data keanggotaan Anda sendiri.' });
+// Update member status (Aktif / Nonaktif) (Pengurus only)
+router.patch('/anggota/:id/status', requireAuth, requireRole('Pengurus'), (req: AuthedRequest, res) => {
+  const idAnggota = Number(req.params.id);
+  const { status_anggota } = req.body as { status_anggota?: 'Aktif' | 'Nonaktif' };
+  if (!status_anggota || !['Aktif', 'Nonaktif'].includes(status_anggota)) {
+    res.status(400).json({ error: 'Status keanggotaan wajib Aktif atau Nonaktif.' });
     return;
   }
 
-  const row = db
-    .prepare(`
-      SELECT a.*, p.nama, p.tempat_lahir, p.tgl_lahir, p.jenis_kelamin, p.alamat,
-             p.kode_dept, p.jabatan, p.status_pegawai, d.nama_dept
-      FROM anggota a
-      JOIN pegawai p ON p.nip = a.nip
-      JOIN departemen d ON d.kode_dept = p.kode_dept
-      WHERE a.no_anggota = ?
-    `)
-    .get(noAnggota) as Record<string, unknown> | undefined;
-
-  if (!row) {
-    res.status(404).json({ error: 'Data anggota tidak ditemukan.' });
-    return;
-  }
-
-  const bal = getMemberBalances({ no_anggota: noAnggota })[0];
-  res.json({ anggota: { ...row, balance: bal } });
-});
-
-// Register new member [I1] -> [O1] (Petugas only)
-router.post('/anggota', requireAuth, requireRole('Petugas'), registerUpload, verifyUploadedMagicBytes, (req: AuthedRequest, res) => {
-  const filesMap = req.files as Record<string, Express.Multer.File[]> | undefined;
-  const result = handleRegisterMember(
-    req.body,
-    {
-      ktpFile: filesMap?.lampiran_ktp?.[0],
-      buktiSimpokFile: filesMap?.bukti_simpanan_pokok?.[0],
-    },
-    req.user!.id_user,
-    resolveOperatorPetugasId(req.user!),
-    false
-  );
-  res.status(result.status).json(result.body);
-});
-
-// Update member contact / status (Petugas only)
-router.patch('/anggota/:no_anggota', requireAuth, requireRole('Petugas'), (req: AuthedRequest, res) => {
-  const noAnggota = String(req.params.no_anggota);
-  const { no_telp, email, status_anggota } = req.body as {
-    no_telp?: string;
-    email?: string;
-    status_anggota?: 'Aktif' | 'Non-Aktif';
-  };
-
-  if (status_anggota !== undefined && !['Aktif', 'Non-Aktif'].includes(status_anggota)) {
-    res.status(400).json({ error: 'Status keanggotaan harus Aktif atau Non-Aktif.' });
-    return;
-  }
-  if (no_telp !== undefined && !String(no_telp).trim()) {
-    res.status(400).json({ error: 'Nomor telepon / HP tidak boleh kosong.' });
-    return;
-  }
-
-  const existing = db
-    .prepare(`SELECT a.*, p.nama FROM anggota a JOIN pegawai p ON p.nip = a.nip WHERE a.no_anggota = ?`)
-    .get(noAnggota) as
-    | { no_anggota: string; nama: string; no_telp: string; email: string | null; status_anggota: string }
+  const existing = db.prepare(`SELECT * FROM anggota WHERE id_anggota = ?`).get(idAnggota) as
+    | { id_anggota: number; no_anggota: string; nama_lengkap: string }
     | undefined;
   if (!existing) {
     res.status(404).json({ error: 'Anggota tidak ditemukan.' });
     return;
   }
 
-  const nextStatus = status_anggota || existing.status_anggota;
-  const petugasId = resolveOperatorPetugasId(req.user!);
-
-  if (existing.status_anggota !== 'Aktif' && nextStatus === 'Aktif') {
-    const validSp = db
-      .prepare(
-        `SELECT 1 FROM simpanan WHERE no_anggota = ? AND kode_jenis = 'SP' AND status_verifikasi IN ('Terverifikasi', 'Menunggu Verifikasi') LIMIT 1`
-      )
-      .get(noAnggota);
-    if (!validSp) {
-      res.status(400).json({
-        error: `Tidak dapat mengaktifkan anggota ${existing.nama} (${noAnggota}) karena tidak ada setoran Simpanan Pokok awal yang valid/terverifikasi.`,
-      });
-      return;
-    }
-  }
-
+  const nowIso = getNowIso();
   runInTransaction(() => {
-    db.prepare(`UPDATE anggota SET no_telp = ?, email = ?, status_anggota = ? WHERE no_anggota = ?`).run(
-      no_telp ?? existing.no_telp,
-      email ?? existing.email,
-      nextStatus,
-      noAnggota
+    db.prepare(`UPDATE anggota SET status_anggota = ?, updated_at = ? WHERE id_anggota = ?`).run(
+      status_anggota,
+      nowIso,
+      idAnggota
     );
-
-    // Sinkronkan status akun login agar anggota Non-Aktif tidak bisa mengakses akun
-    db.prepare(`UPDATE user SET status_akun = ? WHERE no_anggota = ?`).run(nextStatus, noAnggota);
-
-    // Jika diaktifkan oleh Petugas, verifikasi otomatis setoran SP awal yang menunggu
-    if (nextStatus === 'Aktif') {
-      const pendingSp = db
-        .prepare(
-          `SELECT no_transaksi, jumlah_setoran, cara_bayar
-           FROM simpanan
-           WHERE no_anggota = ? AND kode_jenis = 'SP' AND status_verifikasi = 'Menunggu Verifikasi'`
-        )
-        .all(noAnggota) as Array<{ no_transaksi: string; jumlah_setoran: number; cara_bayar: string }>;
-
-      for (const sp of pendingSp) {
-        db.prepare(`UPDATE simpanan SET status_verifikasi = 'Terverifikasi', id_petugas = ? WHERE no_transaksi = ?`).run(
-          petugasId,
-          sp.no_transaksi
-        );
-        recordLog({
-          id_user: req.user!.id_user,
-          aktivitas: 'Verifikasi Setoran Awal Simpanan Pokok [I1 -> SP]',
-          keterangan: `Petugas memverifikasi Simpanan Pokok ${noAnggota} (${existing.nama}) via ${sp.cara_bayar}.`,
-          kategori: 'RIWAYAT_SALDO',
-          referensi_id: sp.no_transaksi,
-          nominal_perubahan: Number(sp.jumlah_setoran),
-        });
-      }
-    }
-
-    recordLog({
-      id_user: req.user!.id_user,
-      aktivitas: 'Pembaruan Data & Status Anggota',
-      keterangan: `Memperbarui data anggota ${noAnggota} (${existing.nama}) — status keanggotaan & akun: ${nextStatus}.`,
-      kategori: 'SISTEM',
-      referensi_id: noAnggota,
-    });
+    db.prepare(`UPDATE users SET status_user = ? WHERE id_anggota = ?`).run(status_anggota, idAnggota);
   });
-
-  let settlementHrd: {
-    no_anggota: string;
-    sisa_pinjaman: number;
-    saldo_simpanan: number;
-    potong_simpanan: number;
-    potong_pesangon_hrd: number;
-    sisa_simpanan_dikembalikan: number;
-  } | null = null;
-  let extraMessage = '';
-
-  if (existing.status_anggota !== 'Aktif' && nextStatus === 'Aktif') {
-    notifyMember(noAnggota, {
-      judul: 'Pendaftaran Anggota Anda Diterima',
-      pesan: `Akun keanggotaan Anda (${noAnggota}) telah diverifikasi dan diaktifkan oleh Petugas Koperasi. Simpanan Pokok awal Anda juga telah diverifikasi.`,
-      tipe: 'success',
-      kategori: 'KEANGGOTAAN',
-      target_nav: 'anggota',
-      referensi_id: noAnggota,
-    });
-  } else if (existing.status_anggota === 'Aktif' && nextStatus === 'Non-Aktif') {
-    const bal = getMemberBalances({ no_anggota: noAnggota })[0];
-    let memberWarningSuffix = '';
-    if (bal && bal.sisa_pinjaman > 0) {
-      const sisaPinjaman = bal.sisa_pinjaman;
-      const saldoSimpanan = bal.saldo_simpanan;
-      const potongSimpanan = Math.min(sisaPinjaman, saldoSimpanan);
-      const potongPesangonHrd = Math.max(0, sisaPinjaman - saldoSimpanan);
-      const sisaSimpananDikembalikan = Math.max(0, saldoSimpanan - sisaPinjaman);
-
-      settlementHrd = {
-        no_anggota: noAnggota,
-        sisa_pinjaman: sisaPinjaman,
-        saldo_simpanan: saldoSimpanan,
-        potong_simpanan: potongSimpanan,
-        potong_pesangon_hrd: potongPesangonHrd,
-        sisa_simpanan_dikembalikan: sisaSimpananDikembalikan,
-      };
-
-      const detailSettlement = `Sisa pinjaman Rp ${sisaPinjaman.toLocaleString('id-ID')} diperhitungkan melalui potongan Saldo Simpanan Rp ${potongSimpanan.toLocaleString('id-ID')} + potongan uang pesangon/gaji terakhir melalui HRD Rp ${potongPesangonHrd.toLocaleString('id-ID')}.`;
-      extraMessage = ` Perhatian Penyelesaian Resign/HRD: ${detailSettlement}`;
-      memberWarningSuffix = ` ${detailSettlement}`;
-
-      recordLog({
-        id_user: req.user!.id_user,
-        aktivitas: 'Penyelesaian Pinjaman Resign via Simpanan & HRD',
-        keterangan: `Keanggotaan ${existing.nama} (${noAnggota}) dinonaktifkan dengan pinjaman belum lunas. ${detailSettlement}`,
-        kategori: 'SI_PERSONALIA',
-        referensi_id: noAnggota,
-        nominal_perubahan: sisaPinjaman,
-      });
-
-      notifyRole('Pimpinan', {
-        judul: 'Penyelesaian Pinjaman Anggota Non-Aktif / Resign',
-        pesan: `${existing.nama} (${noAnggota}) dinonaktifkan dengan pinjaman aktif. ${detailSettlement}`,
-        tipe: 'warning',
-        kategori: 'PINJAMAN',
-        target_nav: 'keputusan',
-        referensi_id: noAnggota,
-      });
-    }
-
-    notifyMember(noAnggota, {
-      judul: 'Status Keanggotaan Dinonaktifkan',
-      pesan: `Status keanggotaan Anda (${noAnggota}) diubah menjadi Non-Aktif oleh Petugas Koperasi.${memberWarningSuffix}`,
-      tipe: 'warning',
-      kategori: 'KEANGGOTAAN',
-      target_nav: 'anggota',
-      referensi_id: noAnggota,
-    });
+  if (status_anggota === 'Nonaktif') {
+    const uRow = db.prepare(`SELECT id_user FROM users WHERE id_anggota = ?`).get(idAnggota) as
+      | { id_user: number }
+      | undefined;
+    if (uRow) revokeUserTokens(uRow.id_user);
   }
 
   res.json({
-    message: `Data anggota berhasil diperbarui (Status: ${nextStatus}).${extraMessage}`,
-    settlement_hrd: settlementHrd,
+    message: `Status keanggotaan ${existing.nama_lengkap} (${existing.no_anggota}) diubah menjadi ${status_anggota}.`,
+  });
+});
+
+// [I-7] -> [O-7] List profile change requests
+router.get('/perubahan-data', requireAuth, (req: AuthedRequest, res) => {
+  const user = req.user!;
+  const rows =
+    user.role === 'Anggota'
+      ? db
+          .prepare(`
+            SELECT p.*, a.no_anggota, a.nip, a.nama_lengkap
+            FROM perubahan_data_anggota p
+            JOIN anggota a ON a.id_anggota = p.id_anggota
+            WHERE p.id_anggota = ?
+            ORDER BY p.id_perubahan DESC
+          `)
+          .all(user.id_anggota || -1)
+      : db
+          .prepare(`
+            SELECT p.*, a.no_anggota, a.nip, a.nama_lengkap
+            FROM perubahan_data_anggota p
+            JOIN anggota a ON a.id_anggota = p.id_anggota
+            ORDER BY p.id_perubahan DESC
+          `)
+          .all();
+
+  res.json({ perubahan: rows });
+});
+
+// [I-7] Submit profile change request
+router.post('/perubahan-data', requireAuth, requireRole('Anggota', 'Pengurus'), upload.single('dokumen_pendukung'), verifyUploadedMagicBytes, (req: AuthedRequest, res) => {
+  const user = req.user!;
+  const body = req.body as {
+    id_anggota?: string | number;
+    data_diubah?: string;
+    data_baru?: string;
+    alasan_perubahan?: string;
+    idempotency_key?: string;
+  };
+  const fail = (status: number, error: string) => {
+    cleanupUploadedFiles([req.file]);
+    res.status(status).json({ error });
+  };
+
+  const targetId = user.role === 'Anggota' ? user.id_anggota || 0 : Number(body.id_anggota || 0);
+  const field = (body.data_diubah || '').trim();
+  const dataBaru = (body.data_baru || '').trim();
+  const alasan = (body.alasan_perubahan || '').trim() || null;
+  const idemKey = (body.idempotency_key || '').trim() || null;
+
+  if (!targetId) return fail(400, 'Anggota wajib dipilih.');
+  if (!ALLOWED_UPDATE_FIELDS.has(field)) {
+    return fail(400, `Field '${field}' tidak diizinkan untuk diubah melalui formulir I-7.`);
+  }
+  if (!dataBaru) return fail(400, 'Nilai data baru wajib diisi.');
+  if (field === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(dataBaru)) {
+    return fail(400, 'Format email baru tidak valid.');
+  }
+  if (field === 'jenis_kelamin' && !['L', 'P'].includes(dataBaru.toUpperCase())) {
+    return fail(400, 'Jenis kelamin wajib L atau P.');
+  }
+  if (field === 'nama_lengkap' && !req.file) {
+    return fail(400, 'Dokumen pendukung (KTP/KK) wajib diunggah untuk perubahan identitas.');
+  }
+
+  if (field === 'tgl_lahir' && !isValidIsoDate(dataBaru)) {
+    return fail(400, 'Format tanggal lahir baru wajib YYYY-MM-DD.');
+  }
+
+  let alreadyExisted = false;
+  let noPerubahan = '';
+  let memberName = '';
+  const year = String(new Date().getFullYear());
+  const today = getTodayIso();
+
+  try {
+    runInTransaction(() => {
+      if (idemKey) {
+        const dup = db
+          .prepare(`SELECT no_perubahan FROM perubahan_data_anggota WHERE idempotency_key = ?`)
+          .get(idemKey) as { no_perubahan: string } | undefined;
+        if (dup) {
+          alreadyExisted = true;
+          noPerubahan = dup.no_perubahan;
+          return;
+        }
+      }
+
+      const member = db.prepare(`SELECT * FROM anggota WHERE id_anggota = ?`).get(targetId) as Record<string, unknown> | undefined;
+      if (!member || member.status_anggota !== 'Aktif') {
+        throw Object.assign(new Error('Anggota tidak ditemukan atau berstatus Nonaktif.'), { status: 400 });
+      }
+      memberName = String(member.nama_lengkap);
+      const dataLama = member[field] != null ? String(member[field]) : '';
+      noPerubahan = nextDocNumber('perubahan_data_anggota', 'no_perubahan', `UBH-${year}-`, 4);
+
+      db.prepare(`
+        INSERT INTO perubahan_data_anggota (
+          no_perubahan, id_anggota, tgl_perubahan, data_diubah, data_lama, data_baru,
+          alasan_perubahan, dokumen_pendukung, status_verifikasi, idempotency_key
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'Menunggu', ?)
+      `).run(
+        noPerubahan,
+        targetId,
+        today,
+        field,
+        dataLama,
+        field === 'jenis_kelamin' ? dataBaru.toUpperCase() : dataBaru,
+        alasan,
+        req.file?.filename || null,
+        idemKey
+      );
+    });
+
+    if (alreadyExisted) {
+      cleanupUploadedFiles([req.file]);
+      res.status(200).json({ message: `Permohonan ${noPerubahan} sudah tercatat sebelumnya.`, no_perubahan: noPerubahan });
+      return;
+    }
+
+    if (req.file) {
+      registerFileOwner({
+        filename: req.file.filename,
+        id_anggota: targetId,
+        ref: noPerubahan,
+        kind: 'dokumen_perubahan',
+      });
+    }
+  } catch (err) {
+    cleanupUploadedFiles([req.file]);
+    throw err;
+  }
+
+  broadcastRefresh({
+    judul: 'Permohonan Perubahan Data [I-7]',
+    pesan: `${memberName} mengajukan perubahan ${field} (${noPerubahan}).`,
+    tipe: 'warning',
+    kategori: 'PERUBAHAN_DATA',
+    target_nav: 'anggota',
+    referensi_id: noPerubahan,
+    roles: ['Pengurus'],
+  });
+
+  res.status(201).json({
+    message: `Permohonan perubahan data ${noPerubahan} berhasil diajukan dan menunggu verifikasi Pengurus.`,
+    no_perubahan: noPerubahan,
+  });
+});
+
+// [I-7] -> [O-7] Verify profile change (Pengurus only)
+router.post('/perubahan-data/:id/verifikasi', requireAuth, requireRole('Pengurus'), (req: AuthedRequest, res) => {
+  const idPerubahan = Number(req.params.id);
+  const { aksi } = req.body as { aksi?: 'Terverifikasi' | 'Ditolak' };
+  if (!aksi || !['Terverifikasi', 'Ditolak'].includes(aksi)) {
+    res.status(400).json({ error: 'Aksi wajib Terverifikasi atau Ditolak.' });
+    return;
+  }
+
+  const today = getTodayIso();
+  const nowIso = getNowIso();
+  let updMeta = { no_perubahan: '', data_diubah: '', id_anggota: 0 };
+
+  runInTransaction(() => {
+    const row = db
+      .prepare(`SELECT * FROM perubahan_data_anggota WHERE id_perubahan = ?`)
+      .get(idPerubahan) as
+      | {
+          id_perubahan: number;
+          no_perubahan: string;
+          id_anggota: number;
+          data_diubah: string;
+          data_baru: string;
+          status_verifikasi: string;
+        }
+      | undefined;
+
+    if (!row) throw Object.assign(new Error('Permohonan perubahan data tidak ditemukan.'), { status: 404 });
+    if (row.status_verifikasi !== 'Menunggu') {
+      throw Object.assign(new Error(`Permohonan ${row.no_perubahan} sudah berstatus '${row.status_verifikasi}'.`), { status: 400 });
+    }
+    updMeta = { no_perubahan: row.no_perubahan, data_diubah: row.data_diubah, id_anggota: row.id_anggota };
+
+    const upd = db
+      .prepare(`
+        UPDATE perubahan_data_anggota
+        SET status_verifikasi = ?, petugas_verifikasi = ?, tgl_verifikasi = ?
+        WHERE id_perubahan = ? AND status_verifikasi = 'Menunggu'
+      `)
+      .run(aksi, req.user!.nama, today, idPerubahan);
+    if (Number(upd.changes) !== 1) {
+      throw Object.assign(new Error(`Permohonan ${row.no_perubahan} sudah diproses oleh permintaan lain.`), { status: 409 });
+    }
+
+    if (aksi === 'Terverifikasi' && ALLOWED_UPDATE_FIELDS.has(row.data_diubah)) {
+      db.prepare(`UPDATE anggota SET ${row.data_diubah} = ?, updated_at = ? WHERE id_anggota = ?`).run(
+        row.data_baru,
+        nowIso,
+        row.id_anggota
+      );
+      if (row.data_diubah === 'nama_lengkap') {
+        db.prepare(`UPDATE users SET nama = ? WHERE id_anggota = ?`).run(row.data_baru, row.id_anggota);
+      }
+    }
+  });
+
+  broadcastRefresh({
+    judul: aksi === 'Terverifikasi' ? 'Perubahan Data Disetujui [O-7]' : 'Perubahan Data Ditolak [O-7]',
+    pesan: `Permohonan ${updMeta.no_perubahan} (${updMeta.data_diubah}) berstatus ${aksi}.`,
+    tipe: aksi === 'Terverifikasi' ? 'success' : 'danger',
+    kategori: 'PERUBAHAN_DATA',
+    target_nav: 'anggota',
+    referensi_id: updMeta.no_perubahan,
+    id_anggota: updMeta.id_anggota,
+  });
+
+  res.json({
+    message:
+      aksi === 'Terverifikasi'
+        ? `Perubahan ${updMeta.no_perubahan} diverifikasi dan data anggota telah diperbarui. Konfirmasi [O-7] diterbitkan.`
+        : `Permohonan perubahan ${updMeta.no_perubahan} ditolak.`,
   });
 });
 

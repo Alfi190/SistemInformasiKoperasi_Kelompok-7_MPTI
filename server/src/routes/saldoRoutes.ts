@@ -1,30 +1,35 @@
 import { Router } from 'express';
-import { requireAuth, requireRole, type AuthedRequest } from '../middleware/auth.js';
-import { getCooperativeSummary, getMemberBalances } from '../services/balanceService.js';
+import { requireAuth, type AuthedRequest } from '../middleware/auth.js';
+import { getCashSummary, getMemberBalances } from '../services/balanceService.js';
+import { getPolicy } from '../services/policyService.js';
 
 const router = Router();
 
-router.get('/', requireAuth, requireRole('Petugas', 'Pimpinan', 'Anggota'), (req: AuthedRequest, res) => {
+router.get('/', requireAuth, (req: AuthedRequest, res) => {
   const user = req.user!;
-  const kodeDept = typeof req.query.kode_dept === 'string' ? req.query.kode_dept : undefined;
   const isAnggota = user.role === 'Anggota';
+  const { unit_kerja, as_of_date } = req.query as { unit_kerja?: string; as_of_date?: string };
 
-  const members = getMemberBalances(
-    isAnggota
-      ? { no_anggota: user.no_anggota || '__NONE__' }
-      : kodeDept && kodeDept !== 'ALL'
-      ? { kode_dept: kodeDept }
-      : undefined
-  );
+  const balances = getMemberBalances({
+    ...(isAnggota ? { id_anggota: user.id_anggota || -1 } : {}),
+    ...(unit_kerja && unit_kerja !== 'ALL' ? { unit_kerja } : {}),
+    ...(as_of_date ? { asOfDate: as_of_date } : {}),
+  });
 
-  const summary = isAnggota ? null : getCooperativeSummary();
+  const summary = isAnggota ? null : getCashSummary(undefined, as_of_date);
+  const totalSimpanan = balances.reduce((acc, b) => acc + b.saldo_simpanan, 0);
+  const totalPiutang = balances.reduce((acc, b) => acc + b.sisa_pokok_pinjaman, 0);
 
   res.json({
-    no_laporan_saldo: `LSD-${new Date().toISOString().slice(0, 10).replace(/-/g, '')}`,
-    tanggal_rekap: new Date().toISOString().slice(0, 10),
-    role: user.role,
-    anggota_balances: members,
-    koperasi_summary: summary,
+    policy: getPolicy(),
+    anggota_balances: balances,
+    totals: isAnggota
+      ? null
+      : {
+          total_simpanan: Math.round(totalSimpanan * 100) / 100,
+          total_piutang: Math.round(totalPiutang * 100) / 100,
+        },
+    cash_summary: summary,
   });
 });
 

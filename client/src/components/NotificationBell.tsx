@@ -84,13 +84,15 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ userId, onNa
         }
         if (eventName === 'notification' && parsed.notification) {
           const notif = parsed.notification as NotificationItem;
+          let added = false;
           setNotifications((prev) => {
             if (prev.some((n) => n.id_notifikasi === notif.id_notifikasi)) return prev;
+            added = true;
             return [notif, ...prev].slice(0, 40);
           });
           if (typeof parsed.unread_count === 'number') {
             setUnreadCount(parsed.unread_count);
-          } else {
+          } else if (added) {
             setUnreadCount((c) => c + 1);
           }
           setToasts((prev) => {
@@ -251,7 +253,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ userId, onNa
       setNotifications((prev) => prev.map((n) => ({ ...n, is_read: 1 })));
       setUnreadCount(0);
     } catch {
-      // ignore error
+      loadNotifications();
     }
   };
 

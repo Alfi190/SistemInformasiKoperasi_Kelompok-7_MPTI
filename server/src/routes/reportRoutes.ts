@@ -1,795 +1,857 @@
 import { Router } from 'express';
 import ExcelJS from 'exceljs';
-import { db } from '../db/database.js';
-import { requireAuth, requireRole, type AuthedRequest, type UserRole } from '../middleware/auth.js';
-import { getCooperativeSummary, getLoanRemaining, getMemberBalances, parsePeriodStrict, terbilang } from '../services/balanceService.js';
-import { recordLog } from '../services/logService.js';
-import { notifyRole } from '../services/notificationService.js';
+import { db, getTodayIso, isValidIsoDate, nextDocNumber, round2, runInTransaction } from '../db/database.js';
+import { requireAuth, requireRole, type AuthedRequest } from '../middleware/auth.js';
+import {
+  computeOperationalReport,
+  getLoanBalance,
+  getMemberBalances,
+  getMemberSavingsByType,
+  terbilang,
+} from '../services/balanceService.js';
+import { getWithdrawalMeta } from '../services/fileMetaService.js';
+import { broadcastRefresh } from '../services/notificationService.js';
 import { getPolicy } from '../services/policyService.js';
 
 const router = Router();
 
-const ALLOWED_REPORTS_BY_ROLE: Record<UserRole, string[]> = {
-  Petugas: ['O1', 'O2', 'O3', 'O2-O3', 'O4', 'O5', 'O6', 'O7', 'O8'],
-  Pimpinan: ['O1', 'O2', 'O3', 'O2-O3', 'O4', 'O5', 'O6', 'O7', 'O8', 'O9', 'AUDIT'],
-  Anggota: ['O1', 'O2', 'O3', 'O2-O3', 'O4', 'O5', 'O6', 'O7', 'O8'],
-};
-
-function getCurrentPeriodeStr(): string {
-  const now = new Date();
-  return `${String(now.getMonth() + 1).padStart(2, '0')}/${now.getFullYear()}`;
+function safeExcelCell(val: unknown): unknown {
+  if (typeof val === 'string' && /^[=+\-@\t\r]/.test(val)) {
+    return `'${val}`;
+  }
+  return val ?? '';
 }
-function getOfficialStaffNames(): { petugasName: string; pimpinanName: string } {
-  const petugasRow = db
-    .prepare(`SELECT nama_petugas FROM petugas WHERE peran = 'Petugas' ORDER BY id_petugas ASC LIMIT 1`)
-    .get() as { nama_petugas: string } | undefined;
-  const pimpinanRow = db
-    .prepare(`SELECT nama_petugas FROM petugas WHERE peran = 'Pimpinan' ORDER BY id_petugas ASC LIMIT 1`)
-    .get() as { nama_petugas: string } | undefined;
 
+function normalizeCode(raw: string): string {
+  const c = raw.toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (/^O[1-8]$/.test(c)) return `O-${c[1]}`;
+  return raw.toUpperCase();
+}
+
+function formatPeriodeLabel(awal: string, akhir: string): string {
+  const months = [
+    'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+    'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
+  ];
+  const parse = (iso: string) => {
+    const m = iso.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!m) return iso;
+    return `${Number(m[3])} ${months[Number(m[2]) - 1] || m[2]} ${m[1]}`;
+  };
+  return `${parse(awal)} s.d. ${parse(akhir)}`;
+}
+
+function getOfficialNames() {
+  const pengurus = db.prepare(`SELECT nama FROM users WHERE role = 'Pengurus' AND status_user = 'Aktif' ORDER BY id_user ASC LIMIT 1`).get() as { nama: string } | undefined;
+  const manajer = db.prepare(`SELECT nama FROM users WHERE role = 'Manajer' AND status_user = 'Aktif' ORDER BY id_user ASC LIMIT 1`).get() as { nama: string } | undefined;
   return {
-    petugasName: petugasRow?.nama_petugas || 'Rina Kusuma',
-    pimpinanName: pimpinanRow?.nama_petugas || 'Hendra Wijaya',
+    pengurusName: pengurus?.nama || 'Rina Kusuma',
+    manajerName: manajer?.nama || 'Hendra Wijaya',
   };
 }
 
-function buildReportPayload(
-  code: string,
+function buildReportData(
+  codeRaw: string,
   user: NonNullable<AuthedRequest['user']>,
-  filters: {
-    periode?: string;
-    kode_dept?: string;
-    no_anggota?: string;
-    no_pinjaman?: string;
-    no_transaksi?: string;
-  }
+  filters: { periode_awal?: string; periode_akhir?: string; id_anggota?: string; id_pinjaman?: string; no_transaksi?: string }
 ) {
-  const policy = getPolicy();
+  const code = normalizeCode(codeRaw);
   const isAnggota = user.role === 'Anggota';
-  const scopedAnggota = isAnggota ? user.no_anggota || '__NONE__' : filters.no_anggota;
-  const upperCode = code.toUpperCase();
+  const targetMember = isAnggota ? user.id_anggota || -1 : filters.id_anggota && filters.id_anggota !== 'ALL' ? Number(filters.id_anggota) : undefined;
+  const policy = getPolicy();
+  const { pengurusName, manajerName } = getOfficialNames();
 
-  const allowed = ALLOWED_REPORTS_BY_ROLE[user.role] || [];
-  if (!allowed.includes(upperCode)) {
-    return {
-      status: 403,
-      error: `Akses ditolak. Peran '${user.role}' tidak memiliki hak akses untuk dokumen/laporan [${upperCode}].`,
-    };
-  }
+  const today = getTodayIso();
+  const hasDateRange = Boolean(filters.periode_awal && filters.periode_akhir && isValidIsoDate(filters.periode_awal) && isValidIsoDate(filters.periode_akhir));
+  const periodeAwal = filters.periode_awal && isValidIsoDate(filters.periode_awal) ? filters.periode_awal : `${today.slice(0, 7)}-01`;
+  const periodeAkhir = filters.periode_akhir && isValidIsoDate(filters.periode_akhir) ? filters.periode_akhir : today;
 
-  const { petugasName, pimpinanName } = getOfficialStaffNames();
-  const rawPeriode = (filters.periode || '').trim();
-  const parsedPeriode = rawPeriode ? parsePeriodStrict(rawPeriode) : null;
-  if (rawPeriode && !parsedPeriode) {
-    return {
-      status: 400,
-      error: 'Format Periode tidak valid. Gunakan MM/YYYY (contoh: 12/2026) atau YYYY-MM (contoh: 2026-12).',
-    };
-  }
-  const ymFilter = parsedPeriode?.ym ?? null;
-
-  if (upperCode === 'O1') {
-    let q = `
-      SELECT a.*, p.nama, p.tempat_lahir, p.tgl_lahir, p.jenis_kelamin, p.alamat,
-             p.kode_dept, p.jabatan, d.nama_dept
-      FROM anggota a
-      JOIN pegawai p ON p.nip = a.nip
-      JOIN departemen d ON d.kode_dept = p.kode_dept
-      WHERE 1=1
-    `;
-    const params: string[] = [];
-    if (scopedAnggota && scopedAnggota !== 'ALL') {
-      q += ' AND a.no_anggota = ?';
-      params.push(scopedAnggota);
+  if (code === 'O-1') {
+    const conds: string[] = [];
+    const params: Array<string | number> = [];
+    if (targetMember) {
+      conds.push(`id_anggota = ?`);
+      params.push(targetMember);
     }
-    if (filters.kode_dept && filters.kode_dept !== 'ALL') {
-      q += ' AND p.kode_dept = ?';
-      params.push(filters.kode_dept);
+    if (hasDateRange) {
+      conds.push(`date(tgl_daftar) BETWEEN date(?) AND date(?)`);
+      params.push(periodeAwal, periodeAkhir);
     }
-    if (ymFilter) {
-      q += ' AND substr(a.tgl_daftar, 1, 7) = ?';
-      params.push(ymFilter);
-    }
-    q += ' ORDER BY a.no_anggota ASC';
-    const rawItems = db.prepare(q).all(...params) as Array<Record<string, unknown>>;
-    const spRows = db
-      .prepare(
-        `SELECT no_anggota, no_transaksi, jumlah_setoran, cara_bayar, tgl_transaksi, status_verifikasi
-         FROM simpanan
-         WHERE kode_jenis = 'SP' AND status_verifikasi != 'Ditolak'`
-      )
-      .all() as Array<{
-      no_anggota: string;
-      no_transaksi: string;
-      jumlah_setoran: number;
-      cara_bayar: string;
-      tgl_transaksi: string;
-      status_verifikasi: string;
-    }>;
-    const spMap = new Map(spRows.map((sp) => [sp.no_anggota, sp]));
-    const items: Array<Record<string, unknown>> = rawItems.map((m) => {
-      const sp = spMap.get(String(m.no_anggota));
-      return {
-        ...m,
-        simpok_no_transaksi: sp?.no_transaksi || null,
-        simpok_nominal: sp ? Number(sp.jumlah_setoran) : 0,
-        simpok_cara_bayar: sp?.cara_bayar || null,
-        simpok_status: sp ? (sp.status_verifikasi === 'Terverifikasi' ? 'Lunas' : sp.status_verifikasi) : 'Belum Setor',
-      };
-    });
-
-    const single = items.length === 1;
-    const signatories = single
-      ? {
-          left_label: 'Penerima (Anggota)',
-          left_name: String(items[0].nama || '-'),
-          right_label: 'Pimpinan Koperasi (Arsip Cetak Kode: N)',
-          right_name: pimpinanName,
-        }
-      : {
-          left_label: 'Disusun oleh, Petugas Koperasi',
-          left_name: user.role === 'Petugas' ? user.nama : petugasName,
-          right_label: 'Mengetahui, Pimpinan Koperasi',
-          right_name: pimpinanName,
-        };
-
-    return {
-      status: 200,
-      data: { code: 'O1', title: 'Bukti Pendaftaran & Kartu Keanggotaan Aktif', policy, items, signatories },
-    };
-  }
-
-  if (upperCode === 'O2' || upperCode === 'O3' || upperCode === 'O2-O3') {
-    let q = `
-      SELECT s.*, p.nama AS nama_anggota, p.nip, p.kode_dept, d.nama_dept, js.nama_jenis, pt.nama_petugas
-      FROM simpanan s
-      JOIN anggota a ON a.no_anggota = s.no_anggota
-      JOIN pegawai p ON p.nip = a.nip
-      JOIN departemen d ON d.kode_dept = p.kode_dept
-      JOIN jenis_simpanan js ON js.kode_jenis = s.kode_jenis
-      JOIN petugas pt ON pt.id_petugas = s.id_petugas
-      WHERE s.status_verifikasi = 'Terverifikasi'
-    `;
-    const params: string[] = [];
-    if (upperCode === 'O2') q += ` AND s.kode_jenis IN ('SP', 'SW')`;
-    if (upperCode === 'O3') q += ` AND s.kode_jenis = 'SS'`;
-    if (scopedAnggota && scopedAnggota !== 'ALL') {
-      q += ' AND s.no_anggota = ?';
-      params.push(scopedAnggota);
-    }
-    if (filters.kode_dept && filters.kode_dept !== 'ALL') {
-      q += ' AND p.kode_dept = ?';
-      params.push(filters.kode_dept);
-    }
-    if (parsedPeriode) {
-      q += ` AND (s.periode_simpanan = ? OR substr(s.tgl_transaksi, 1, 7) = ?)`;
-      params.push(parsedPeriode.slash, parsedPeriode.ym);
-    }
-    if (filters.no_transaksi) {
-      q += ' AND s.no_transaksi = ?';
-      params.push(filters.no_transaksi);
-    }
-    q += ' ORDER BY s.tgl_transaksi DESC, s.no_transaksi DESC';
-    const rows = db.prepare(q).all(...params) as Array<Record<string, unknown>>;
-    const balMap = new Map(getMemberBalances().map((b) => [b.no_anggota, b]));
-    const items: Array<Record<string, unknown>> = rows.map((r) => {
-      const b = balMap.get(String(r.no_anggota));
-      return {
-        ...r,
-        terbilang: terbilang(Number(r.jumlah_setoran || 0)),
-        simpok: b?.simpok || 0,
-        tot_simwaj: b?.tot_simwaj || 0,
-        tot_simsuk: b?.tot_simsuk || 0,
-        saldo_simpanan: b?.saldo_simpanan || 0,
-      };
-    });
-
-    const single = items.length === 1;
-    const signatories = single
-      ? {
-          left_label: items[0].kode_jenis === 'SS' ? 'Penyetor (Anggota)' : 'Penerima (Anggota)',
-          left_name: String(items[0].nama_anggota || '-'),
-          right_label: 'Petugas / Pimpinan Koperasi (Arsip Cetak: D)',
-          right_name: String(items[0].nama_petugas || petugasName),
-        }
-      : {
-          left_label: 'Disusun oleh, Petugas Koperasi',
-          left_name: user.role === 'Petugas' ? user.nama : petugasName,
-          right_label: 'Mengetahui, Pimpinan Koperasi (Arsip Cetak: D)',
-          right_name: pimpinanName,
-        };
-
+    const where = conds.length ? `WHERE ${conds.join(' AND ')}` : '';
+    const rows = db.prepare(`SELECT * FROM anggota ${where} ORDER BY no_anggota ASC`).all(...params) as Array<Record<string, unknown>>;
+    const items: Array<Record<string, unknown>> = rows.map((m) => ({
+      ...m,
+      no_bukti: `KTA-${String(m.no_anggota)}`,
+      tgl_terbit: String(m.tgl_aktif || m.tgl_daftar || today),
+    }));
     return {
       status: 200,
       data: {
-        code: upperCode,
-        title:
-          upperCode === 'O2'
-            ? 'Bukti Potongan Simpanan Pokok & Simpanan Wajib'
-            : upperCode === 'O3'
-            ? 'Kuitansi Simpanan Sukarela'
-            : 'Bukti Potongan Pokok-Wajib & Kuitansi Sukarela',
+        code: 'O-1',
+        title: 'Kartu dan Dokumen Keanggotaan',
+        tanggal_cetak: today,
         policy,
         items,
-        signatories,
+        signatories: {
+          left_label: 'Anggota',
+          left_name: items.length === 1 ? String(items[0].nama_lengkap) : '-',
+          right_label: 'Pengurus Koperasi',
+          right_name: pengurusName,
+        },
       },
     };
   }
 
-  if (upperCode === 'O4') {
-    const members = getMemberBalances({
-      ...(scopedAnggota && scopedAnggota !== 'ALL' ? { no_anggota: scopedAnggota } : {}),
-      ...(filters.kode_dept && filters.kode_dept !== 'ALL' ? { kode_dept: filters.kode_dept } : {}),
-      ...(parsedPeriode ? { periode: parsedPeriode.slash } : {}),
-    });
-    const summary = getCooperativeSummary(parsedPeriode ? parsedPeriode.slash : undefined);
-    const signatories = {
-      left_label: isAnggota ? 'Diterima oleh, Anggota' : 'Disusun oleh, Petugas / Pimpinan Koperasi',
-      left_name: isAnggota ? (members[0]?.nama || user.nama) : user.role === 'Petugas' ? user.nama : petugasName,
-      right_label: 'Mengetahui, Pimpinan Koperasi',
-      right_name: pimpinanName,
-    };
-
-    return {
-      status: 200,
-      data: {
-        code: 'O4',
-        title: 'Laporan Saldo Anggota & Saldo Koperasi',
-        no_laporan_saldo: `LSD-${new Date().toISOString().slice(0, 10).replace(/-/g, '')}`,
-        tanggal_rekap: new Date().toISOString().slice(0, 10),
-        policy,
-        items: members,
-        summary: isAnggota ? null : summary,
-        signatories,
-      },
-    };
-  }
-
-  if (upperCode === 'O5') {
+  if (code === 'O-2') {
     let q = `
-      SELECT pj.*, p.nama AS nama_anggota, p.nip, p.kode_dept, d.nama_dept, p.gaji_bersih, p.potongan_berjalan, pt.nama_petugas
-      FROM pinjaman pj
-      JOIN anggota a ON a.no_anggota = pj.no_anggota
-      JOIN pegawai p ON p.nip = a.nip
-      JOIN departemen d ON d.kode_dept = p.kode_dept
-      JOIN petugas pt ON pt.id_petugas = pj.id_petugas
-      WHERE pj.status_pinjaman IN ('Aktif/Dicairkan', 'Lunas', 'Ditolak')
+      SELECT d.*, b.no_daftar, b.periode, b.tgl_terbit, b.tgl_verifikasi, b.status_batch,
+             a.no_anggota, a.nip, a.nama_lengkap, tk.no_transaksi AS no_kas
+      FROM detail_potongan_gaji d
+      JOIN batch_potongan_gaji b ON b.id_batch = d.id_batch
+      JOIN anggota a ON a.id_anggota = d.id_anggota
+      LEFT JOIN transaksi_kas tk ON tk.id_transaksi_kas = d.id_transaksi_kas
+      WHERE b.status_batch = 'Diverifikasi'
     `;
-    const params: string[] = [];
-    if (scopedAnggota && scopedAnggota !== 'ALL') {
-      q += ' AND pj.no_anggota = ?';
-      params.push(scopedAnggota);
+    const params: Array<string | number> = [];
+    if (targetMember) {
+      q += ` AND d.id_anggota = ?`;
+      params.push(targetMember);
     }
-    if (filters.no_pinjaman) {
-      q += ' AND pj.no_pinjaman = ?';
-      params.push(filters.no_pinjaman);
+    if (hasDateRange) {
+      q += ` AND date(COALESCE(d.tgl_transfer_kas, b.tgl_terbit)) BETWEEN date(?) AND date(?)`;
+      params.push(periodeAwal, periodeAkhir);
     }
-    if (filters.kode_dept && filters.kode_dept !== 'ALL') {
-      q += ' AND p.kode_dept = ?';
-      params.push(filters.kode_dept);
-    }
-    if (ymFilter) {
-      q += ` AND (substr(COALESCE(pj.tgl_pencairan, pj.tgl_pengajuan), 1, 7) = ? OR substr(pj.tgl_pengajuan, 1, 7) = ?)`;
-      params.push(ymFilter, ymFilter);
-    }
-    q += ' ORDER BY pj.no_pinjaman DESC';
-    const rawItems = db.prepare(q).all(...params) as Array<Record<string, unknown>>;
-    const items: Array<Record<string, unknown>> = isAnggota
-      ? rawItems.map((r) => ({ ...r, saldo_kas_snapshot: null }))
-      : rawItems;
-    const first = items[0];
-    const signatories = {
-      left_label: 'Penerima Dana (Anggota)',
-      left_name: first ? String(first.nama_anggota || '-') : '-',
-      right_label: 'Mengesahkan, Pimpinan Koperasi',
-      right_name: first ? String(first.nama_petugas || pimpinanName) : pimpinanName,
-    };
-
-    return {
-      status: 200,
-      data: { code: 'O5', title: 'Surat Persetujuan & Bukti Pencairan Pinjaman', policy, items, signatories },
-    };
-  }
-
-  if (upperCode === 'O6') {
-    let q = `
-      SELECT c.*, pj.no_anggota, pj.nilai_cicilan, pj.jumlah_cicilan_kali, pj.jumlah_pinjaman,
-             p.nama AS nama_anggota, p.nip, p.kode_dept, d.nama_dept, pt.nama_petugas
-      FROM cicilan c
-      JOIN pinjaman pj ON pj.no_pinjaman = c.no_pinjaman
-      JOIN anggota a ON a.no_anggota = pj.no_anggota
-      JOIN pegawai p ON p.nip = a.nip
-      JOIN departemen d ON d.kode_dept = p.kode_dept
-      JOIN petugas pt ON pt.id_petugas = c.id_petugas
-      WHERE c.status_potong_gaji IN ('Terkonfirmasi', 'Belum Terlaksana')
-    `;
-    const params: string[] = [];
-    if (scopedAnggota && scopedAnggota !== 'ALL') {
-      q += ' AND pj.no_anggota = ?';
-      params.push(scopedAnggota);
-    }
-    if (filters.no_pinjaman) {
-      q += ' AND c.no_pinjaman = ?';
-      params.push(filters.no_pinjaman);
-    }
-    if (filters.kode_dept && filters.kode_dept !== 'ALL') {
-      q += ' AND p.kode_dept = ?';
-      params.push(filters.kode_dept);
-    }
-    if (ymFilter) {
-      q += ' AND substr(c.tgl_jatuh_tempo, 1, 7) = ?';
-      params.push(ymFilter);
-    }
-    q += ' ORDER BY c.tgl_jatuh_tempo DESC, c.no_pinjaman DESC';
-    const items = db.prepare(q).all(...params) as Array<Record<string, unknown>>;
-
-    const singleMember = items.length > 0 && new Set(items.map((x) => x.no_anggota)).size === 1;
-    const signatories = singleMember
-      ? {
-          left_label: 'Penerima (Anggota)',
-          left_name: String(items[0].nama_anggota || '-'),
-          right_label: 'Petugas / Pimpinan Koperasi (Arsip Cetak: D)',
-          right_name: String(items[0].nama_petugas || petugasName),
-        }
-      : {
-          left_label: 'Dibuat oleh, Petugas Koperasi',
-          left_name: user.role === 'Petugas' ? user.nama : petugasName,
-          right_label: 'Mengetahui, Pimpinan Koperasi (Arsip Cetak: D)',
-          right_name: pimpinanName,
-        };
-
-    return {
-      status: 200,
-      data: { code: 'O6', title: 'Bukti Potongan Gaji / Pemberitahuan Potongan Tertunda', policy, items, signatories },
-    };
-  }
-
-  if (upperCode === 'O7') {
-    let q = `
-      SELECT c.*, pj.no_anggota, pj.jumlah_pinjaman, pj.jumlah_cicilan_kali, pj.status_pinjaman,
-             p.nama AS nama_anggota, p.nip, p.kode_dept, d.nama_dept, pt.nama_petugas
-      FROM cicilan c
-      JOIN pinjaman pj ON pj.no_pinjaman = c.no_pinjaman
-      JOIN anggota a ON a.no_anggota = pj.no_anggota
-      JOIN pegawai p ON p.nip = a.nip
-      JOIN departemen d ON d.kode_dept = p.kode_dept
-      JOIN petugas pt ON pt.id_petugas = c.id_petugas
-      WHERE c.status_cicilan = 'Lunas' AND c.jumlah_dibayar > 0
-    `;
-    const params: string[] = [];
-    if (scopedAnggota && scopedAnggota !== 'ALL') {
-      q += ' AND pj.no_anggota = ?';
-      params.push(scopedAnggota);
-    }
-    if (filters.no_pinjaman) {
-      q += ' AND c.no_pinjaman = ?';
-      params.push(filters.no_pinjaman);
-    }
-    if (filters.kode_dept && filters.kode_dept !== 'ALL') {
-      q += ' AND p.kode_dept = ?';
-      params.push(filters.kode_dept);
-    }
-    if (ymFilter) {
-      q += ' AND substr(c.tgl_bayar, 1, 7) = ?';
-      params.push(ymFilter);
-    }
-    q += ' ORDER BY c.tgl_bayar DESC, c.no_pinjaman DESC, c.cicilan_ke DESC';
+    q += ` ORDER BY b.periode DESC, a.no_anggota ASC`;
     const rows = db.prepare(q).all(...params) as Array<Record<string, unknown>>;
-    const items: Array<Record<string, unknown>> = rows.map((r) => {
-      const rem = getLoanRemaining(String(r.no_pinjaman));
+    const batchItems: Array<Record<string, unknown>> = rows.map((r) => {
+      const asOf = String(r.tgl_transfer_kas || r.tgl_terbit || today);
+      const idAgt = Number(r.id_anggota);
+      const akum_pokok = getMemberSavingsByType(idAgt, 'Pokok', asOf);
+      const akum_wajib = getMemberSavingsByType(idAgt, 'Wajib', asOf);
+      const akum_sukarela = getMemberSavingsByType(idAgt, 'Sukarela', asOf);
+      const angsuran_pinjaman = Math.max(
+        0,
+        round2(Number(r.jml_potongan || 0) - Number(r.simpanan_pokok || 0) - Number(r.simpanan_wajib || 0))
+      );
       return {
         ...r,
-        terbilang: terbilang(Number(r.jumlah_dibayar || 0)),
-        sisa_jumlah_cicilan: rem?.sisa_jumlah_cicilan ?? 0,
-        sisa_pokok_pinjaman: rem?.sisa_pokok_pinjaman ?? 0,
+        no_bukti: `BP-${String(r.no_daftar)}-${String(r.no_anggota)}`,
+        tgl_catat: String(r.tgl_verifikasi || r.tgl_transfer_kas || r.tgl_terbit || today),
+        status_verifikasi: String(r.status_batch === 'Diverifikasi' ? 'Terverifikasi' : r.status_batch),
+        angsuran_pinjaman,
+        akum_pokok,
+        akum_wajib,
+        saldo_simpanan: akum_pokok + akum_wajib + akum_sukarela,
       };
     });
 
-    const singleMember = items.length > 0 && new Set(items.map((x) => x.no_anggota)).size === 1;
-    const signatories = singleMember
-      ? {
-          left_label: 'Pembayar (Anggota)',
-          left_name: String(items[0].nama_anggota || '-'),
-          right_label: 'Petugas / Pimpinan Koperasi (Arsip Cetak: N)',
-          right_name: String(items[0].nama_petugas || petugasName),
-        }
-      : {
-          left_label: 'Disusun oleh, Petugas Koperasi',
-          left_name: user.role === 'Petugas' ? user.nama : petugasName,
-          right_label: 'Mengetahui, Pimpinan Koperasi (Arsip Cetak: N)',
-          right_name: pimpinanName,
-        };
-
-    return {
-      status: 200,
-      data: { code: 'O7', title: 'Kuitansi Pembayaran Cicilan & Informasi Sisa Pinjaman', policy, items, signatories },
-    };
-  }
-
-  if (upperCode === 'O8') {
-    let q = `
-      SELECT pj.*, p.nama AS nama_anggota, p.nip, d.nama_dept, pt.nama_petugas
-      FROM pinjaman pj
-      JOIN anggota a ON a.no_anggota = pj.no_anggota
-      JOIN pegawai p ON p.nip = a.nip
-      JOIN departemen d ON d.kode_dept = p.kode_dept
-      JOIN petugas pt ON pt.id_petugas = pj.id_petugas
-      WHERE pj.status_pinjaman IN ('Aktif/Dicairkan', 'Lunas')
+    // Sertakan setoran Simpanan Pokok Tunai saat pendaftaran [I-1] (tidak lewat batch [I-2])
+    let qDirectSp = `
+      SELECT ts.*, a.no_anggota, a.nip, a.nama_lengkap, tk.no_transaksi AS no_kas
+      FROM transaksi_simpanan ts
+      JOIN anggota a ON a.id_anggota = ts.id_anggota
+      LEFT JOIN transaksi_kas tk ON tk.id_transaksi_kas = ts.id_transaksi_kas
+      WHERE ts.jenis_simpanan = 'Pokok'
+        AND ts.jenis_transaksi = 'Setoran'
+        AND ts.status_verifikasi = 'Terverifikasi'
+        AND ts.id_detail_potongan IS NULL
     `;
-    const params: string[] = [];
-    if (scopedAnggota && scopedAnggota !== 'ALL') {
-      q += ' AND pj.no_anggota = ?';
-      params.push(scopedAnggota);
+    const directSpParams: Array<string | number> = [];
+    if (targetMember) {
+      qDirectSp += ` AND ts.id_anggota = ?`;
+      directSpParams.push(targetMember);
     }
-    if (filters.no_pinjaman) {
-      q += ' AND pj.no_pinjaman = ?';
-      params.push(filters.no_pinjaman);
+    if (hasDateRange) {
+      qDirectSp += ` AND date(ts.tgl_transaksi) BETWEEN date(?) AND date(?)`;
+      directSpParams.push(periodeAwal, periodeAkhir);
     }
-    if (filters.kode_dept && filters.kode_dept !== 'ALL') {
-      q += ' AND p.kode_dept = ?';
-      params.push(filters.kode_dept);
-    }
-    if (ymFilter) {
-      q += ' AND substr(pj.tgl_pengajuan, 1, 7) = ?';
-      params.push(ymFilter);
-    }
-    q += ' ORDER BY pj.no_pinjaman DESC';
-    const loans = db.prepare(q).all(...params) as Array<Record<string, unknown>>;
-    const items: Array<Record<string, unknown>> = loans.map((l) => {
-      const schedule = db
-        .prepare(`SELECT * FROM cicilan WHERE no_pinjaman = ? ORDER BY cicilan_ke ASC`)
-        .all(String(l.no_pinjaman)) as Array<Record<string, unknown>>;
-      const rem = getLoanRemaining(String(l.no_pinjaman));
+    qDirectSp += ` ORDER BY ts.tgl_transaksi DESC, a.no_anggota ASC`;
+    const directSpRows = db.prepare(qDirectSp).all(...directSpParams) as Array<Record<string, unknown>>;
+    const directSpItems: Array<Record<string, unknown>> = directSpRows.map((r) => {
+      const asOf = String(r.tgl_transaksi || today);
+      const idAgt = Number(r.id_anggota);
+      const akum_pokok = getMemberSavingsByType(idAgt, 'Pokok', asOf);
+      const akum_wajib = getMemberSavingsByType(idAgt, 'Wajib', asOf);
+      const akum_sukarela = getMemberSavingsByType(idAgt, 'Sukarela', asOf);
+      const nominal = Number(r.nominal || 0);
       return {
-        ...l,
-        saldo_kas_snapshot: isAnggota ? null : l.saldo_kas_snapshot,
-        schedule,
-        remaining: rem,
+        id_detail: null,
+        id_anggota: idAgt,
+        no_anggota: r.no_anggota,
+        nip: r.nip,
+        nama_lengkap: r.nama_lengkap,
+        no_bukti: String(r.no_transaksi),
+        no_daftar: String(r.no_referensi || 'Pendaftaran [I-1]'),
+        periode: asOf.slice(0, 7),
+        tgl_terbit: asOf,
+        tgl_catat: String(r.tgl_verifikasi || asOf),
+        simpanan_pokok: nominal,
+        simpanan_wajib: 0,
+        nilai_ditagihkan: nominal,
+        nilai_diterima: nominal,
+        status_potongan: 'Terlaksana',
+        status_penerimaan: 'Diterima',
+        status_verifikasi: `Terverifikasi (${String(r.cara_bayar || 'Tunai')} [I-1])`,
+        no_kas: r.no_kas,
+        akum_pokok,
+        akum_wajib,
+        saldo_simpanan: akum_pokok + akum_wajib + akum_sukarela,
       };
     });
 
-    const first = items[0];
-    const signatories = {
-      left_label: 'Diterima oleh, Anggota',
-      left_name: first ? String(first.nama_anggota || '-') : '-',
-      right_label: 'Disusun oleh, Pimpinan Koperasi',
-      right_name: first ? String(first.nama_petugas || pimpinanName) : pimpinanName,
-    };
-
-    return {
-      status: 200,
-      data: { code: 'O8', title: 'Laporan Pinjaman & Cicilan Anggota', policy, items, signatories },
-    };
-  }
-
-  if (upperCode === 'O9') {
-    const activePeriode = parsedPeriode ? parsedPeriode.slash : getCurrentPeriodeStr();
-    const lokRef = `LOK-${activePeriode.replace('/', '')}`;
-    const summary = getCooperativeSummary(parsedPeriode ? parsedPeriode.slash : undefined);
-    const recentLogs = ymFilter
-      ? db
-          .prepare(`
-            SELECT l.*, u.username, u.role
-            FROM log_aktivitas l
-            JOIN user u ON u.id_user = l.id_user
-            WHERE l.kategori IN ('SI_PERSONALIA', 'SI_PENGGAJIAN', 'RIWAYAT_SALDO')
-              AND substr(l.waktu_aktivitas, 1, 7) = ?
-            ORDER BY l.waktu_aktivitas DESC
-            LIMIT 15
-          `)
-          .all(ymFilter)
-      : db
-          .prepare(`
-            SELECT l.*, u.username, u.role
-            FROM log_aktivitas l
-            JOIN user u ON u.id_user = l.id_user
-            WHERE l.kategori IN ('SI_PERSONALIA', 'SI_PENGGAJIAN', 'RIWAYAT_SALDO')
-            ORDER BY l.waktu_aktivitas DESC
-            LIMIT 15
-          `)
-          .all();
-
-    const lastApproval = db
-      .prepare(`
-        SELECT * FROM log_aktivitas
-        WHERE aktivitas LIKE 'Pengesahan Laporan Operasional [O9]%'
-          AND referensi_id = ?
-        ORDER BY id_log DESC LIMIT 1
-      `)
-      .get(lokRef) as { keterangan: string; waktu_aktivitas: string } | undefined;
-
-    const signatories = {
-      left_label: 'Disusun oleh, Petugas Koperasi',
-      left_name: petugasName,
-      right_label: 'Diperiksa & Disahkan oleh, Pimpinan Koperasi',
-      right_name: user.role === 'Pimpinan' ? user.nama : pimpinanName,
-    };
+    const items = [...batchItems, ...directSpItems].sort((a, b) => {
+      const pCmp = String(b.periode || '').localeCompare(String(a.periode || ''));
+      if (pCmp !== 0) return pCmp;
+      const tCmp = String(b.tgl_catat || '').localeCompare(String(a.tgl_catat || ''));
+      if (tCmp !== 0) return tCmp;
+      return String(a.no_anggota || '').localeCompare(String(b.no_anggota || ''));
+    });
 
     return {
       status: 200,
       data: {
-        code: 'O9',
-        title: 'Laporan Operasional & Rekapitulasi Koperasi',
-        no_laporan: lokRef,
-        periode_laporan: activePeriode,
-        tanggal_cetak: new Date().toISOString().slice(0, 10),
-        status_pengesahan: lastApproval?.keterangan.includes('dinyatakan Perlu Perbaikan')
-          ? 'Perlu Perbaikan'
-          : lastApproval
-          ? 'Disahkan'
-          : 'Menunggu Pengesahan',
+        code: 'O-2',
+        title: 'Bukti Potongan Simpanan Pokok dan Wajib',
+        tanggal_cetak: today,
         policy,
-        summary,
-        integration_logs: recentLogs,
-        signatories,
+        items,
+        signatories: {
+          left_label: 'Anggota',
+          left_name: items.length === 1 ? String(items[0].nama_lengkap) : '-',
+          right_label: 'Pengurus Koperasi',
+          right_name: pengurusName,
+        },
       },
     };
   }
 
-  if (upperCode === 'AUDIT') {
+  if (code === 'O-3') {
     let q = `
-      SELECT l.id_log, l.id_user, l.aktivitas, l.waktu_aktivitas, l.keterangan, l.kategori, l.referensi_id,
-             l.nominal_perubahan,
-             u.username, u.role
-      FROM log_aktivitas l
-      JOIN user u ON u.id_user = l.id_user
+      SELECT ts.*, a.no_anggota, a.nip, a.nama_lengkap, tk.no_transaksi AS no_kas
+      FROM transaksi_simpanan ts
+      JOIN anggota a ON a.id_anggota = ts.id_anggota
+      LEFT JOIN transaksi_kas tk ON tk.id_transaksi_kas = ts.id_transaksi_kas
+      WHERE ts.jenis_simpanan = 'Sukarela' AND ts.jenis_transaksi = 'Setoran' AND ts.status_verifikasi = 'Terverifikasi'
+    `;
+    const params: Array<string | number> = [];
+    if (targetMember) {
+      q += ` AND ts.id_anggota = ?`;
+      params.push(targetMember);
+    }
+    if (filters.no_transaksi) {
+      q += ` AND ts.no_transaksi = ?`;
+      params.push(filters.no_transaksi);
+    } else if (hasDateRange) {
+      q += ` AND date(ts.tgl_transaksi) BETWEEN date(?) AND date(?)`;
+      params.push(periodeAwal, periodeAkhir);
+    }
+    q += ` ORDER BY ts.tgl_transaksi DESC, ts.id_transaksi DESC`;
+    const rows = db.prepare(q).all(...params) as Array<Record<string, unknown>>;
+    const items: Array<Record<string, unknown>> = rows.map((r) => {
+      const asOf = String(r.tgl_transaksi);
+      const idAgt = Number(r.id_anggota);
+      const akum_sukarela = getMemberSavingsByType(idAgt, 'Sukarela', asOf);
+      const saldo_total =
+        getMemberSavingsByType(idAgt, 'Pokok', asOf) +
+        getMemberSavingsByType(idAgt, 'Wajib', asOf) +
+        akum_sukarela;
+      return {
+        ...r,
+        no_kuitansi: `KWT-${String(r.no_transaksi)}`,
+        tgl_kuitansi: asOf,
+        terbilang: terbilang(Number(r.nominal)),
+        akum_sukarela,
+        saldo_total,
+      };
+    });
+    return {
+      status: 200,
+      data: {
+        code: 'O-3',
+        title: 'Kuitansi Simpanan Sukarela',
+        tanggal_cetak: today,
+        policy,
+        items,
+        signatories: {
+          left_label: 'Anggota (Penyetor)',
+          left_name: items.length === 1 ? String(items[0].nama_lengkap) : '-',
+          right_label: 'Pengurus Koperasi',
+          right_name: pengurusName,
+        },
+      },
+    };
+  }
+
+  if (code === 'O-4') {
+    let q = `
+      SELECT pj.*, pp.no_pengajuan, pp.id_anggota, pp.nominal_diajukan, pp.saldo_simpanan, pp.plafon, pp.gaji_bersih,
+             pp.petugas_verifikasi AS petugas_pemeriksa, pp.tgl_verifikasi AS tgl_pemeriksaan, pp.tujuan,
+             a.no_anggota, a.nama_lengkap, tk.no_transaksi AS no_kas
+      FROM pinjaman pj
+      JOIN pengajuan_pinjaman pp ON pp.id_pengajuan = pj.id_pengajuan
+      JOIN anggota a ON a.id_anggota = pp.id_anggota
+      LEFT JOIN transaksi_kas tk ON tk.id_transaksi_kas = pj.id_transaksi_kas
       WHERE 1=1
     `;
-    const params: string[] = [];
-    if (ymFilter) {
-      q += ` AND substr(l.waktu_aktivitas, 1, 7) = ?`;
-      params.push(ymFilter);
+    const params: Array<string | number> = [];
+    if (targetMember) {
+      q += ` AND pp.id_anggota = ?`;
+      params.push(targetMember);
     }
-    q += ` ORDER BY l.waktu_aktivitas DESC, l.id_log DESC LIMIT 200`;
-    const logs = db.prepare(q).all(...params);
-    const signatories = {
-      left_label: `Dicetak oleh, ${user.role}`,
-      left_name: user.nama,
-      right_label: 'Mengetahui, Pimpinan Koperasi',
-      right_name: pimpinanName,
-    };
+    if (filters.id_pinjaman) {
+      q += ` AND pj.id_pinjaman = ?`;
+      params.push(Number(filters.id_pinjaman));
+    } else if (hasDateRange) {
+      q += ` AND date(pj.tgl_keputusan) BETWEEN date(?) AND date(?)`;
+      params.push(periodeAwal, periodeAkhir);
+    }
+    q += ` ORDER BY pj.id_pinjaman DESC`;
+    const rows = db.prepare(q).all(...params) as Array<Record<string, unknown>>;
+    const items: Array<Record<string, unknown>> = rows.map((p) => {
+      const cntRow = db
+        .prepare(`SELECT COUNT(*) AS cnt FROM jadwal_angsuran WHERE id_pinjaman = ?`)
+        .get(Number(p.id_pinjaman)) as { cnt: number };
+      return {
+        ...p,
+        id_jadwal_pinjaman: Number(cntRow.cnt) > 0 ? `JDW-${String(p.no_pinjaman)}` : null,
+        jumlah_jadwal: Number(cntRow.cnt),
+      };
+    });
     return {
       status: 200,
       data: {
-        code: 'AUDIT',
-        title: 'Riwayat Perubahan Saldo & Log Pertukaran Data Antarsistem',
+        code: 'O-4',
+        title: 'Surat Keputusan Pinjaman',
+        tanggal_cetak: today,
         policy,
-        items: logs,
-        signatories,
+        items,
+        signatories: {
+          left_label: 'Anggota (Penerima Dana)',
+          left_name: items.length === 1 ? String(items[0].nama_lengkap) : '-',
+          right_label: 'Manajer Koperasi',
+          right_name: manajerName,
+        },
       },
     };
   }
 
-  return { status: 400, error: `Kode output laporan '${code}' tidak dikenali.` };
+  if (code === 'O-5') {
+    let q = `
+      SELECT pa.*, pj.no_pinjaman, pj.jumlah_disetujui, pj.tenor_bulan, pj.status_pinjaman,
+             a.no_anggota, a.nama_lengkap, tk.no_transaksi AS no_kas
+      FROM pembayaran_angsuran pa
+      JOIN pinjaman pj ON pj.id_pinjaman = pa.id_pinjaman
+      JOIN anggota a ON a.id_anggota = pa.id_anggota
+      LEFT JOIN transaksi_kas tk ON tk.id_transaksi_kas = pa.id_transaksi_kas
+      WHERE pa.status_verifikasi = 'Terverifikasi'
+    `;
+    const params: Array<string | number> = [];
+    if (targetMember) {
+      q += ` AND pa.id_anggota = ?`;
+      params.push(targetMember);
+    }
+    if (filters.no_transaksi) {
+      q += ` AND pa.no_bukti = ?`;
+      params.push(filters.no_transaksi);
+    } else if (hasDateRange) {
+      q += ` AND date(pa.tgl_bayar) BETWEEN date(?) AND date(?)`;
+      params.push(periodeAwal, periodeAkhir);
+    }
+    q += ` ORDER BY pa.tgl_bayar DESC, pa.id_pembayaran DESC`;
+    const rows = db.prepare(q).all(...params) as Array<Record<string, unknown>>;
+    const items: Array<Record<string, unknown>> = rows.map((r) => {
+      const rem = getLoanBalance(Number(r.id_pinjaman), String(r.tgl_bayar));
+      const alokasi = db
+        .prepare(`
+          SELECT al.*, j.angsuran_ke, j.sisa_tagihan, j.status_realisasi
+          FROM alokasi_pembayaran al
+          JOIN jadwal_angsuran j ON j.id_jadwal = al.id_jadwal
+          WHERE al.id_pembayaran = ?
+          ORDER BY j.angsuran_ke ASC
+        `)
+        .all(Number(r.id_pembayaran));
+      return {
+        ...r,
+        no_kuitansi: `KWT-${String(r.no_bukti)}`,
+        jumlah_dibayar: Number(r.total_dibayar),
+        id_transaksi_sumber: String(r.no_referensi || r.no_bukti),
+        terbilang: terbilang(Number(r.total_dibayar)),
+        alokasi,
+        sisa_angsuran: rem?.sisa_angsuran ?? 0,
+        sisa_pokok: rem?.sisa_pokok ?? 0,
+        sisa_jasa: rem?.sisa_jasa ?? 0,
+        jatuh_tempo_berikutnya: rem?.jatuh_tempo_berikutnya ?? null,
+      };
+    });
+    return {
+      status: 200,
+      data: {
+        code: 'O-5',
+        title: 'Kuitansi Angsuran',
+        tanggal_cetak: today,
+        policy,
+        items,
+        signatories: {
+          left_label: 'Anggota',
+          left_name: items.length === 1 ? String(items[0].nama_lengkap) : '-',
+          right_label: 'Pengurus Koperasi',
+          right_name: pengurusName,
+        },
+      },
+    };
+  }
+
+  if (code === 'O-6') {
+    let q = `
+      SELECT ts.*, a.no_anggota, a.nama_lengkap, tk.no_transaksi AS no_kas
+      FROM transaksi_simpanan ts
+      JOIN anggota a ON a.id_anggota = ts.id_anggota
+      LEFT JOIN transaksi_kas tk ON tk.id_transaksi_kas = ts.id_transaksi_kas
+      WHERE ts.jenis_transaksi = 'Penarikan' AND ts.status_verifikasi = 'Terverifikasi'
+    `;
+    const params: Array<string | number> = [];
+    if (targetMember) {
+      q += ` AND ts.id_anggota = ?`;
+      params.push(targetMember);
+    }
+    if (filters.no_transaksi) {
+      q += ` AND ts.no_transaksi = ?`;
+      params.push(filters.no_transaksi);
+    } else if (hasDateRange) {
+      q += ` AND date(ts.tgl_transaksi) BETWEEN date(?) AND date(?)`;
+      params.push(periodeAwal, periodeAkhir);
+    }
+    q += ` ORDER BY ts.tgl_transaksi DESC, ts.id_transaksi DESC`;
+    const rows = db.prepare(q).all(...params) as Array<Record<string, unknown>>;
+    const items: Array<Record<string, unknown>> = rows.map((r) => {
+      const asOf = String(r.tgl_transaksi);
+      const idAgt = Number(r.id_anggota);
+      const jenis = String(r.jenis_simpanan) as 'Pokok' | 'Wajib' | 'Sukarela';
+      const saldo_simpanan = getMemberSavingsByType(idAgt, jenis, asOf);
+      const saldo_total =
+        getMemberSavingsByType(idAgt, 'Pokok', asOf) +
+        getMemberSavingsByType(idAgt, 'Wajib', asOf) +
+        getMemberSavingsByType(idAgt, 'Sukarela', asOf);
+      return {
+        ...r,
+        no_bukti: `BTR-${String(r.no_transaksi)}`,
+        tgl_penarikan: asOf,
+        cara_terima: String(r.cara_bayar),
+        bank_tujuan: r.bank_asal ? String(r.bank_asal) : null,
+        no_rekening_tujuan: r.no_referensi ? String(r.no_referensi) : null,
+        keperluan: getWithdrawalMeta(String(r.no_transaksi))?.keperluan || null,
+        terbilang: terbilang(Number(r.nominal)),
+        saldo_simpanan,
+        saldo_total,
+      };
+    });
+    return {
+      status: 200,
+      data: {
+        code: 'O-6',
+        title: 'Dana dan Bukti Penarikan Simpanan',
+        tanggal_cetak: today,
+        policy,
+        items,
+        signatories: {
+          left_label: 'Anggota (Penarik)',
+          left_name: items.length === 1 ? String(items[0].nama_lengkap) : '-',
+          right_label: 'Pengurus Koperasi',
+          right_name: pengurusName,
+        },
+      },
+    };
+  }
+
+  if (code === 'O-7') {
+    let q = `
+      SELECT p.*, a.no_anggota, a.nip, a.nama_lengkap
+      FROM perubahan_data_anggota p
+      JOIN anggota a ON a.id_anggota = p.id_anggota
+      WHERE p.status_verifikasi IN ('Terverifikasi', 'Ditolak')
+    `;
+    const params: Array<string | number> = [];
+    if (targetMember) {
+      q += ` AND p.id_anggota = ?`;
+      params.push(targetMember);
+    }
+    if (hasDateRange) {
+      q += ` AND date(p.tgl_perubahan) BETWEEN date(?) AND date(?)`;
+      params.push(periodeAwal, periodeAkhir);
+    }
+    q += ` ORDER BY p.id_perubahan DESC`;
+    const rows = db.prepare(q).all(...params) as Array<Record<string, unknown>>;
+    const items: Array<Record<string, unknown>> = rows.map((p) => ({
+      ...p,
+      no_konfirmasi: `KNF-${String(p.no_perubahan)}`,
+      tgl_konfirmasi: String(p.tgl_verifikasi || p.tgl_perubahan || today),
+    }));
+    return {
+      status: 200,
+      data: {
+        code: 'O-7',
+        title: 'Formulir Konfirmasi Perubahan Data',
+        tanggal_cetak: today,
+        policy,
+        items,
+        signatories: {
+          left_label: 'Anggota',
+          left_name: items.length === 1 ? String(items[0].nama_lengkap) : '-',
+          right_label: 'Pengurus Koperasi',
+          right_name: pengurusName,
+        },
+      },
+    };
+  }
+
+  if (code === 'O-8') {
+    if (isAnggota) {
+      return { status: 403, error: 'Laporan Operasional [O-8] hanya untuk Manajer dan Pengurus.' };
+    }
+    const summary = computeOperationalReport(periodeAwal, periodeAkhir);
+    const label_periode = formatPeriodeLabel(periodeAwal, periodeAkhir);
+    const no_laporan = `LOK-${periodeAwal.slice(0, 4)}-PREVIEW`;
+    return {
+      status: 200,
+      data: {
+        code: 'O-8',
+        title: 'Laporan Operasional Koperasi',
+        no_laporan,
+        label_periode,
+        tanggal_cetak: today,
+        policy,
+        summary: { ...summary, no_laporan, label_periode, tgl_cetak: today },
+        items: [],
+        signatories: {
+          left_label: 'Pengurus Koperasi',
+          left_name: pengurusName,
+          right_label: 'Manajer Koperasi',
+          right_name: manajerName,
+        },
+      },
+    };
+  }
+
+  return { status: 400, error: `Kode dokumen '${codeRaw}' tidak dikenali (gunakan O-1 s.d. O-8).` };
 }
 
 router.get('/data/:code', requireAuth, (req: AuthedRequest, res) => {
-  const code = String(req.params.code);
-  const { periode, kode_dept, no_anggota, no_pinjaman, no_transaksi } = req.query as {
-    periode?: string;
-    kode_dept?: string;
-    no_anggota?: string;
-    no_pinjaman?: string;
-    no_transaksi?: string;
-  };
-
-  const result = buildReportPayload(code, req.user!, {
-    periode,
-    kode_dept,
-    no_anggota,
-    no_pinjaman,
+  const { periode_awal, periode_akhir, id_anggota, id_pinjaman, no_transaksi } = req.query as Record<string, string | undefined>;
+  const result = buildReportData(String(req.params.code), req.user!, {
+    periode_awal,
+    periode_akhir,
+    id_anggota,
+    id_pinjaman,
     no_transaksi,
   });
-
   if (result.status !== 200) {
     res.status(result.status).json({ error: result.error });
     return;
   }
-
   res.json(result.data);
 });
 
-router.post('/o9/pengesahan', requireAuth, requireRole('Pimpinan'), (req: AuthedRequest, res) => {
-  const { periode_laporan, status_pengesahan, catatan } = req.body as {
-    periode_laporan?: string;
-    status_pengesahan?: 'Disahkan' | 'Perlu Perbaikan';
-    catatan?: string;
-  };
+// [O-8] List saved snapshots
+router.get('/o8/history', requireAuth, requireRole('Pengurus', 'Manajer'), (_req, res) => {
+  const rows = db.prepare(`SELECT * FROM laporan_operasional ORDER BY id_laporan DESC`).all();
+  res.json({ laporan: rows });
+});
 
+// [O-8] View a specific saved snapshot in DocumentModal / PDF
+router.get('/o8/:id', requireAuth, requireRole('Pengurus', 'Manajer'), (req, res) => {
+  const idLaporan = Number(req.params.id);
+  const lap = db.prepare(`SELECT * FROM laporan_operasional WHERE id_laporan = ?`).get(idLaporan) as
+    | Record<string, unknown>
+    | undefined;
+  if (!lap) {
+    res.status(404).json({ error: 'Snapshot laporan operasional tidak ditemukan.' });
+    return;
+  }
+  const label_periode = formatPeriodeLabel(String(lap.periode_awal), String(lap.periode_akhir));
+  const { pengurusName, manajerName } = getOfficialNames();
+  res.json({
+    code: 'O-8',
+    title: 'Laporan Operasional Koperasi',
+    no_laporan: String(lap.no_laporan),
+    label_periode,
+    tanggal_cetak: String(lap.tgl_cetak || getTodayIso()),
+    policy: getPolicy(),
+    summary: { ...lap, label_periode },
+    items: [],
+    signatories: {
+      left_label: 'Pengurus Koperasi',
+      left_name: String(lap.dibuat_oleh || pengurusName),
+      right_label: 'Manajer Koperasi',
+      right_name: String(lap.disahkan_oleh || manajerName),
+    },
+  });
+});
+
+// [O-8] Pengurus saves snapshot
+router.post('/o8/simpan', requireAuth, requireRole('Pengurus'), (req: AuthedRequest, res) => {
+  const { periode_awal, periode_akhir } = (req.body || {}) as { periode_awal?: string; periode_akhir?: string };
+  const today = getTodayIso();
+  const awal = (periode_awal || `${today.slice(0, 7)}-01`).trim();
+  const akhir = (periode_akhir || today).trim();
+
+  if (!isValidIsoDate(awal) || !isValidIsoDate(akhir)) {
+    res.status(400).json({ error: 'Format tanggal periode wajib YYYY-MM-DD.' });
+    return;
+  }
+  if (akhir < awal) {
+    res.status(400).json({ error: 'Tanggal periode akhir tidak boleh lebih awal dari periode awal.' });
+    return;
+  }
+
+  let r: ReturnType<typeof computeOperationalReport> | null = null;
+  let noLaporan = '';
+  let idLaporan = 0;
+  const year = String(new Date().getFullYear());
+
+  runInTransaction(() => {
+    r = computeOperationalReport(awal, akhir);
+    noLaporan = nextDocNumber('laporan_operasional', 'no_laporan', `LOK-${year}-`, 4);
+
+    const info = db
+      .prepare(`
+        INSERT INTO laporan_operasional (
+          no_laporan, periode_awal, periode_akhir, jml_anggota_aktif,
+          total_simpanan_pokok, total_simpanan_wajib, total_simpanan_sukarela, total_simpanan,
+          pinjaman_dicairkan_periode, piutang_akhir, total_angsuran_masuk,
+          angsuran_tertunda, angsuran_parsial, nilai_sisa_tagihan,
+          saldo_kas_awal, total_penerimaan, total_pengeluaran, saldo_kas, total_penarikan,
+          status_rekonsiliasi, status_pengesahan, dibuat_oleh
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Perlu Perbaikan', ?)
+      `)
+      .run(
+        noLaporan,
+        r.periode_awal,
+        r.periode_akhir,
+        r.jml_anggota_aktif,
+        r.total_simpanan_pokok,
+        r.total_simpanan_wajib,
+        r.total_simpanan_sukarela,
+        r.total_simpanan,
+        r.pinjaman_dicairkan_periode,
+        r.piutang_akhir,
+        r.total_angsuran_masuk,
+        r.angsuran_tertunda,
+        r.angsuran_parsial,
+        r.nilai_sisa_tagihan,
+        r.saldo_kas_awal,
+        r.total_penerimaan,
+        r.total_pengeluaran,
+        r.saldo_kas,
+        r.total_penarikan,
+        r.status_rekonsiliasi,
+        req.user!.nama
+      );
+    idLaporan = Number(info.lastInsertRowid);
+  });
+
+  broadcastRefresh({
+    judul: 'Snapshot Laporan [O-8] Dibuat',
+    pesan: `${noLaporan} (${awal} s.d. ${akhir}) siap diperiksa Manajer. Rekonsiliasi: ${r!.status_rekonsiliasi}.`,
+    tipe: r!.status_rekonsiliasi === 'Seimbang' ? 'info' : 'warning',
+    kategori: 'LAPORAN',
+    target_nav: 'laporan',
+    referensi_id: noLaporan,
+    roles: ['Manajer'],
+  });
+
+  res.status(201).json({
+    message: `Laporan operasional ${noLaporan} disimpan (Status rekonsiliasi: ${r!.status_rekonsiliasi}).`,
+    id_laporan: idLaporan,
+    no_laporan: noLaporan,
+    summary: r,
+  });
+});
+
+// [O-8] Manajer approves / marks perlu perbaikan (STRICT: recompute live reconciliation & never reopen Disahkan!)
+router.post('/o8/:id/pengesahan', requireAuth, requireRole('Manajer'), (req: AuthedRequest, res) => {
+  const idLaporan = Number(req.params.id);
+  const { status_pengesahan } = req.body as { status_pengesahan?: 'Disahkan' | 'Perlu Perbaikan' };
   if (!status_pengesahan || !['Disahkan', 'Perlu Perbaikan'].includes(status_pengesahan)) {
     res.status(400).json({ error: 'Status pengesahan wajib Disahkan atau Perlu Perbaikan.' });
     return;
   }
 
-  const rawPeriode = (periode_laporan || '').trim();
-  const parsedPeriode = rawPeriode ? parsePeriodStrict(rawPeriode) : parsePeriodStrict(getCurrentPeriodeStr())!;
-  if (!parsedPeriode) {
-    res.status(400).json({ error: 'Format Periode Laporan tidak valid. Gunakan MM/YYYY (contoh: 12/2026) atau YYYY-MM.' });
-    return;
-  }
-  const activePeriode = parsedPeriode.slash;
-  const lokRef = `LOK-${parsedPeriode.compact}`;
-  recordLog({
-    id_user: req.user!.id_user,
-    aktivitas: 'Pengesahan Laporan Operasional [O9]',
-    keterangan: `Laporan Operasional periode ${activePeriode} dinyatakan ${status_pengesahan}${catatan ? ` (${catatan})` : ''}.`,
-    kategori: 'SISTEM',
-    referensi_id: lokRef,
+  const today = getTodayIso();
+  let noLaporan = '';
+
+  runInTransaction(() => {
+    const lap = db.prepare(`SELECT * FROM laporan_operasional WHERE id_laporan = ?`).get(idLaporan) as
+      | {
+          id_laporan: number;
+          no_laporan: string;
+          periode_awal: string;
+          periode_akhir: string;
+          status_rekonsiliasi: string;
+          status_pengesahan: string;
+        }
+      | undefined;
+    if (!lap) {
+      throw Object.assign(new Error('Laporan operasional tidak ditemukan.'), { status: 404 });
+    }
+    noLaporan = lap.no_laporan;
+
+    if (lap.status_pengesahan === 'Disahkan' && status_pengesahan === 'Perlu Perbaikan') {
+      throw Object.assign(
+        new Error(`Laporan ${lap.no_laporan} sudah Disahkan dan mengunci periode tersebut; tidak dapat dibuka kembali.`),
+        { status: 400 }
+      );
+    }
+
+    if (status_pengesahan === 'Disahkan') {
+      const live = computeOperationalReport(lap.periode_awal, lap.periode_akhir);
+      if (live.status_rekonsiliasi !== 'Seimbang') {
+        throw Object.assign(
+          new Error(
+            `Laporan ${lap.no_laporan} tidak dapat Disahkan karena hasil rekonsiliasi terkini masih '${live.status_rekonsiliasi}'.`
+          ),
+          { status: 400 }
+        );
+      }
+
+      const upd = db
+        .prepare(`
+          UPDATE laporan_operasional
+          SET jml_anggota_aktif = ?,
+              total_simpanan_pokok = ?,
+              total_simpanan_wajib = ?,
+              total_simpanan_sukarela = ?,
+              total_simpanan = ?,
+              pinjaman_dicairkan_periode = ?,
+              piutang_akhir = ?,
+              total_angsuran_masuk = ?,
+              angsuran_tertunda = ?,
+              angsuran_parsial = ?,
+              nilai_sisa_tagihan = ?,
+              saldo_kas_awal = ?,
+              total_penerimaan = ?,
+              total_pengeluaran = ?,
+              saldo_kas = ?,
+              total_penarikan = ?,
+              status_rekonsiliasi = ?,
+              status_pengesahan = 'Disahkan',
+              tgl_pengesahan = ?,
+              disahkan_oleh = ?
+          WHERE id_laporan = ? AND status_pengesahan != 'Disahkan'
+        `)
+        .run(
+          live.jml_anggota_aktif,
+          live.total_simpanan_pokok,
+          live.total_simpanan_wajib,
+          live.total_simpanan_sukarela,
+          live.total_simpanan,
+          live.pinjaman_dicairkan_periode,
+          live.piutang_akhir,
+          live.total_angsuran_masuk,
+          live.angsuran_tertunda,
+          live.angsuran_parsial,
+          live.nilai_sisa_tagihan,
+          live.saldo_kas_awal,
+          live.total_penerimaan,
+          live.total_pengeluaran,
+          live.saldo_kas,
+          live.total_penarikan,
+          live.status_rekonsiliasi,
+          today,
+          req.user!.nama,
+          idLaporan
+        );
+      if (Number(upd.changes) !== 1) {
+        throw Object.assign(new Error(`Laporan ${lap.no_laporan} sudah Disahkan oleh permintaan lain.`), { status: 409 });
+      }
+      return;
+    }
+
+    db.prepare(`
+      UPDATE laporan_operasional
+      SET status_pengesahan = 'Perlu Perbaikan', tgl_pengesahan = NULL, disahkan_oleh = NULL
+      WHERE id_laporan = ? AND status_pengesahan != 'Disahkan'
+    `).run(idLaporan);
   });
 
-  notifyRole('Petugas', {
-    judul: status_pengesahan === 'Disahkan' ? 'Laporan [O9] Disahkan Pimpinan' : 'Laporan [O9] Perlu Perbaikan',
-    pesan: `Laporan Operasional periode ${activePeriode} dinyatakan ${status_pengesahan} oleh Pimpinan.${catatan ? ` Catatan: ${catatan}` : ''}`,
+  broadcastRefresh({
+    judul: status_pengesahan === 'Disahkan' ? 'Laporan [O-8] Disahkan' : 'Laporan [O-8] Perlu Perbaikan',
+    pesan: `${noLaporan} dinyatakan ${status_pengesahan} oleh Manajer.`,
     tipe: status_pengesahan === 'Disahkan' ? 'success' : 'warning',
     kategori: 'LAPORAN',
     target_nav: 'laporan',
-    referensi_id: lokRef,
+    referensi_id: noLaporan,
+    roles: ['Pengurus'],
   });
 
-  res.json({ message: `Status pengesahan [O9] periode ${activePeriode} disimpan sebagai '${status_pengesahan}'.` });
+  res.json({ message: `Status laporan ${noLaporan} diperbarui menjadi '${status_pengesahan}'.` });
 });
 
+// Excel export
 router.get('/export/excel', requireAuth, async (req: AuthedRequest, res, next) => {
   try {
-  const code = String(req.query.code || 'O4');
-  const { periode, kode_dept, no_anggota, no_pinjaman } = req.query as {
-    periode?: string;
-    kode_dept?: string;
-    no_anggota?: string;
-    no_pinjaman?: string;
-  };
-
-  const result = buildReportPayload(code, req.user!, { periode, kode_dept, no_anggota, no_pinjaman });
-  if (result.status !== 200 || !result.data) {
-    res.status(result.status).json({ error: result.error || 'Gagal membuat Excel.' });
-    return;
-  }
-
-  const wb = new ExcelJS.Workbook();
-  const ws = wb.addWorksheet(`Laporan ${code.toUpperCase()}`);
-  const payload = result.data as Record<string, unknown>;
-  const policy = getPolicy();
-
-  ws.addRow([policy.kop_surat.nama_koperasi]);
-  ws.addRow([String(payload.title || `Laporan ${code}`)]);
-  ws.addRow([`Tanggal Cetak: ${new Date().toISOString().slice(0, 10)} | Periode: ${periode || 'Semua'}`]);
-  ws.addRow([]);
-
-  ws.getRow(1).font = { bold: true, size: 14 };
-  ws.getRow(2).font = { bold: true, size: 12 };
-
-  const upper = code.toUpperCase();
-  if (upper === 'O4') {
-    ws.addRow(['No. Anggota', 'NIP', 'Nama Anggota', 'Departemen', 'Simp. Pokok', 'Simp. Wajib', 'Simp. Sukarela', 'Total Simpanan', 'Sisa Pinjaman']);
-    const items = (payload.items as Array<Record<string, unknown>>) || [];
-    for (const m of items) {
-      ws.addRow([m.no_anggota, m.nip, m.nama, m.nama_dept, m.simpok, m.tot_simwaj, m.tot_simsuk, m.saldo_simpanan, m.sisa_pinjaman]);
+    const rawCode = String(req.query.code || 'O-8');
+    const code = normalizeCode(rawCode);
+    const result = buildReportData(code, req.user!, {
+      periode_awal: req.query.periode_awal as string | undefined,
+      periode_akhir: req.query.periode_akhir as string | undefined,
+      id_anggota: req.query.id_anggota as string | undefined,
+    });
+    if (result.status !== 200 || !result.data) {
+      res.status(result.status).json({ error: result.error || 'Gagal ekspor Excel.' });
+      return;
     }
-    const summary = payload.summary as Record<string, unknown> | null;
-    if (summary) {
-      ws.addRow([]);
-      ws.addRow(['Ringkasan Kas Koperasi', 'Nilai (Rp)']);
-      ws.addRow(['Total Simpanan (SP+SW+SS)', summary.total_simpanan]);
-      ws.addRow(['Total Cicilan Masuk', summary.total_cicilan_masuk]);
-      ws.addRow(['Total Pinjaman Dicairkan', summary.total_pinjaman_dicairkan]);
-      ws.addRow(['Saldo Kas Tersedia', summary.saldo_kas_koperasi]);
-    }
-  } else if (upper === 'O9') {
-    const summary = payload.summary as Record<string, unknown>;
-    ws.addRow(['Bagian', 'Komponen Operasional', 'Nilai / Total']);
-    ws.addRow(['A. Keanggotaan', 'Jumlah Anggota Aktif', summary.jumlah_anggota_aktif]);
-    ws.addRow(['B. Simpanan', 'Total Simpanan Pokok', summary.total_simpok]);
-    ws.addRow(['B. Simpanan', 'Total Simpanan Wajib', summary.total_simwaj]);
-    ws.addRow(['B. Simpanan', 'Total Simpanan Sukarela', summary.total_simsuk]);
-    ws.addRow(['B. Simpanan', 'Total Saldo Simpanan Koperasi', summary.total_simpanan]);
-    ws.addRow(['C. Pinjaman', 'Total Pinjaman Dicairkan', summary.total_pinjaman_dicairkan]);
-    ws.addRow(['C. Pinjaman', 'Total Sisa Piutang Beredar', summary.total_sisa_piutang]);
-    ws.addRow(['D. Cicilan', 'Total Cicilan Masuk', summary.total_cicilan_masuk]);
-    ws.addRow(['D. Cicilan', 'Total Sisa Cicilan Aktif (Kali)', summary.total_sisa_cicilan_aktif]);
-    ws.addRow(['F. Saldo & Audit', 'Saldo Kas Tersedia', summary.saldo_kas_koperasi]);
-    if (summary.periode_simpanan_masuk !== undefined) {
-      ws.addRow([]);
-      ws.addRow(['Arus Khusus Periode Terpilih', 'Komponen', 'Nilai (Rp)']);
-      ws.addRow(['Periode', 'Simpanan Masuk Periode Ini', summary.periode_simpanan_masuk]);
-      ws.addRow(['Periode', 'Cicilan Masuk Periode Ini', summary.periode_cicilan_masuk || 0]);
-      ws.addRow(['Periode', 'Pinjaman Dicairkan Periode Ini', summary.periode_pinjaman_dicairkan || 0]);
-    }
-  } else if (upper === 'O8') {
-    const loans = (payload.items as Array<Record<string, unknown>>) || [];
-    if (loans.length === 0) {
-      ws.addRow(['Tidak ada data pinjaman untuk filter yang dipilih.']);
+
+    const wb = new ExcelJS.Workbook();
+    const ws = wb.addWorksheet(code);
+    const payload = result.data as Record<string, unknown>;
+    const policy = getPolicy();
+
+    ws.addRow([safeExcelCell(policy.kop_surat.nama_koperasi)]);
+    ws.addRow([safeExcelCell(`[${code}] ${String(payload.title || '')}`)]);
+    ws.addRow([`Tanggal Cetak: ${getTodayIso()}`]);
+    ws.addRow([]);
+
+    if (code === 'O-8') {
+      const s = payload.summary as Record<string, unknown>;
+      ws.addRow(['Bagian', 'Komponen', 'Nilai']);
+      ws.addRow(['A', 'Anggota Aktif', s.jml_anggota_aktif]);
+      ws.addRow(['B', 'Total Simpanan Pokok', s.total_simpanan_pokok]);
+      ws.addRow(['B', 'Total Simpanan Wajib', s.total_simpanan_wajib]);
+      ws.addRow(['B', 'Total Simpanan Sukarela', s.total_simpanan_sukarela]);
+      ws.addRow(['B', 'Total Simpanan Anggota', s.total_simpanan]);
+      ws.addRow(['C', 'Pinjaman Dicairkan Periode', s.pinjaman_dicairkan_periode]);
+      ws.addRow(['C', 'Piutang Pinjaman Akhir', s.piutang_akhir]);
+      ws.addRow(['D', 'Angsuran Masuk Periode', s.total_angsuran_masuk]);
+      ws.addRow(['D', 'Angsuran Belum Terlaksana', s.angsuran_tertunda]);
+      ws.addRow(['D', 'Angsuran Parsial', s.angsuran_parsial]);
+      ws.addRow(['D', 'Nilai Sisa Tagihan', s.nilai_sisa_tagihan]);
+      ws.addRow(['E', 'Total Penarikan Simpanan', s.total_penarikan]);
+      ws.addRow(['F', 'Saldo Kas Awal', s.saldo_kas_awal]);
+      ws.addRow(['F', 'Total Penerimaan Kas', s.total_penerimaan]);
+      ws.addRow(['F', 'Total Pengeluaran Kas', s.total_pengeluaran]);
+      ws.addRow(['F', 'Saldo Kas Akhir', s.saldo_kas]);
+      ws.addRow(['Audit', 'Status Rekonsiliasi', s.status_rekonsiliasi]);
     } else {
-      for (const l of loans) {
-        const rem = (l.remaining as Record<string, unknown>) || {};
-        ws.addRow([
-          `Pinjaman: ${l.no_pinjaman}`,
-          `${l.no_anggota} - ${l.nama_anggota}`,
-          `Plafon: Rp ${Number(l.jumlah_pinjaman || 0).toLocaleString('id-ID')}`,
-          `Tenor: ${l.jumlah_cicilan_kali} bln`,
-          `Status: ${l.status_pinjaman}`,
-          `Sisa Cicilan: ${rem.sisa_jumlah_cicilan ?? 0} kali`,
-          `Sisa Pokok: Rp ${Number(rem.sisa_pokok_pinjaman ?? 0).toLocaleString('id-ID')}`,
-        ]);
-        ws.addRow(['Cicil Ke', 'Jatuh Tempo', 'Tgl Bayar', 'Pokok (Rp)', 'Jasa/Bunga (Rp)', 'Total Dibayar (Rp)', 'Status Cicilan', 'Jalur Pembayaran']);
-        const schedule = (l.schedule as Array<Record<string, unknown>>) || [];
-        for (const s of schedule) {
-          ws.addRow([
-            s.cicilan_ke,
-            s.tgl_jatuh_tempo,
-            s.tgl_bayar || '-',
-            s.pokok_dibayar || 0,
-            s.jasa_dibayar || 0,
-            s.jumlah_dibayar || 0,
-            s.status_cicilan,
-            s.cara_bayar || s.status_potong_gaji || '-',
-          ]);
-        }
-        ws.addRow([]);
+      const items = (payload.items as Array<Record<string, unknown>>) || [];
+      if (items.length > 0) {
+        const keys = Object.keys(items[0]).filter((k) => typeof items[0][k] !== 'object');
+        ws.addRow(keys);
+        for (const r of items) ws.addRow(keys.map((k) => safeExcelCell(r[k])));
+      } else {
+        ws.addRow(['Tidak ada data untuk filter ini.']);
       }
     }
-  } else if (upper === 'O1') {
-    const items = (payload.items as Array<Record<string, unknown>>) || [];
-    ws.addRow(['No. Anggota', 'NIP', 'Nama Lengkap', 'Departemen', 'Jabatan', 'Tanggal Daftar', 'Status Keanggotaan', 'Status Simp. Pokok']);
-    for (const m of items) {
-      ws.addRow([m.no_anggota, m.nip, m.nama, m.nama_dept, m.jabatan, m.tgl_daftar, m.status_anggota, m.simpok_status]);
-    }
-  } else if (upper === 'O2' || upper === 'O3' || upper === 'O2-O3') {
-    const items = (payload.items as Array<Record<string, unknown>>) || [];
-    ws.addRow(['No. Transaksi', 'Tanggal', 'No. Anggota', 'Nama Anggota', 'Departemen', 'Jenis Simpanan', 'Periode', 'Cara Bayar', 'Nominal (Rp)']);
-    for (const s of items) {
-      ws.addRow([s.no_transaksi, s.tgl_transaksi, s.no_anggota, s.nama_anggota, s.nama_dept, s.nama_jenis, s.periode_simpanan || '-', s.cara_bayar, s.jumlah_setoran]);
-    }
-  } else if (upper === 'O5') {
-    const items = (payload.items as Array<Record<string, unknown>>) || [];
-    ws.addRow(['No. SK', 'No. Pinjaman', 'No. Anggota', 'Nama Anggota', 'Diajukan (Rp)', 'Disetujui (Rp)', 'Tenor (Bln)', 'Cicilan/Bln (Rp)', 'Tgl Pencairan', 'Status', 'Alasan Penolakan']);
-    for (const p of items) {
-      ws.addRow([`SK-${p.no_pinjaman}`, p.no_pinjaman, p.no_anggota, p.nama_anggota, p.jumlah_diajukan, p.jumlah_pinjaman, p.jumlah_cicilan_kali, p.nilai_cicilan, p.tgl_pencairan || '-', p.status_pinjaman, p.alasan_penolakan || '-']);
-    }
-  } else if (upper === 'O6') {
-    const items = (payload.items as Array<Record<string, unknown>>) || [];
-    ws.addRow(['No. Pinjaman', 'No. Anggota', 'Nama Anggota', 'Cicilan Ke', 'Jatuh Tempo', 'Tagihan (Rp)', 'Terpotong (Rp)', 'Status Realisasi']);
-    for (const c of items) {
-      ws.addRow([c.no_pinjaman, c.no_anggota, c.nama_anggota, c.cicilan_ke, c.tgl_jatuh_tempo, c.nilai_cicilan, c.jumlah_dibayar, c.status_potong_gaji]);
-    }
-  } else if (upper === 'O7') {
-    const items = (payload.items as Array<Record<string, unknown>>) || [];
-    ws.addRow(['No. Kuitansi', 'Tgl Bayar', 'No. Pinjaman', 'No. Anggota', 'Nama Anggota', 'Angsuran Ke', 'Jalur Pembayaran', 'Dibayar (Rp)', 'Sisa Cicilan', 'Sisa Pokok (Rp)', 'Status Pinjaman']);
-    for (const c of items) {
-      ws.addRow([c.no_kuitansi || '-', c.tgl_bayar || '-', c.no_pinjaman, c.no_anggota, c.nama_anggota, `${c.cicilan_ke}/${c.jumlah_cicilan_kali}`, c.cara_bayar || '-', c.jumlah_dibayar, c.sisa_jumlah_cicilan, c.sisa_pokok_pinjaman, c.status_pinjaman]);
-    }
-  } else if (upper === 'AUDIT') {
-    const items = (payload.items as Array<Record<string, unknown>>) || [];
-    ws.addRow(['Waktu', 'Kategori', 'Username', 'Peran', 'Aktivitas', 'Keterangan', 'Referensi']);
-    for (const l of items) {
-      ws.addRow([l.waktu_aktivitas, l.kategori, l.username, l.role, l.aktivitas, l.keterangan, l.referensi_id || '-']);
-    }
-  } else {
-    const items = (payload.items as Array<Record<string, unknown>>) || [];
-    if (items.length > 0) {
-      const keys = Object.keys(items[0]).filter((k) => typeof items[0][k] !== 'object');
-      ws.addRow(keys);
-      for (const row of items) {
-        ws.addRow(keys.map((k) => row[k] ?? ''));
-      }
-    } else {
-      ws.addRow(['Tidak ada data untuk filter yang dipilih.']);
-    }
-  }
 
-  ws.columns.forEach((col) => {
-    col.width = 22;
-  });
-
-  res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-  res.setHeader('Content-Disposition', `attachment; filename="Laporan_${upper}_Koperasi_PT_ABC.xlsx"`);
-  await wb.xlsx.write(res);
-  res.end();
+    ws.columns.forEach((col) => {
+      col.width = 22;
+    });
+    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    res.setHeader('Content-Disposition', `attachment; filename="Laporan_${code}_Koperasi_PT_ABC.xlsx"`);
+    await wb.xlsx.write(res);
+    res.end();
   } catch (err) {
-    if (!res.headersSent) {
-      next(err);
-    } else {
-      res.end();
-    }
+    if (!res.headersSent) next(err);
+    else res.end();
   }
 });
 

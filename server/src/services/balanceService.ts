@@ -1,539 +1,777 @@
-import { db } from '../db/database.js';
+import { db, getTodayIso, nextDocNumber, round2 } from '../db/database.js';
 import { getPolicy } from './policyService.js';
 
 export interface MemberBalance {
+  id_anggota: number;
   no_anggota: string;
   nip: string;
-  nama: string;
-  kode_dept: string;
-  nama_dept: string;
-  jabatan: string;
+  nama_lengkap: string;
+  unit_kerja: string | null;
+  jabatan: string | null;
   status_anggota: string;
   tgl_daftar: string;
-  simpok: number;
-  tot_simwaj: number;
-  tot_simsuk: number;
+  simpanan_pokok: number;
+  simpanan_wajib: number;
+  simpanan_sukarela: number;
   saldo_simpanan: number;
   plafon_maksimal: number;
-  total_pinjaman_aktif: number;
-  sisa_pinjaman: number;
-}
-
-export interface CooperativeBalanceSummary {
-  total_simpok: number;
-  total_simwaj: number;
-  total_simsuk: number;
-  total_simpanan: number;
-  total_cicilan_masuk: number;
   total_pinjaman_dicairkan: number;
-  saldo_kas_koperasi: number;
-  total_sisa_piutang: number;
-  jumlah_anggota_aktif: number;
+  sisa_pokok_pinjaman: number;
+  sisa_plafon_tersedia: number;
   jumlah_pinjaman_aktif: number;
-  total_sisa_cicilan_aktif: number;
-  periode_simpanan_masuk?: number;
-  periode_cicilan_masuk?: number;
-  periode_pinjaman_dicairkan?: number;
 }
 
-export function terbilang(nilai: number): string {
-  if (!Number.isFinite(nilai)) return 'Nol Rupiah';
-  const n = Math.floor(Math.abs(nilai));
-  if (n === 0) return 'Nol Rupiah';
-  if (n > Number.MAX_SAFE_INTEGER) return 'Nominal Melebihi Batas';
-  const satuan = ['', 'Satu', 'Dua', 'Tiga', 'Empat', 'Lima', 'Enam', 'Tujuh', 'Delapan', 'Sembilan', 'Sepuluh', 'Sebelas'];
-
-  const convert = (x: number): string => {
-    if (x < 12) return satuan[x];
-    if (x < 20) return `${convert(x - 10)} Belas`;
-    if (x < 100) return `${convert(Math.floor(x / 10))} Puluh${x % 10 ? ' ' + convert(x % 10) : ''}`;
-    if (x < 200) return `Seratus${x % 100 ? ' ' + convert(x % 100) : ''}`;
-    if (x < 1000) return `${convert(Math.floor(x / 100))} Ratus${x % 100 ? ' ' + convert(x % 100) : ''}`;
-    if (x < 2000) return `Seribu${x % 1000 ? ' ' + convert(x % 1000) : ''}`;
-    if (x < 1000000) return `${convert(Math.floor(x / 1000))} Ribu${x % 1000 ? ' ' + convert(x % 1000) : ''}`;
-    if (x < 1000000000) return `${convert(Math.floor(x / 1000000))} Juta${x % 1000000 ? ' ' + convert(x % 1000000) : ''}`;
-    if (x < 1000000000000) return `${convert(Math.floor(x / 1000000000))} Miliar${x % 1000000000 ? ' ' + convert(x % 1000000000) : ''}`;
-    return `${convert(Math.floor(x / 1000000000000))} Triliun${x % 1000000000000 ? ' ' + convert(x % 1000000000000) : ''}`;
-  };
-
-  return `${nilai < 0 ? 'Minus ' : ''}${convert(n).trim()} Rupiah`;
+export interface CashSummary {
+  saldo_kas_awal: number;
+  total_penerimaan: number;
+  total_pengeluaran: number;
+  saldo_kas: number;
 }
 
-export function getMemberBalances(filter?: { no_anggota?: string; kode_dept?: string; periode?: string }): MemberBalance[] {
-  const policy = getPolicy();
-  const bounds = resolvePeriodBounds(filter?.periode);
+export interface LoanBalance {
+  id_pinjaman: number;
+  no_pinjaman: string;
+  jumlah_disetujui: number;
+  tenor_bulan: number;
+  total_jasa_disetujui: number;
+  status_pencairan: string;
+  status_pinjaman: string;
+  pokok_terbayar: number;
+  jasa_terbayar: number;
+  total_terbayar: number;
+  sisa_pokok: number;
+  sisa_jasa: number;
+  sisa_tagihan: number;
+  sisa_angsuran: number;
+  angsuran_tertunda: number;
+  angsuran_parsial: number;
+  jatuh_tempo_berikutnya: string | null;
+}
 
-  let query = `
-    SELECT a.no_anggota, a.nip, a.tgl_daftar, a.status_anggota,
-           p.nama, p.kode_dept, p.jabatan, d.nama_dept
-    FROM anggota a
-    JOIN pegawai p ON p.nip = a.nip
-    JOIN departemen d ON d.kode_dept = p.kode_dept
-    WHERE 1=1
-  `;
+export function getMemberSavingsByType(
+  idAnggota: number,
+  jenis: 'Pokok' | 'Wajib' | 'Sukarela',
+  asOfDate?: string
+): number {
+  const params: Array<string | number> = [idAnggota, jenis];
+  let dateClause = '';
+  if (asOfDate) {
+    dateClause = ' AND date(tgl_transaksi) <= date(?)';
+    params.push(asOfDate);
+  }
+  const row = db
+    .prepare(`
+      SELECT COALESCE(SUM(
+        CASE WHEN jenis_transaksi = 'Setoran' THEN nominal ELSE -nominal END
+      ), 0) AS saldo
+      FROM transaksi_simpanan
+      WHERE id_anggota = ? AND jenis_simpanan = ? AND status_verifikasi = 'Terverifikasi'${dateClause}
+    `)
+    .get(...params) as { saldo: number };
+  return round2(Number(row?.saldo || 0));
+}
+
+export function getCashSummary(periodeAwal?: string, periodeAkhir?: string): CashSummary {
+  let saldo_kas_awal = 0;
+  if (periodeAwal) {
+    const beforeRow = db
+      .prepare(`
+        SELECT COALESCE(SUM(
+          CASE WHEN jenis_transaksi = 'Penerimaan' THEN nominal ELSE -nominal END
+        ), 0) AS saldo
+        FROM transaksi_kas
+        WHERE status_verifikasi = 'Terverifikasi' AND date(tgl_transaksi) < date(?)
+      `)
+      .get(periodeAwal) as { saldo: number };
+    saldo_kas_awal = round2(Number(beforeRow?.saldo || 0));
+  }
+
   const params: string[] = [];
-  if (filter?.no_anggota) {
-    query += ' AND a.no_anggota = ?';
-    params.push(filter.no_anggota);
+  let where = `WHERE status_verifikasi = 'Terverifikasi'`;
+  if (periodeAwal && periodeAkhir) {
+    where += ` AND date(tgl_transaksi) BETWEEN date(?) AND date(?)`;
+    params.push(periodeAwal, periodeAkhir);
+  } else if (periodeAkhir) {
+    where += ` AND date(tgl_transaksi) <= date(?)`;
+    params.push(periodeAkhir);
   }
-  if (filter?.kode_dept && filter.kode_dept !== 'ALL') {
-    query += ' AND p.kode_dept = ?';
-    params.push(filter.kode_dept);
+
+  const periodRow = db
+    .prepare(`
+      SELECT
+        COALESCE(SUM(CASE WHEN jenis_transaksi = 'Penerimaan' THEN nominal ELSE 0 END), 0) AS masuk,
+        COALESCE(SUM(CASE WHEN jenis_transaksi = 'Pengeluaran' THEN nominal ELSE 0 END), 0) AS keluar
+      FROM transaksi_kas
+      ${where}
+    `)
+    .get(...params) as { masuk: number; keluar: number };
+
+  const total_penerimaan = round2(Number(periodRow?.masuk || 0));
+  const total_pengeluaran = round2(Number(periodRow?.keluar || 0));
+  const saldo_kas = round2(saldo_kas_awal + total_penerimaan - total_pengeluaran);
+  return { saldo_kas_awal, total_penerimaan, total_pengeluaran, saldo_kas };
+}
+
+export function getCurrentCashBalance(): number {
+  return getCashSummary().saldo_kas;
+}
+
+export function getLoanBalance(idPinjaman: number, asOfDate?: string): LoanBalance | null {
+  const loan = db
+    .prepare(`
+      SELECT id_pinjaman, no_pinjaman, jumlah_disetujui, tenor_bulan, total_jasa_disetujui,
+             status_pencairan, status_pinjaman
+      FROM pinjaman
+      WHERE id_pinjaman = ?
+    `)
+    .get(idPinjaman) as
+    | {
+        id_pinjaman: number;
+        no_pinjaman: string;
+        jumlah_disetujui: number;
+        tenor_bulan: number;
+        total_jasa_disetujui: number;
+        status_pencairan: string;
+        status_pinjaman: string;
+      }
+    | undefined;
+  if (!loan) return null;
+
+  const allocParams: Array<string | number> = [idPinjaman];
+  let allocDateClause = '';
+  if (asOfDate) {
+    allocDateClause = ' AND date(pa.tgl_bayar) <= date(?)';
+    allocParams.push(asOfDate);
   }
-  if (bounds) {
-    query += ' AND substr(a.tgl_daftar, 1, 10) <= ?';
-    params.push(bounds.endDate);
+  const alloc = db
+    .prepare(`
+      SELECT
+        COALESCE(SUM(al.pokok_dibayar), 0) AS pokok_terbayar,
+        COALESCE(SUM(al.jasa_dibayar), 0) AS jasa_terbayar,
+        COALESCE(SUM(al.total_dialokasikan), 0) AS total_terbayar
+      FROM alokasi_pembayaran al
+      JOIN pembayaran_angsuran pa ON pa.id_pembayaran = al.id_pembayaran
+      WHERE pa.id_pinjaman = ? AND pa.status_verifikasi = 'Terverifikasi'${allocDateClause}
+    `)
+    .get(...allocParams) as { pokok_terbayar: number; jasa_terbayar: number; total_terbayar: number };
+
+  let sisa_angsuran = 0;
+  let angsuran_tertunda = 0;
+  let angsuran_parsial = 0;
+  let sisa_tagihan = 0;
+  let next_due: string | null = null;
+
+  if (asOfDate) {
+    const rows = db
+      .prepare(`
+        SELECT j.id_jadwal, j.tgl_jatuh_tempo, j.total_tagihan,
+               COALESCE(SUM(CASE WHEN pa.status_verifikasi = 'Terverifikasi' AND date(pa.tgl_bayar) <= date(?) THEN al.total_dialokasikan ELSE 0 END), 0) AS paid_asof
+        FROM jadwal_angsuran j
+        LEFT JOIN alokasi_pembayaran al ON al.id_jadwal = j.id_jadwal
+        LEFT JOIN pembayaran_angsuran pa ON pa.id_pembayaran = al.id_pembayaran
+        WHERE j.id_pinjaman = ?
+        GROUP BY j.id_jadwal
+        ORDER BY j.angsuran_ke ASC
+      `)
+      .all(asOfDate, idPinjaman) as Array<{ id_jadwal: number; tgl_jatuh_tempo: string; total_tagihan: number; paid_asof: number }>;
+
+    for (const r of rows) {
+      const rem = Math.max(0, round2(Number(r.total_tagihan) - Number(r.paid_asof)));
+      if (rem > 0.005) {
+        sisa_angsuran += 1;
+        sisa_tagihan = round2(sisa_tagihan + rem);
+        if (Number(r.paid_asof) > 0.005) angsuran_parsial += 1;
+        else angsuran_tertunda += 1;
+        if (!next_due) next_due = r.tgl_jatuh_tempo;
+      }
+    }
+  } else {
+    const sched = db
+      .prepare(`
+        SELECT
+          COUNT(CASE WHEN sisa_tagihan > 0.005 THEN 1 END) AS sisa_angsuran,
+          COUNT(CASE WHEN status_realisasi = 'Belum Terlaksana' AND sisa_tagihan > 0.005 THEN 1 END) AS angsuran_tertunda,
+          COUNT(CASE WHEN status_realisasi = 'Parsial' AND sisa_tagihan > 0.005 THEN 1 END) AS angsuran_parsial,
+          COALESCE(SUM(CASE WHEN sisa_tagihan > 0.005 THEN sisa_tagihan ELSE 0 END), 0) AS sisa_tagihan,
+          MIN(CASE WHEN sisa_tagihan > 0.005 THEN tgl_jatuh_tempo END) AS next_due
+        FROM jadwal_angsuran
+        WHERE id_pinjaman = ?
+      `)
+      .get(idPinjaman) as {
+      sisa_angsuran: number;
+      angsuran_tertunda: number;
+      angsuran_parsial: number;
+      sisa_tagihan: number;
+      next_due: string | null;
+    };
+    sisa_angsuran = Number(sched?.sisa_angsuran || 0);
+    angsuran_tertunda = Number(sched?.angsuran_tertunda || 0);
+    angsuran_parsial = Number(sched?.angsuran_parsial || 0);
+    sisa_tagihan = round2(Number(sched?.sisa_tagihan || 0));
+    next_due = sched?.next_due || null;
   }
-  query += ' ORDER BY a.no_anggota ASC';
+
+  const pokok_terbayar = round2(Number(alloc?.pokok_terbayar || 0));
+  const jasa_terbayar = round2(Number(alloc?.jasa_terbayar || 0));
+  const total_terbayar = round2(Number(alloc?.total_terbayar || 0));
+  const sisa_pokok = Math.max(0, round2(Number(loan.jumlah_disetujui) - pokok_terbayar));
+  const sisa_jasa = Math.max(0, round2(Number(loan.total_jasa_disetujui) - jasa_terbayar));
+
+  return {
+    id_pinjaman: loan.id_pinjaman,
+    no_pinjaman: loan.no_pinjaman,
+    jumlah_disetujui: round2(Number(loan.jumlah_disetujui)),
+    tenor_bulan: Number(loan.tenor_bulan),
+    total_jasa_disetujui: round2(Number(loan.total_jasa_disetujui)),
+    status_pencairan: loan.status_pencairan,
+    status_pinjaman: sisa_pokok <= 0.005 && loan.status_pencairan === 'Dicairkan' ? 'Lunas' : loan.status_pinjaman,
+    pokok_terbayar,
+    jasa_terbayar,
+    total_terbayar,
+    sisa_pokok,
+    sisa_jasa,
+    sisa_tagihan,
+    sisa_angsuran,
+    angsuran_tertunda,
+    angsuran_parsial,
+    jatuh_tempo_berikutnya: next_due,
+  };
+}
+
+export function getMemberBalances(filter?: {
+  id_anggota?: number;
+  unit_kerja?: string;
+  asOfDate?: string;
+}): MemberBalance[] {
+  const policy = getPolicy();
+  let query = `SELECT * FROM anggota WHERE 1=1`;
+  const params: Array<string | number> = [];
+
+  if (filter?.id_anggota) {
+    query += ` AND id_anggota = ?`;
+    params.push(filter.id_anggota);
+  }
+  if (filter?.unit_kerja && filter.unit_kerja !== 'ALL') {
+    query += ` AND unit_kerja = ?`;
+    params.push(filter.unit_kerja);
+  }
+  query += ` ORDER BY no_anggota ASC`;
 
   const members = db.prepare(query).all(...params) as Array<{
+    id_anggota: number;
     no_anggota: string;
     nip: string;
-    tgl_daftar: string;
+    nama_lengkap: string;
+    unit_kerja: string | null;
+    jabatan: string | null;
     status_anggota: string;
-    nama: string;
-    kode_dept: string;
-    jabatan: string;
-    nama_dept: string;
+    tgl_daftar: string;
   }>;
 
-  const simpananRows = bounds
-    ? (db
-        .prepare(
-          `SELECT no_anggota, kode_jenis, jumlah_setoran
-           FROM simpanan
-           WHERE status_verifikasi = 'Terverifikasi' AND substr(tgl_transaksi, 1, 10) <= ?`
-        )
-        .all(bounds.endDate) as Array<{
-        no_anggota: string;
-        kode_jenis: 'SP' | 'SW' | 'SS';
-        jumlah_setoran: number;
-      }>)
-    : (db
-        .prepare(`SELECT no_anggota, kode_jenis, jumlah_setoran FROM simpanan WHERE status_verifikasi = 'Terverifikasi'`)
-        .all() as Array<{
-        no_anggota: string;
-        kode_jenis: 'SP' | 'SW' | 'SS';
-        jumlah_setoran: number;
-      }>);
-
-  const pinjamanRows = bounds
-    ? (db
-        .prepare(`
-          SELECT no_pinjaman, no_anggota, jumlah_pinjaman, status_pinjaman
-          FROM pinjaman
-          WHERE status_pinjaman IN ('Aktif/Dicairkan', 'Lunas')
-            AND substr(COALESCE(tgl_pencairan, tgl_pengajuan), 1, 10) <= ?
-        `)
-        .all(bounds.endDate) as Array<{
-        no_pinjaman: string;
-        no_anggota: string;
-        jumlah_pinjaman: number;
-        status_pinjaman: string;
-      }>)
-    : (db
-        .prepare(`
-          SELECT no_pinjaman, no_anggota, jumlah_pinjaman, status_pinjaman
-          FROM pinjaman
-          WHERE status_pinjaman = 'Aktif/Dicairkan'
-        `)
-        .all() as Array<{
-        no_pinjaman: string;
-        no_anggota: string;
-        jumlah_pinjaman: number;
-        status_pinjaman: string;
-      }>);
-
-  const cicilanRows = bounds
-    ? (db
-        .prepare(`
-          SELECT c.no_pinjaman, c.pokok_dibayar
-          FROM cicilan c
-          JOIN pinjaman p ON p.no_pinjaman = c.no_pinjaman
-          WHERE c.status_cicilan = 'Lunas'
-            AND p.status_pinjaman IN ('Aktif/Dicairkan', 'Lunas')
-            AND substr(COALESCE(c.tgl_bayar, c.tgl_jatuh_tempo), 1, 10) <= ?
-        `)
-        .all(bounds.endDate) as Array<{
-        no_pinjaman: string;
-        pokok_dibayar: number;
-      }>)
-    : (db
-        .prepare(`
-          SELECT c.no_pinjaman, c.pokok_dibayar
-          FROM cicilan c
-          JOIN pinjaman p ON p.no_pinjaman = c.no_pinjaman
-          WHERE c.status_cicilan = 'Lunas' AND p.status_pinjaman = 'Aktif/Dicairkan'
-        `)
-        .all() as Array<{
-        no_pinjaman: string;
-        pokok_dibayar: number;
-      }>);
-
-  const paidByLoan = new Map<string, number>();
-  for (const c of cicilanRows) {
-    paidByLoan.set(c.no_pinjaman, (paidByLoan.get(c.no_pinjaman) || 0) + Number(c.pokok_dibayar || 0));
-  }
-
   return members.map((m) => {
-    let simpok = 0;
-    let tot_simwaj = 0;
-    let tot_simsuk = 0;
-    for (const s of simpananRows) {
-      if (s.no_anggota !== m.no_anggota) continue;
-      if (s.kode_jenis === 'SP') simpok += Number(s.jumlah_setoran);
-      else if (s.kode_jenis === 'SW') tot_simwaj += Number(s.jumlah_setoran);
-      else if (s.kode_jenis === 'SS') tot_simsuk += Number(s.jumlah_setoran);
-    }
-    const saldo_simpanan = simpok + tot_simwaj + tot_simsuk;
-    const plafon_maksimal = Math.floor(saldo_simpanan * (policy.plafon_persen / 100));
+    const simpanan_pokok = getMemberSavingsByType(m.id_anggota, 'Pokok', filter?.asOfDate);
+    const simpanan_wajib = getMemberSavingsByType(m.id_anggota, 'Wajib', filter?.asOfDate);
+    const simpanan_sukarela = getMemberSavingsByType(m.id_anggota, 'Sukarela', filter?.asOfDate);
+    const saldo_simpanan = round2(simpanan_pokok + simpanan_wajib + simpanan_sukarela);
+    const plafon_maksimal = round2((policy.plafon_persen / 100) * Math.max(0, saldo_simpanan));
 
-    let total_pinjaman_aktif = 0;
-    let sisa_pinjaman = 0;
-    for (const pj of pinjamanRows) {
-      if (pj.no_anggota !== m.no_anggota) continue;
-      const paidPokok = paidByLoan.get(pj.no_pinjaman) || 0;
-      const rem = Math.max(0, Number(pj.jumlah_pinjaman) - paidPokok);
-      if (!bounds || rem > 0) {
-        total_pinjaman_aktif += Number(pj.jumlah_pinjaman);
-        sisa_pinjaman += rem;
+    const loanParams: Array<string | number> = [m.id_anggota];
+    let loanDateClause = '';
+    if (filter?.asOfDate) {
+      loanDateClause = ' AND date(pj.tgl_pencairan) <= date(?)';
+      loanParams.push(filter.asOfDate);
+    }
+    const loans = db
+      .prepare(`
+        SELECT pj.id_pinjaman, pj.jumlah_disetujui, pj.status_pencairan
+        FROM pinjaman pj
+        JOIN pengajuan_pinjaman pp ON pp.id_pengajuan = pj.id_pengajuan
+        WHERE pp.id_anggota = ? AND pj.keputusan = 'Disetujui' AND pj.status_pencairan = 'Dicairkan'${loanDateClause}
+      `)
+      .all(...loanParams) as Array<{ id_pinjaman: number; jumlah_disetujui: number; status_pencairan: string }>;
+
+    let total_pinjaman_dicairkan = 0;
+    let sisa_pokok_pinjaman = 0;
+    let jumlah_pinjaman_aktif = 0;
+    for (const l of loans) {
+      total_pinjaman_dicairkan += Number(l.jumlah_disetujui);
+      const lb = getLoanBalance(l.id_pinjaman, filter?.asOfDate);
+      if (lb && lb.sisa_pokok > 0.005) {
+        sisa_pokok_pinjaman += lb.sisa_pokok;
+        jumlah_pinjaman_aktif += 1;
       }
     }
 
+    const pendParams: Array<string | number> = [m.id_anggota];
+    let pendDateClause = '';
+    if (filter?.asOfDate) {
+      pendDateClause = ' AND date(tgl_pengajuan) <= date(?)';
+      pendParams.push(filter.asOfDate);
+    }
+    const pendingPengajuan = db
+      .prepare(`
+        SELECT COALESCE(SUM(nominal_diajukan), 0) AS total
+        FROM pengajuan_pinjaman
+        WHERE id_anggota = ? AND status_pengajuan IN ('Diajukan', 'Dalam Pemeriksaan')${pendDateClause}
+      `)
+      .get(...pendParams) as { total: number };
+
+    const appParams: Array<string | number> = [m.id_anggota];
+    let appDateClause = '';
+    if (filter?.asOfDate) {
+      appDateClause = ' AND date(pj.tgl_keputusan) <= date(?)';
+      appParams.push(filter.asOfDate);
+    }
+    const approvedNotDisbursed = db
+      .prepare(`
+        SELECT COALESCE(SUM(pj.jumlah_disetujui), 0) AS total
+        FROM pinjaman pj
+        JOIN pengajuan_pinjaman pp ON pp.id_pengajuan = pj.id_pengajuan
+        WHERE pp.id_anggota = ? AND pj.keputusan = 'Disetujui' AND pj.status_pencairan = 'Belum Dicairkan'${appDateClause}
+      `)
+      .get(...appParams) as { total: number };
+
+    const sisa_plafon_tersedia = Math.max(
+      0,
+      round2(plafon_maksimal - sisa_pokok_pinjaman - Number(pendingPengajuan?.total || 0) - Number(approvedNotDisbursed?.total || 0))
+    );
+
     return {
+      id_anggota: m.id_anggota,
       no_anggota: m.no_anggota,
       nip: m.nip,
-      nama: m.nama,
-      kode_dept: m.kode_dept,
-      nama_dept: m.nama_dept,
+      nama_lengkap: m.nama_lengkap,
+      unit_kerja: m.unit_kerja,
       jabatan: m.jabatan,
       status_anggota: m.status_anggota,
       tgl_daftar: m.tgl_daftar,
-      simpok,
-      tot_simwaj,
-      tot_simsuk,
+      simpanan_pokok,
+      simpanan_wajib,
+      simpanan_sukarela,
       saldo_simpanan,
       plafon_maksimal,
-      total_pinjaman_aktif,
-      sisa_pinjaman,
+      total_pinjaman_dicairkan: round2(total_pinjaman_dicairkan),
+      sisa_pokok_pinjaman: round2(sisa_pokok_pinjaman),
+      sisa_plafon_tersedia,
+      jumlah_pinjaman_aktif,
     };
   });
 }
 
-export interface ParsedPeriod {
-  ym: string;
-  slash: string;
-  compact: string;
-  endDate: string;
+// Hitung sisa plafon mentah (TANPA clamp ke 0) dengan mengecualikan pengajuan/pinjaman tertentu
+// agar validasi ulang saat keputusan & pencairan tidak menjadi dead code.
+export function getRawPlafonRemaining(
+  idAnggota: number,
+  opts?: { excludePengajuanId?: number; excludePinjamanId?: number }
+): { saldo_simpanan: number; plafon_maksimal: number; sisa_plafon_tersedia: number } {
+  const policy = getPolicy();
+  const simpanan_pokok = getMemberSavingsByType(idAnggota, 'Pokok');
+  const simpanan_wajib = getMemberSavingsByType(idAnggota, 'Wajib');
+  const simpanan_sukarela = getMemberSavingsByType(idAnggota, 'Sukarela');
+  const saldo_simpanan = round2(simpanan_pokok + simpanan_wajib + simpanan_sukarela);
+  const plafon_maksimal = round2((policy.plafon_persen / 100) * saldo_simpanan);
+
+  const loans = db
+    .prepare(`
+      SELECT pj.id_pinjaman
+      FROM pinjaman pj
+      JOIN pengajuan_pinjaman pp ON pp.id_pengajuan = pj.id_pengajuan
+      WHERE pp.id_anggota = ? AND pj.status_pencairan = 'Dicairkan'
+    `)
+    .all(idAnggota) as Array<{ id_pinjaman: number }>;
+
+  let sisaPokok = 0;
+  for (const l of loans) {
+    if (opts?.excludePinjamanId && l.id_pinjaman === opts.excludePinjamanId) continue;
+    const lb = getLoanBalance(l.id_pinjaman);
+    if (lb && lb.sisa_pokok > 0.005) sisaPokok += lb.sisa_pokok;
+  }
+
+  const pendParams: Array<number> = [idAnggota];
+  let pendExcl = '';
+  if (opts?.excludePengajuanId) {
+    pendExcl = ' AND id_pengajuan != ?';
+    pendParams.push(opts.excludePengajuanId);
+  }
+  const pendingPengajuan = db
+    .prepare(`
+      SELECT COALESCE(SUM(nominal_diajukan), 0) AS total
+      FROM pengajuan_pinjaman
+      WHERE id_anggota = ? AND status_pengajuan IN ('Diajukan', 'Dalam Pemeriksaan')${pendExcl}
+    `)
+    .get(...pendParams) as { total: number };
+
+  const appParams: Array<number> = [idAnggota];
+  let appExcl = '';
+  if (opts?.excludePinjamanId) {
+    appExcl = ' AND pj.id_pinjaman != ?';
+    appParams.push(opts.excludePinjamanId);
+  }
+  const approvedNotDisbursed = db
+    .prepare(`
+      SELECT COALESCE(SUM(pj.jumlah_disetujui), 0) AS total
+      FROM pinjaman pj
+      JOIN pengajuan_pinjaman pp ON pp.id_pengajuan = pj.id_pengajuan
+      WHERE pp.id_anggota = ? AND pj.keputusan = 'Disetujui' AND pj.status_pencairan = 'Belum Dicairkan'${appExcl}
+    `)
+    .get(...appParams) as { total: number };
+
+  const rawRemaining = round2(
+    plafon_maksimal - sisaPokok - Number(pendingPengajuan.total || 0) - Number(approvedNotDisbursed.total || 0)
+  );
+  return { saldo_simpanan, plafon_maksimal, sisa_plafon_tersedia: rawRemaining };
 }
 
-export function parsePeriodStrict(periode?: string): ParsedPeriod | null {
-  const clean = (periode || '').trim();
-  if (!clean) return null;
-  let year: number;
-  let month: number;
-  const slashMatch = clean.match(/^(\d{2})\/(\d{4})$/);
-  const dashMatch = clean.match(/^(\d{4})-(\d{2})$/);
-  if (slashMatch) {
-    month = Number(slashMatch[1]);
-    year = Number(slashMatch[2]);
-  } else if (dashMatch) {
-    year = Number(dashMatch[1]);
-    month = Number(dashMatch[2]);
-  } else {
-    return null;
+export function getLatestMemberSalary(idAnggota: number): number {
+  const row = db
+    .prepare(`
+      SELECT d.gaji_bersih
+      FROM detail_potongan_gaji d
+      JOIN batch_potongan_gaji b ON b.id_batch = d.id_batch
+      WHERE d.id_anggota = ? AND d.gaji_bersih > 0
+      ORDER BY b.periode DESC, d.id_detail DESC
+      LIMIT 1
+    `)
+    .get(idAnggota) as { gaji_bersih: number } | undefined;
+  return round2(Number(row?.gaji_bersih || 0));
+}
+
+export function createCashTransaction(input: {
+  tgl_transaksi: string;
+  jenis_transaksi: 'Penerimaan' | 'Pengeluaran';
+  kategori: string;
+  nominal: number;
+  keterangan: string;
+  bukti_transaksi?: string | null;
+  status_verifikasi?: 'Menunggu' | 'Terverifikasi' | 'Ditolak';
+  id_transaksi_asal?: number | null;
+  idempotency_key?: string | null;
+  petugas: string;
+}): number {
+  if (input.idempotency_key) {
+    const existing = db
+      .prepare(`SELECT id_transaksi_kas FROM transaksi_kas WHERE idempotency_key = ?`)
+      .get(input.idempotency_key) as { id_transaksi_kas: number } | undefined;
+    if (existing) return existing.id_transaksi_kas;
   }
-  if (month < 1 || month > 12 || year < 2000) return null;
-  const lastDay = new Date(year, month, 0).getDate();
-  const mm = String(month).padStart(2, '0');
+
+  const ym = (input.tgl_transaksi || getTodayIso()).slice(0, 7).replace('-', '');
+  const noTx = nextDocNumber('transaksi_kas', 'no_transaksi', `KAS-${ym}-`, 4);
+  const res = db
+    .prepare(`
+      INSERT INTO transaksi_kas (
+        no_transaksi, tgl_transaksi, jenis_transaksi, kategori, nominal,
+        keterangan, bukti_transaksi, status_verifikasi, id_transaksi_asal, idempotency_key, petugas
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `)
+    .run(
+      noTx,
+      input.tgl_transaksi,
+      input.jenis_transaksi,
+      input.kategori,
+      round2(input.nominal),
+      input.keterangan,
+      input.bukti_transaksi ?? null,
+      input.status_verifikasi ?? 'Terverifikasi',
+      input.id_transaksi_asal ?? null,
+      input.idempotency_key ?? null,
+      input.petugas
+    );
+  return Number(res.lastInsertRowid);
+}
+
+export function addMonthsIso(isoDate: string, addMonths: number): string {
+  const m = isoDate.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  const base = m ? new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]))) : new Date();
+  const day = base.getUTCDate();
+  const target = new Date(Date.UTC(base.getUTCFullYear(), base.getUTCMonth() + addMonths, 1));
+  const lastDay = new Date(Date.UTC(target.getUTCFullYear(), target.getUTCMonth() + 1, 0)).getUTCDate();
+  target.setUTCDate(Math.min(day, lastDay));
+  return target.toISOString().slice(0, 10);
+}
+
+export function estimateLoanTerms(
+  nominal: number,
+  tenorBulan: number,
+  metode?: 'Flat' | 'Tanpa Jasa',
+  jasaPersenPerBulan?: number
+): {
+  metode_perhitungan: 'Flat' | 'Tanpa Jasa';
+  pokok_per_bulan: number;
+  jasa_per_bulan: number;
+  angsuran_bulanan: number;
+  total_jasa: number;
+} {
+  const policy = getPolicy();
+  const method = metode || policy.metode_perhitungan_default || 'Flat';
+  const rate = method === 'Tanpa Jasa' ? 0 : Number(jasaPersenPerBulan ?? policy.bunga_default_persen);
+  const pokok_per_bulan = round2(Math.floor(nominal / tenorBulan));
+  const total_jasa = round2((nominal * rate * tenorBulan) / 100);
+  const jasa_per_bulan = round2(Math.floor(total_jasa / tenorBulan));
+  const angsuran_bulanan = round2(pokok_per_bulan + jasa_per_bulan);
   return {
-    ym: `${year}-${mm}`,
-    slash: `${mm}/${year}`,
-    compact: `${mm}${year}`,
-    endDate: `${year}-${mm}-${String(lastDay).padStart(2, '0')}`,
+    metode_perhitungan: method,
+    pokok_per_bulan,
+    jasa_per_bulan,
+    angsuran_bulanan,
+    total_jasa,
   };
 }
 
-function resolvePeriodBounds(periode?: string): ParsedPeriod | null {
-  return parsePeriodStrict(periode);
+export function generateInstallmentSchedule(
+  idPinjaman: number,
+  jumlahDisetujui: number,
+  tenorBulan: number,
+  totalJasa: number,
+  tglJatuhTempoPertama: string
+): void {
+  const exists = db
+    .prepare(`SELECT COUNT(*) AS cnt FROM jadwal_angsuran WHERE id_pinjaman = ?`)
+    .get(idPinjaman) as { cnt: number };
+  if (Number(exists.cnt) > 0) return;
+
+  const pokokBase = Math.floor(jumlahDisetujui / tenorBulan);
+  const jasaBase = Math.floor(totalJasa / tenorBulan);
+
+  const stmt = db.prepare(`
+    INSERT INTO jadwal_angsuran (
+      id_pinjaman, angsuran_ke, tgl_jatuh_tempo, pokok_tagihan, jasa_tagihan,
+      total_tagihan, pokok_dibayar, jasa_dibayar, sisa_tagihan, status_realisasi
+    ) VALUES (?, ?, ?, ?, ?, ?, 0, 0, ?, 'Belum Terlaksana')
+  `);
+
+  let pokokAcc = 0;
+  let jasaAcc = 0;
+  for (let ke = 1; ke <= tenorBulan; ke += 1) {
+    const isLast = ke === tenorBulan;
+    const pokok = isLast ? round2(jumlahDisetujui - pokokAcc) : round2(pokokBase);
+    const jasa = isLast ? round2(totalJasa - jasaAcc) : round2(jasaBase);
+    pokokAcc = round2(pokokAcc + pokok);
+    jasaAcc = round2(jasaAcc + jasa);
+    const total = round2(pokok + jasa);
+    const due = addMonthsIso(tglJatuhTempoPertama, ke - 1);
+    stmt.run(idPinjaman, ke, due, pokok, jasa, total, total);
+  }
 }
 
-export function getCooperativeSummary(periode?: string): CooperativeBalanceSummary {
-  const bounds = resolvePeriodBounds(periode);
+export function computeOperationalReport(periodeAwal: string, periodeAkhir: string) {
+  const activeMembersRow = db
+    .prepare(`
+      SELECT COUNT(*) AS cnt
+      FROM anggota
+      WHERE date(tgl_daftar) <= date(?)
+        AND (status_anggota = 'Aktif' OR (updated_at IS NOT NULL AND date(updated_at) > date(?)))
+    `)
+    .get(periodeAkhir, periodeAkhir) as { cnt: number };
 
-  const simpananRows = bounds
-    ? (db
-        .prepare(
-          `SELECT kode_jenis, jumlah_setoran, tgl_transaksi, periode_simpanan
-           FROM simpanan
-           WHERE status_verifikasi = 'Terverifikasi' AND substr(tgl_transaksi, 1, 10) <= ?`
-        )
-        .all(bounds.endDate) as Array<{
-        kode_jenis: 'SP' | 'SW' | 'SS';
-        jumlah_setoran: number;
-        tgl_transaksi: string;
-        periode_simpanan: string | null;
-      }>)
-    : (db
-        .prepare(
-          `SELECT kode_jenis, jumlah_setoran, tgl_transaksi, periode_simpanan
-           FROM simpanan
-           WHERE status_verifikasi = 'Terverifikasi'`
-        )
-        .all() as Array<{
-        kode_jenis: 'SP' | 'SW' | 'SS';
-        jumlah_setoran: number;
-        tgl_transaksi: string;
-        periode_simpanan: string | null;
-      }>);
+  const simpByType = (jenis: 'Pokok' | 'Wajib' | 'Sukarela') => {
+    const r = db
+      .prepare(`
+        SELECT COALESCE(SUM(
+          CASE WHEN jenis_transaksi = 'Setoran' THEN nominal ELSE -nominal END
+        ), 0) AS total
+        FROM transaksi_simpanan
+        WHERE jenis_simpanan = ? AND status_verifikasi = 'Terverifikasi' AND date(tgl_transaksi) <= date(?)
+      `)
+      .get(jenis, periodeAkhir) as { total: number };
+    return round2(Number(r?.total || 0));
+  };
 
-  let total_simpok = 0;
-  let total_simwaj = 0;
-  let total_simsuk = 0;
-  let periode_simpanan_masuk = 0;
-  for (const s of simpananRows) {
-    const val = Number(s.jumlah_setoran);
-    if (s.kode_jenis === 'SP') total_simpok += val;
-    else if (s.kode_jenis === 'SW') total_simwaj += val;
-    else if (s.kode_jenis === 'SS') total_simsuk += val;
+  const total_simpanan_pokok = simpByType('Pokok');
+  const total_simpanan_wajib = simpByType('Wajib');
+  const total_simpanan_sukarela = simpByType('Sukarela');
+  const total_simpanan = round2(total_simpanan_pokok + total_simpanan_wajib + total_simpanan_sukarela);
 
-    if (bounds && (s.tgl_transaksi?.slice(0, 7) === bounds.ym || s.periode_simpanan === bounds.slash)) {
-      periode_simpanan_masuk += val;
-    }
+  const disbursedRow = db
+    .prepare(`
+      SELECT COALESCE(SUM(jumlah_disetujui), 0) AS total
+      FROM pinjaman
+      WHERE status_pencairan = 'Dicairkan' AND date(tgl_pencairan) BETWEEN date(?) AND date(?)
+    `)
+    .get(periodeAwal, periodeAkhir) as { total: number };
+  const pinjaman_dicairkan_periode = round2(Number(disbursedRow?.total || 0));
+
+  const allDisbursedLoans = db
+    .prepare(`
+      SELECT id_pinjaman, jumlah_disetujui
+      FROM pinjaman
+      WHERE status_pencairan = 'Dicairkan' AND date(tgl_pencairan) <= date(?)
+    `)
+    .all(periodeAkhir) as Array<{ id_pinjaman: number; jumlah_disetujui: number }>;
+
+  let piutang_akhir = 0;
+  for (const l of allDisbursedLoans) {
+    const paid = db
+      .prepare(`
+        SELECT COALESCE(SUM(al.pokok_dibayar), 0) AS p
+        FROM alokasi_pembayaran al
+        JOIN pembayaran_angsuran pa ON pa.id_pembayaran = al.id_pembayaran
+        WHERE pa.id_pinjaman = ? AND pa.status_verifikasi = 'Terverifikasi' AND date(pa.tgl_bayar) <= date(?)
+      `)
+      .get(l.id_pinjaman, periodeAkhir) as { p: number };
+    piutang_akhir = round2(piutang_akhir + Math.max(0, Number(l.jumlah_disetujui) - Number(paid?.p || 0)));
   }
-  const total_simpanan = total_simpok + total_simwaj + total_simsuk;
 
-  const cicilanPaid = bounds
-    ? (db
-        .prepare(`
-          SELECT COALESCE(SUM(jumlah_dibayar), 0) AS total_masuk
-          FROM cicilan
-          WHERE status_cicilan = 'Lunas' AND substr(COALESCE(tgl_bayar, tgl_jatuh_tempo), 1, 10) <= ?
-        `)
-        .get(bounds.endDate) as { total_masuk: number })
-    : (db
-        .prepare(`
-          SELECT COALESCE(SUM(jumlah_dibayar), 0) AS total_masuk
-          FROM cicilan
-          WHERE status_cicilan = 'Lunas'
-        `)
-        .get() as { total_masuk: number });
+  const angsuranMasukRow = db
+    .prepare(`
+      SELECT COALESCE(SUM(total_dibayar), 0) AS total
+      FROM pembayaran_angsuran
+      WHERE status_verifikasi = 'Terverifikasi' AND date(tgl_bayar) BETWEEN date(?) AND date(?)
+    `)
+    .get(periodeAwal, periodeAkhir) as { total: number };
+  const total_angsuran_masuk = round2(Number(angsuranMasukRow?.total || 0));
 
-  const pinjamanDisbursed = bounds
-    ? (db
-        .prepare(`
-          SELECT COALESCE(SUM(jumlah_pinjaman), 0) AS total_dicairkan
-          FROM pinjaman
-          WHERE status_pinjaman IN ('Aktif/Dicairkan', 'Lunas')
-            AND substr(COALESCE(tgl_pencairan, tgl_pengajuan), 1, 10) <= ?
-        `)
-        .get(bounds.endDate) as { total_dicairkan: number })
-    : (db
-        .prepare(`
-          SELECT COALESCE(SUM(jumlah_pinjaman), 0) AS total_dicairkan
-          FROM pinjaman
-          WHERE status_pinjaman IN ('Aktif/Dicairkan', 'Lunas')
-        `)
-        .get() as { total_dicairkan: number });
+  // Hitung status jadwal angsuran secara historis per periodeAkhir (bukan status live!)
+  const schedRows = db
+    .prepare(`
+      SELECT j.id_jadwal, j.total_tagihan,
+             COALESCE(SUM(CASE WHEN pa.status_verifikasi = 'Terverifikasi' AND date(pa.tgl_bayar) <= date(?) THEN al.total_dialokasikan ELSE 0 END), 0) AS paid_asof
+      FROM jadwal_angsuran j
+      JOIN pinjaman pj ON pj.id_pinjaman = j.id_pinjaman
+      LEFT JOIN alokasi_pembayaran al ON al.id_jadwal = j.id_jadwal
+      LEFT JOIN pembayaran_angsuran pa ON pa.id_pembayaran = al.id_pembayaran
+      WHERE pj.status_pencairan = 'Dicairkan'
+        AND date(pj.tgl_pencairan) <= date(?)
+        AND date(j.tgl_jatuh_tempo) <= date(?)
+      GROUP BY j.id_jadwal
+    `)
+    .all(periodeAkhir, periodeAkhir, periodeAkhir) as Array<{ id_jadwal: number; total_tagihan: number; paid_asof: number }>;
 
-  const activeLoans = bounds
-    ? (db
-        .prepare(`
-          SELECT no_pinjaman, jumlah_pinjaman, jumlah_cicilan_kali
-          FROM pinjaman
-          WHERE status_pinjaman IN ('Aktif/Dicairkan', 'Lunas')
-            AND substr(COALESCE(tgl_pencairan, tgl_pengajuan), 1, 10) <= ?
-        `)
-        .all(bounds.endDate) as Array<{
-        no_pinjaman: string;
-        jumlah_pinjaman: number;
-        jumlah_cicilan_kali: number;
-      }>)
-    : (db
-        .prepare(`
-          SELECT no_pinjaman, jumlah_pinjaman, jumlah_cicilan_kali
-          FROM pinjaman
-          WHERE status_pinjaman = 'Aktif/Dicairkan'
-        `)
-        .all() as Array<{
-        no_pinjaman: string;
-        jumlah_pinjaman: number;
-        jumlah_cicilan_kali: number;
-      }>);
-
-  let total_sisa_piutang = 0;
-  let total_sisa_cicilan_aktif = 0;
-  let activeCountAtPeriod = 0;
-  for (const loan of activeLoans) {
-    const agg = bounds
-      ? (db
-          .prepare(`
-            SELECT COALESCE(SUM(pokok_dibayar), 0) AS pokok_masuk,
-                   COUNT(*) AS lunas_count
-            FROM cicilan
-            WHERE no_pinjaman = ? AND status_cicilan = 'Lunas'
-              AND substr(COALESCE(tgl_bayar, tgl_jatuh_tempo), 1, 10) <= ?
-          `)
-          .get(loan.no_pinjaman, bounds.endDate) as { pokok_masuk: number; lunas_count: number })
-      : (db
-          .prepare(`
-            SELECT COALESCE(SUM(pokok_dibayar), 0) AS pokok_masuk,
-                   COUNT(*) AS lunas_count
-            FROM cicilan
-            WHERE no_pinjaman = ? AND status_cicilan = 'Lunas'
-          `)
-          .get(loan.no_pinjaman) as { pokok_masuk: number; lunas_count: number });
-
-    const remPokok = Math.max(0, Number(loan.jumlah_pinjaman) - Number(agg.pokok_masuk));
-    const remCount = Math.max(0, Number(loan.jumlah_cicilan_kali) - Number(agg.lunas_count));
-    if (!bounds || (remPokok > 0 && remCount > 0)) {
-      activeCountAtPeriod += 1;
-      total_sisa_piutang += remPokok;
-      total_sisa_cicilan_aktif += remCount;
+  let tertunda = 0;
+  let parsial = 0;
+  let sisa_total = 0;
+  for (const sr of schedRows) {
+    const rem = Math.max(0, round2(Number(sr.total_tagihan) - Number(sr.paid_asof)));
+    if (rem > 0.005) {
+      sisa_total = round2(sisa_total + rem);
+      if (Number(sr.paid_asof) > 0.005) parsial += 1;
+      else tertunda += 1;
     }
   }
 
-  const anggotaAktif = bounds
-    ? (db
-        .prepare(`SELECT COUNT(*) AS cnt FROM anggota WHERE status_anggota = 'Aktif' AND substr(tgl_daftar, 1, 10) <= ?`)
-        .get(bounds.endDate) as { cnt: number })
-    : (db.prepare(`SELECT COUNT(*) AS cnt FROM anggota WHERE status_anggota = 'Aktif'`).get() as { cnt: number });
+  const penarikanRow = db
+    .prepare(`
+      SELECT COALESCE(SUM(nominal), 0) AS total
+      FROM transaksi_simpanan
+      WHERE jenis_transaksi = 'Penarikan' AND status_verifikasi = 'Terverifikasi'
+        AND date(tgl_transaksi) BETWEEN date(?) AND date(?)
+    `)
+    .get(periodeAwal, periodeAkhir) as { total: number };
+  const total_penarikan = round2(Number(penarikanRow?.total || 0));
 
-  const total_cicilan_masuk = Number(cicilanPaid.total_masuk || 0);
-  const total_pinjaman_dicairkan = Number(pinjamanDisbursed.total_dicairkan || 0);
-  const saldo_kas_koperasi = total_simpanan + total_cicilan_masuk - total_pinjaman_dicairkan;
+  const cash = getCashSummary(periodeAwal, periodeAkhir);
 
-  let periode_cicilan_masuk: number | undefined;
-  let periode_pinjaman_dicairkan: number | undefined;
-  if (bounds) {
-    const pCic = db
-      .prepare(`SELECT COALESCE(SUM(jumlah_dibayar), 0) AS v FROM cicilan WHERE status_cicilan = 'Lunas' AND substr(tgl_bayar, 1, 7) = ?`)
-      .get(bounds.ym) as { v: number };
-    const pPinj = db
-      .prepare(`SELECT COALESCE(SUM(jumlah_pinjaman), 0) AS v FROM pinjaman WHERE status_pinjaman IN ('Aktif/Dicairkan', 'Lunas') AND substr(COALESCE(tgl_pencairan, tgl_pengajuan), 1, 7) = ?`)
-      .get(bounds.ym) as { v: number };
-    periode_cicilan_masuk = Number(pCic.v || 0);
-    periode_pinjaman_dicairkan = Number(pPinj.v || 0);
-  }
+  // Rekonsiliasi menyeluruh:
+  // 1) Saldo kas akhir == kas awal + penerimaan - pengeluaran
+  // 2) Seluruh transaksi simpanan, angsuran, & pencairan terverifikasi memiliki id_transaksi_kas
+  //    yang benar-benar Terverifikasi, belum dibalik, dan nominalnya cocok!
+  const badSimp = db
+    .prepare(`
+      SELECT COUNT(*) AS cnt
+      FROM (
+        SELECT ts.id_transaksi_kas,
+               SUM(ts.nominal) AS total_src,
+               MIN(ts.jenis_transaksi) AS min_jenis,
+               MAX(ts.jenis_transaksi) AS max_jenis
+        FROM transaksi_simpanan ts
+        WHERE ts.status_verifikasi = 'Terverifikasi' AND date(ts.tgl_transaksi) <= date(?)
+        GROUP BY ts.id_transaksi_kas
+      ) grp
+      LEFT JOIN transaksi_kas tk ON tk.id_transaksi_kas = grp.id_transaksi_kas
+      WHERE grp.id_transaksi_kas IS NULL
+         OR tk.id_transaksi_kas IS NULL
+         OR tk.status_verifikasi != 'Terverifikasi'
+         OR grp.min_jenis != grp.max_jenis
+         OR (grp.min_jenis = 'Setoran' AND tk.jenis_transaksi != 'Penerimaan')
+         OR (grp.min_jenis = 'Penarikan' AND tk.jenis_transaksi != 'Pengeluaran')
+         OR ABS(tk.nominal - grp.total_src) > 0.01
+         OR EXISTS (SELECT 1 FROM transaksi_kas rev WHERE rev.id_transaksi_asal = tk.id_transaksi_kas)
+    `)
+    .get(periodeAkhir) as { cnt: number };
+
+  const badPay = db
+    .prepare(`
+      SELECT COUNT(*) AS cnt
+      FROM pembayaran_angsuran pa
+      LEFT JOIN transaksi_kas tk ON tk.id_transaksi_kas = pa.id_transaksi_kas
+      WHERE pa.status_verifikasi = 'Terverifikasi' AND date(pa.tgl_bayar) <= date(?)
+        AND (
+          pa.id_transaksi_kas IS NULL
+          OR tk.id_transaksi_kas IS NULL
+          OR tk.status_verifikasi != 'Terverifikasi'
+          OR tk.jenis_transaksi != 'Penerimaan'
+          OR ABS(tk.nominal - pa.total_dibayar) > 0.01
+          OR EXISTS (SELECT 1 FROM transaksi_kas rev WHERE rev.id_transaksi_asal = tk.id_transaksi_kas)
+        )
+    `)
+    .get(periodeAkhir) as { cnt: number };
+
+  const badLoan = db
+    .prepare(`
+      SELECT COUNT(*) AS cnt
+      FROM pinjaman pj
+      LEFT JOIN transaksi_kas tk ON tk.id_transaksi_kas = pj.id_transaksi_kas
+      WHERE pj.status_pencairan = 'Dicairkan' AND date(pj.tgl_pencairan) <= date(?)
+        AND (
+          pj.id_transaksi_kas IS NULL
+          OR tk.id_transaksi_kas IS NULL
+          OR tk.status_verifikasi != 'Terverifikasi'
+          OR tk.jenis_transaksi != 'Pengeluaran'
+          OR ABS(tk.nominal - pj.jumlah_disetujui) > 0.01
+          OR EXISTS (SELECT 1 FROM transaksi_kas rev WHERE rev.id_transaksi_asal = tk.id_transaksi_kas)
+        )
+    `)
+    .get(periodeAkhir) as { cnt: number };
+
+  const mathBalanced =
+    Math.abs(cash.saldo_kas - (cash.saldo_kas_awal + cash.total_penerimaan - cash.total_pengeluaran)) < 0.01;
+  const allLinked =
+    Number(badSimp.cnt) === 0 && Number(badPay.cnt) === 0 && Number(badLoan.cnt) === 0;
+  const status_rekonsiliasi: 'Seimbang' | 'Perlu Pemeriksaan' =
+    mathBalanced && allLinked ? 'Seimbang' : 'Perlu Pemeriksaan';
 
   return {
-    total_simpok,
-    total_simwaj,
-    total_simsuk,
+    periode_awal: periodeAwal,
+    periode_akhir: periodeAkhir,
+    jml_anggota_aktif: Number(activeMembersRow?.cnt || 0),
+    total_simpanan_pokok,
+    total_simpanan_wajib,
+    total_simpanan_sukarela,
     total_simpanan,
-    total_cicilan_masuk,
-    total_pinjaman_dicairkan,
-    saldo_kas_koperasi,
-    total_sisa_piutang,
-    jumlah_anggota_aktif: Number(anggotaAktif.cnt || 0),
-    jumlah_pinjaman_aktif: bounds ? activeCountAtPeriod : activeLoans.length,
-    total_sisa_cicilan_aktif,
-    ...(bounds ? { periode_simpanan_masuk, periode_cicilan_masuk, periode_pinjaman_dicairkan } : {}),
+    pinjaman_dicairkan_periode,
+    piutang_akhir,
+    total_angsuran_masuk,
+    angsuran_tertunda: tertunda,
+    angsuran_parsial: parsial,
+    nilai_sisa_tagihan: sisa_total,
+    saldo_kas_awal: cash.saldo_kas_awal,
+    total_penerimaan: cash.total_penerimaan,
+    total_pengeluaran: cash.total_pengeluaran,
+    saldo_kas: cash.saldo_kas,
+    total_penarikan,
+    status_rekonsiliasi,
+    unlinked_counts: {
+      simpanan: Number(badSimp.cnt),
+      pembayaran: Number(badPay.cnt),
+      pencairan: Number(badLoan.cnt),
+    },
   };
 }
 
-export function getLoanRemaining(no_pinjaman: string): {
-  no_pinjaman: string;
-  jumlah_pinjaman: number;
-  tenor_bulan: number;
-  nilai_cicilan: number;
-  jumlah_cicilan_terbayar: number;
-  sisa_jumlah_cicilan: number;
-  pokok_terbayar: number;
-  total_terbayar: number;
-  sisa_pokok_pinjaman: number;
-} | null {
-  const loan = db.prepare(`
-    SELECT no_pinjaman, jumlah_pinjaman, jumlah_cicilan_kali, nilai_cicilan
-    FROM pinjaman WHERE no_pinjaman = ?
-  `).get(no_pinjaman) as {
-    no_pinjaman: string;
-    jumlah_pinjaman: number;
-    jumlah_cicilan_kali: number;
-    nilai_cicilan: number;
-  } | undefined;
-
-  if (!loan) return null;
-
-  const agg = db.prepare(`
-    SELECT COUNT(*) AS paid_cnt,
-           COALESCE(SUM(pokok_dibayar), 0) AS pokok_paid,
-           COALESCE(SUM(jumlah_dibayar), 0) AS total_paid
-    FROM cicilan
-    WHERE no_pinjaman = ? AND status_cicilan = 'Lunas'
-  `).get(no_pinjaman) as { paid_cnt: number; pokok_paid: number; total_paid: number };
-
-  const paidCnt = Number(agg.paid_cnt || 0);
-  const pokokPaid = Number(agg.pokok_paid || 0);
-  const totalPaid = Number(agg.total_paid || 0);
-
-  return {
-    no_pinjaman: loan.no_pinjaman,
-    jumlah_pinjaman: Number(loan.jumlah_pinjaman),
-    tenor_bulan: Number(loan.jumlah_cicilan_kali),
-    nilai_cicilan: Number(loan.nilai_cicilan),
-    jumlah_cicilan_terbayar: paidCnt,
-    sisa_jumlah_cicilan: Math.max(0, Number(loan.jumlah_cicilan_kali) - paidCnt),
-    pokok_terbayar: pokokPaid,
-    total_terbayar: totalPaid,
-    sisa_pokok_pinjaman: Math.max(0, Number(loan.jumlah_pinjaman) - pokokPaid),
+export function terbilang(n: number): string {
+  const num = Math.floor(Math.abs(n));
+  if (num === 0) return 'Nol Rupiah';
+  const words = ['', 'Satu', 'Dua', 'Tiga', 'Empat', 'Lima', 'Enam', 'Tujuh', 'Delapan', 'Sembilan', 'Sepuluh', 'Sebelas'];
+  const convert = (x: number): string => {
+    if (x < 12) return words[x];
+    if (x < 20) return `${convert(x - 10)} Belas`;
+    if (x < 100) return `${convert(Math.floor(x / 10))} Puluh${x % 10 ? ` ${convert(x % 10)}` : ''}`;
+    if (x < 200) return `Seratus${x % 100 ? ` ${convert(x % 100)}` : ''}`;
+    if (x < 1000) return `${convert(Math.floor(x / 100))} Ratus${x % 100 ? ` ${convert(x % 100)}` : ''}`;
+    if (x < 2000) return `Seribu${x % 1000 ? ` ${convert(x % 1000)}` : ''}`;
+    if (x < 1000000) return `${convert(Math.floor(x / 1000))} Ribu${x % 1000 ? ` ${convert(x % 1000)}` : ''}`;
+    if (x < 1000000000) return `${convert(Math.floor(x / 1000000))} Juta${x % 1000000 ? ` ${convert(x % 1000000)}` : ''}`;
+    return `${convert(Math.floor(x / 1000000000))} Miliar${x % 1000000000 ? ` ${convert(x % 1000000000)}` : ''}`;
   };
-}
-
-export function getSixMonthChartSeries(no_anggota?: string): Array<{
-  bulan: string;
-  ym: string;
-  simpanan: number;
-  cicilan: number;
-}> {
-  const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
-  const now = new Date();
-  const months: Array<{ ym: string; bulan: string }> = [];
-  for (let i = 5; i >= 0; i -= 1) {
-    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-    const ym = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-    months.push({ ym, bulan: monthNames[d.getMonth()] });
-  }
-
-  return months.map((m) => {
-    const simpRow = no_anggota
-      ? (db
-          .prepare(
-            `SELECT COALESCE(SUM(jumlah_setoran), 0) AS total
-             FROM simpanan
-             WHERE status_verifikasi = 'Terverifikasi' AND no_anggota = ? AND substr(tgl_transaksi, 1, 7) = ?`
-          )
-          .get(no_anggota, m.ym) as { total: number })
-      : (db
-          .prepare(
-            `SELECT COALESCE(SUM(jumlah_setoran), 0) AS total
-             FROM simpanan
-             WHERE status_verifikasi = 'Terverifikasi' AND substr(tgl_transaksi, 1, 7) = ?`
-          )
-          .get(m.ym) as { total: number });
-
-    const cicRow = no_anggota
-      ? (db
-          .prepare(`
-            SELECT COALESCE(SUM(c.jumlah_dibayar), 0) AS total
-            FROM cicilan c
-            JOIN pinjaman p ON p.no_pinjaman = c.no_pinjaman
-            WHERE p.no_anggota = ? AND c.status_cicilan = 'Lunas' AND substr(c.tgl_bayar, 1, 7) = ?
-          `)
-          .get(no_anggota, m.ym) as { total: number })
-      : (db
-          .prepare(`
-            SELECT COALESCE(SUM(jumlah_dibayar), 0) AS total
-            FROM cicilan
-            WHERE status_cicilan = 'Lunas' AND substr(tgl_bayar, 1, 7) = ?
-          `)
-          .get(m.ym) as { total: number });
-
-    return {
-      bulan: m.bulan,
-      ym: m.ym,
-      simpanan: Number(simpRow?.total || 0),
-      cicilan: Number(cicRow?.total || 0),
-    };
-  });
+  return `${convert(num).trim()} Rupiah`;
 }

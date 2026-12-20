@@ -1,86 +1,87 @@
 import { Router } from 'express';
 import bcrypt from 'bcryptjs';
-import { db } from '../db/database.js';
-import { loadUserById, requireAuth, signToken, type AuthedRequest } from '../middleware/auth.js';
-import { recordLog } from '../services/logService.js';
+import { db, getNowIso } from '../db/database.js';
+import {
+  loadUserById,
+  requireAuth,
+  revokeUserTokens,
+  signToken,
+  type AuthedRequest,
+  type UserRole,
+} from '../middleware/auth.js';
 
 const router = Router();
 
 router.post('/login', (req, res) => {
-  const { username, password } = (req.body || {}) as { username?: unknown; password?: unknown };
-  if (typeof username !== 'string' || typeof password !== 'string' || !username.trim() || !password) {
-    res.status(400).json({ error: 'Nama / Username / NIP dan password wajib diisi.' });
+  const body = (req.body || {}) as { username?: unknown; password?: unknown };
+  const cleanUser = typeof body.username === 'string' ? body.username.trim() : '';
+  const cleanPass = typeof body.password === 'string' ? body.password : '';
+
+  if (!cleanUser || !cleanPass) {
+    res.status(400).json({ error: 'Username / Nama / NIP dan password wajib diisi.' });
     return;
   }
 
-  type LoginRow = {
-    id_user: number;
-    username: string;
-    password_hash: string;
-    role: 'Petugas' | 'Pimpinan' | 'Anggota';
-    status_akun: string;
-  };
+  const userRow = db
+    .prepare(`
+      SELECT u.id_user, u.username, u.password_hash, u.role, u.status_user, u.id_anggota, u.nama
+      FROM users u
+      LEFT JOIN anggota a ON a.id_anggota = u.id_anggota
+      WHERE LOWER(u.username) = LOWER(?)
+         OR LOWER(COALESCE(a.nip, '')) = LOWER(?)
+         OR LOWER(COALESCE(a.no_anggota, '')) = LOWER(?)
+         OR LOWER(COALESCE(a.email, '')) = LOWER(?)
+         OR LOWER(u.nama) = LOWER(?)
+      ORDER BY
+        CASE
+          WHEN LOWER(u.username) = LOWER(?) THEN 0
+          WHEN LOWER(COALESCE(a.nip, '')) = LOWER(?) THEN 1
+          WHEN LOWER(COALESCE(a.no_anggota, '')) = LOWER(?) THEN 2
+          WHEN LOWER(COALESCE(a.email, '')) = LOWER(?) THEN 3
+          ELSE 4
+        END,
+        u.id_user ASC
+      LIMIT 1
+    `)
+    .get(cleanUser, cleanUser, cleanUser, cleanUser, cleanUser, cleanUser, cleanUser, cleanUser, cleanUser) as
+    | {
+        id_user: number;
+        username: string;
+        password_hash: string;
+        role: UserRole;
+        status_user: string;
+        id_anggota: number | null;
+        nama: string;
+      }
+    | undefined;
 
-  const cleanUser = username.trim();
-  const exactUser = db
-    .prepare(`SELECT id_user, username, password_hash, role, status_akun FROM user WHERE LOWER(username) = LOWER(?)`)
-    .get(cleanUser) as LoginRow | undefined;
-
-  const candidates: LoginRow[] = exactUser
-    ? [exactUser]
-    : (db
-        .prepare(`
-          SELECT u.id_user, u.username, u.password_hash, u.role, u.status_akun
-          FROM user u
-          LEFT JOIN petugas p ON p.id_petugas = u.id_petugas
-          LEFT JOIN anggota a ON a.no_anggota = u.no_anggota
-          LEFT JOIN pegawai pg ON pg.nip = a.nip
-          WHERE (TRIM(COALESCE(p.nama_petugas, pg.nama, '')) != '' AND LOWER(TRIM(COALESCE(p.nama_petugas, pg.nama, ''))) = LOWER(?))
-             OR (TRIM(COALESCE(a.no_anggota, '')) != '' AND LOWER(TRIM(COALESCE(a.no_anggota, ''))) = LOWER(?))
-             OR (TRIM(COALESCE(a.email, pg.email, '')) != '' AND LOWER(TRIM(COALESCE(a.email, pg.email, ''))) = LOWER(?))
-          ORDER BY CASE u.role WHEN 'Pimpinan' THEN 1 WHEN 'Petugas' THEN 2 ELSE 3 END, u.id_user ASC
-        `)
-        .all(cleanUser, cleanUser, cleanUser) as LoginRow[]);
-
-  if (candidates.length === 0) {
-    res.status(401).json({ error: 'Nama / Username / NIP tidak terdaftar.' });
+  if (!userRow || !bcrypt.compareSync(cleanPass, userRow.password_hash)) {
+    res.status(401).json({ error: 'Nama / Username / NIP atau password tidak sesuai.' });
     return;
   }
 
-  const activeCandidates = candidates.filter((c) => c.status_akun === 'Aktif');
-  const matchedActive = activeCandidates.find((c) => bcrypt.compareSync(password, c.password_hash));
-
-  if (!matchedActive) {
-    if (activeCandidates.length === 0) {
-      res.status(403).json({ error: 'Akun Anda berstatus Non-Aktif. Hubungi Pimpinan Koperasi.' });
-      return;
-    }
-    res.status(401).json({ error: 'Password salah.' });
+  if (userRow.status_user !== 'Aktif') {
+    res.status(403).json({
+      error: 'Akun Anda sedang Nonaktif. Silakan hubungi Pengurus Koperasi untuk aktivasi.',
+    });
     return;
   }
 
-  const userRow = matchedActive;
+  db.prepare(`UPDATE users SET last_login = ? WHERE id_user = ?`).run(getNowIso(), userRow.id_user);
 
-  const profile = loadUserById(userRow.id_user);
-  if (!profile) {
-    res.status(404).json({ error: 'Profil pengguna tidak ditemukan.' });
+  const fullUser = loadUserById(userRow.id_user);
+  if (!fullUser) {
+    res.status(500).json({ error: 'Gagal memuat profil pengguna.' });
     return;
   }
 
   const token = signToken({
-    id_user: userRow.id_user,
-    username: userRow.username,
-    role: userRow.role,
+    id_user: fullUser.id_user,
+    username: fullUser.username,
+    role: fullUser.role,
   });
 
-  recordLog({
-    id_user: userRow.id_user,
-    aktivitas: 'Login Sistem',
-    keterangan: `Pengguna ${profile.nama} (${userRow.role}) masuk ke sistem.`,
-    kategori: 'SISTEM',
-  });
-
-  res.json({ token, user: profile });
+  res.json({ token, user: fullUser });
 });
 
 router.get('/me', requireAuth, (req: AuthedRequest, res) => {
@@ -88,40 +89,40 @@ router.get('/me', requireAuth, (req: AuthedRequest, res) => {
 });
 
 router.post('/change-password', requireAuth, (req: AuthedRequest, res) => {
-  const { old_password, new_password } = (req.body || {}) as { old_password?: unknown; new_password?: unknown };
-  if (typeof old_password !== 'string' || typeof new_password !== 'string' || !old_password || !new_password) {
+  const body = (req.body || {}) as { old_password?: unknown; new_password?: unknown };
+  const oldPass = typeof body.old_password === 'string' ? body.old_password : '';
+  const newPass = typeof body.new_password === 'string' ? body.new_password.trim() : '';
+  if (!oldPass || !newPass) {
     res.status(400).json({ error: 'Password lama dan password baru wajib diisi.' });
     return;
   }
-  if (new_password.length < 6) {
+  if (newPass.length < 6) {
     res.status(400).json({ error: 'Password baru minimal 6 karakter.' });
-    return;
-  }
-  if (old_password === new_password) {
-    res.status(400).json({ error: 'Password baru harus berbeda dari password lama.' });
     return;
   }
 
   const row = db
-    .prepare(`SELECT password_hash FROM user WHERE id_user = ?`)
+    .prepare(`SELECT password_hash FROM users WHERE id_user = ?`)
     .get(req.user!.id_user) as { password_hash: string } | undefined;
-
-  if (!row || !bcrypt.compareSync(old_password, row.password_hash)) {
+  if (!row || !bcrypt.compareSync(oldPass, row.password_hash)) {
     res.status(400).json({ error: 'Password lama tidak sesuai.' });
     return;
   }
 
-  const nextHash = bcrypt.hashSync(new_password, 10);
-  db.prepare(`UPDATE user SET password_hash = ? WHERE id_user = ?`).run(nextHash, req.user!.id_user);
-
-  recordLog({
+  const nextHash = bcrypt.hashSync(newPass, 10);
+  db.prepare(`UPDATE users SET password_hash = ? WHERE id_user = ?`).run(nextHash, req.user!.id_user);
+  revokeUserTokens(req.user!.id_user);
+  const newToken = signToken({
     id_user: req.user!.id_user,
-    aktivitas: 'Perubahan Password Akun',
-    keterangan: `Pengguna ${req.user!.nama} (${req.user!.role}) memperbarui password akunnya.`,
-    kategori: 'SISTEM',
+    username: req.user!.username,
+    role: req.user!.role,
   });
+  res.json({ message: 'Password akun berhasil diperbarui.', token: newToken });
+});
 
-  res.json({ message: 'Password berhasil diperbarui.' });
+router.post('/logout', requireAuth, (req: AuthedRequest, res) => {
+  revokeUserTokens(req.user!.id_user);
+  res.json({ message: 'Berhasil keluar dari sistem.' });
 });
 
 export default router;

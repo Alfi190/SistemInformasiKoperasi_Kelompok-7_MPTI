@@ -21,31 +21,31 @@
   <rect x="204" y="19" width="190" height="71" fill="#ffffff" stroke="#000000" stroke-width="2" />
   <text x="299" y="60" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="14.5" font-weight="700" fill="#000000">Anggota / Calon Anggota</text>
   <rect x="394" y="19" width="190" height="71" fill="#ffffff" stroke="#000000" stroke-width="2" />
-  <text x="489" y="50" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="14.5" font-weight="700" fill="#000000">Petugas Koperasi</text>
+  <text x="489" y="50" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="14.5" font-weight="700" fill="#000000">Pengurus</text>
   <text x="489" y="70" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-style="italic" fill="#1E293B">(operasional &amp; verifikasi)</text>
   <rect x="584" y="19" width="570" height="71" fill="#ffffff" stroke="#000000" stroke-width="2" />
   <text x="869" y="50" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="14.5" font-weight="700" fill="#000000">Sistem Informasi Koperasi</text>
   <text x="869" y="70" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-style="italic" fill="#1E293B">(Web + SQLite + SSE Real-Time + Audit)</text>
   <rect x="1154" y="19" width="190" height="71" fill="#ffffff" stroke="#000000" stroke-width="2" />
-  <text x="1249" y="50" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="14.5" font-weight="700" fill="#000000">Pimpinan</text>
+  <text x="1249" y="50" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="14.5" font-weight="700" fill="#000000">Manajer</text>
   <text x="1249" y="70" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-style="italic" fill="#1E293B">(Keputusan, Kebijakan &amp; Akun)</text>
   <rect x="1344" y="19" width="380" height="71" fill="#d9d9d9" stroke="#000000" stroke-width="2" />
   <text x="1534" y="50" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="14.5" font-weight="700" fill="#000000">Sistem Penggajian</text>
   <text x="1534" y="70" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-style="italic" fill="#1E293B">(sistem eksternal)</text>
   <rect x="14" y="100" width="1710" height="34" fill="#cfcfcf" stroke="#000000" stroke-width="1" />
-  <text x="26" y="122" font-family="Segoe UI, Arial, sans-serif" font-size="13.2" font-weight="700" font-style="italic" fill="#000000">1. Verifikasi pegawai (SI Personalia 45 data) &amp; pendaftaran anggota [I1] -&gt; [O1]: cek NIP, 6 field terpisah, magic bytes, aktivasi &amp; SSE</text>
+  <text x="26" y="122" font-family="Segoe UI, Arial, sans-serif" font-size="13.2" font-weight="700" font-style="italic" fill="#000000">1. Verifikasi pegawai (SI Personalia 45 data) &amp; pendaftaran anggota [I-1] -&gt; [O-1]: cek NIP, 6 field terpisah, magic bytes, aktivasi &amp; SSE</text>
   <rect x="14" y="660" width="1710" height="34" fill="#cfcfcf" stroke="#000000" stroke-width="1" />
-  <text x="26" y="682" font-family="Segoe UI, Arial, sans-serif" font-size="13.2" font-weight="700" font-style="italic" fill="#000000">2. Pengelolaan simpanan: Potong Gaji Simp. Pokok &amp; Wajib [I2] -&gt; [O2] (pegawai aktif + cek gaji) &amp; Simpanan Sukarela [I3] -&gt; [O3] (+ antrean &amp; SSE)</text>
+  <text x="26" y="682" font-family="Segoe UI, Arial, sans-serif" font-size="13.2" font-weight="700" font-style="italic" fill="#000000">2. Pengelolaan simpanan: Potong Gaji Simp. Pokok &amp; Wajib [I-2] -&gt; [O-2] (pegawai aktif + cek gaji) &amp; Simpanan Sukarela [I-3] -&gt; [O-3] (+ antrean &amp; SSE)</text>
   <rect x="14" y="1295" width="1710" height="34" fill="#cfcfcf" stroke="#000000" stroke-width="1" />
-  <text x="26" y="1317" font-family="Segoe UI, Arial, sans-serif" font-size="13.2" font-weight="700" font-style="italic" fill="#000000">3. Perhitungan &amp; pemantauan saldo [O4]: agregasi real-time, plafon kelipatan 200%-500% (default 300%/3x simpanan) &amp; isolasi RBAC 3 peran</text>
+  <text x="26" y="1317" font-family="Segoe UI, Arial, sans-serif" font-size="13.2" font-weight="700" font-style="italic" fill="#000000">3. Perhitungan &amp; pemantauan saldo [O-8]: agregasi real-time, plafon kelipatan 80% (default 80%/3x simpanan) &amp; isolasi RBAC 3 peran</text>
   <rect x="14" y="1781" width="1710" height="34" fill="#cfcfcf" stroke="#000000" stroke-width="1" />
-  <text x="26" y="1803" font-family="Segoe UI, Arial, sans-serif" font-size="13.2" font-weight="700" font-style="italic" fill="#000000">4. Pengelolaan pinjaman [I4] -&gt; [O5]: validasi real-time plafon 3x, kas, 35% THP, guard pegawai aktif, keputusan Pimpinan, klausul HRD &amp; SSE</text>
+  <text x="26" y="1803" font-family="Segoe UI, Arial, sans-serif" font-size="13.2" font-weight="700" font-style="italic" fill="#000000">4. Pengelolaan pinjaman [I-4] -&gt; [O-4]: validasi real-time plafon 3x, kas, 35% THP, guard pegawai aktif, keputusan Manajer, klausul HRD &amp; SSE</text>
   <rect x="14" y="2706" width="1710" height="34" fill="#cfcfcf" stroke="#000000" stroke-width="1" />
-  <text x="26" y="2728" font-family="Segoe UI, Arial, sans-serif" font-size="13.2" font-weight="700" font-style="italic" fill="#000000">5. Integrasi Sistem Penggajian untuk cicilan [I5] -&gt; [O6]: tarik tunggal (guard manual, early &amp; pegawai aktif) &amp; Batch Potong Gaji Bulanan (+ SSE)</text>
+  <text x="26" y="2728" font-family="Segoe UI, Arial, sans-serif" font-size="13.2" font-weight="700" font-style="italic" fill="#000000">5. Integrasi Sistem Penggajian untuk cicilan [I-5] -&gt; [O-6]: tarik tunggal (guard manual, early &amp; pegawai aktif) &amp; Batch Potong Gaji Bulanan (+ SSE)</text>
   <rect x="14" y="3146" width="1710" height="34" fill="#cfcfcf" stroke="#000000" stroke-width="1" />
-  <text x="26" y="3168" font-family="Segoe UI, Arial, sans-serif" font-size="13.2" font-weight="700" font-style="italic" fill="#000000">6. Pembayaran cicilan terkonfirmasi / manual / pelunasan dipercepat &amp; HRD [I6] -&gt; [O7]: verifikasi Petugas (reset bila tolak), sisa pinjaman &amp; SSE</text>
+  <text x="26" y="3168" font-family="Segoe UI, Arial, sans-serif" font-size="13.2" font-weight="700" font-style="italic" fill="#000000">6. Pembayaran cicilan terkonfirmasi / manual / pelunasan dipercepat &amp; HRD [I-5] -&gt; [O-5]: verifikasi Pengurus (reset bila tolak), sisa pinjaman &amp; SSE</text>
   <rect x="14" y="3636" width="1710" height="34" fill="#cfcfcf" stroke="#000000" stroke-width="1" />
-  <text x="26" y="3658" font-family="Segoe UI, Arial, sans-serif" font-size="13.2" font-weight="700" font-style="italic" fill="#000000">7. Dokumen &amp; laporan keluaran [O8] &amp; [O9] (PDF &amp; Excel): klausul HRD [O8], rekap [O9] (+ mutasi), pengesahan &amp; catatan perbaikan Pimpinan ke Petugas</text>
+  <text x="26" y="3658" font-family="Segoe UI, Arial, sans-serif" font-size="13.2" font-weight="700" font-style="italic" fill="#000000">7. Dokumen &amp; laporan keluaran [O-8] &amp; [O-8] (PDF &amp; Excel): klausul HRD [O-8], rekap [O-8] (+ mutasi), pengesahan &amp; catatan perbaikan Manajer ke Pengurus</text>
   <rect x="14" y="4122" width="1710" height="34" fill="#cfcfcf" stroke="#000000" stroke-width="1" />
   <text x="26" y="4144" font-family="Segoe UI, Arial, sans-serif" font-size="13.2" font-weight="700" font-style="italic" fill="#000000">8. Hak akses RBAC 3 peran, kebijakan (2x-5x &amp; 35% THP), penyelesaian resign via Simpanan + HRD, notifikasi real-time SSE, pop-up &amp; audit trail</text>
   <polyline points="377,195 394,195 394,192 601,192" fill="none" stroke="#000000" stroke-width="1.25"  marker-end="url(#openArrow)" />
@@ -141,7 +141,7 @@
   <polyline points="869,4280 869,4304 299,4304 299,4330" fill="none" stroke="#000000" stroke-width="1.25"  marker-end="url(#openArrow)" />
   <polyline points="869,4280 869,4304 964,4304 964,4466 1439,4466 1439,4418" fill="none" stroke="#000000" stroke-width="2" stroke-dasharray="7 4" marker-end="url(#openArrowBold)" />
   <rect x="434.4" y="169" width="109.2" height="17" rx="3" fill="#FFFFFF" fill-opacity="0.96" stroke="#E2E8F0" stroke-width="0.6" />
-  <text x="489" y="181" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" font-weight="600" fill="#1E293B">kirim [I1] + KTP</text>
+  <text x="489" y="181" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" font-weight="600" fill="#1E293B">kirim [I-1] + KTP</text>
   <rect x="367.3" y="239" width="53.4" height="17" rx="3" fill="#FFFFFF" fill-opacity="0.96" stroke="#E2E8F0" stroke-width="0.6" />
   <text x="394" y="251" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" font-weight="600" fill="#1E293B">cek NIP</text>
   <rect x="345.6" y="357" width="96.8" height="17" rx="3" fill="#FFFFFF" fill-opacity="0.96" stroke="#E2E8F0" stroke-width="0.6" />
@@ -151,25 +151,25 @@
   <rect x="557.3" y="403" width="53.4" height="17" rx="3" fill="#FFFFFF" fill-opacity="0.96" stroke="#E2E8F0" stroke-width="0.6" />
   <text x="584" y="415" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" font-weight="600" fill="#1E293B">diinput</text>
   <rect x="594" y="477" width="72" height="17" rx="3" fill="#FFFFFF" fill-opacity="0.96" stroke="#E2E8F0" stroke-width="0.6" />
-  <text x="630" y="489" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" font-weight="600" fill="#1E293B">arsip [O1]</text>
+  <text x="630" y="489" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" font-weight="600" fill="#1E293B">arsip [O-1]</text>
   <rect x="358" y="477" width="72" height="17" rx="3" fill="#FFFFFF" fill-opacity="0.96" stroke="#E2E8F0" stroke-width="0.6" />
   <text x="394" y="489" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" font-weight="600" fill="#1E293B">ke anggota</text>
   <rect x="1017.8" y="689" width="84.4" height="17" rx="3" fill="#FFFFFF" fill-opacity="0.96" stroke="#E2E8F0" stroke-width="0.6" />
   <text x="1060" y="701" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" font-weight="600" fill="#1E293B">daftar SP/SW</text>
   <rect x="930" y="801" width="72" height="17" rx="3" fill="#FFFFFF" fill-opacity="0.96" stroke="#E2E8F0" stroke-width="0.6" />
-  <text x="966" y="813" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" font-weight="600" fill="#1E293B">tarik [I2]</text>
+  <text x="966" y="813" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" font-weight="600" fill="#1E293B">tarik [I-2]</text>
   <rect x="314" y="851" width="72" height="17" rx="3" fill="#FFFFFF" fill-opacity="0.96" stroke="#E2E8F0" stroke-width="0.6" />
-  <text x="350" y="863" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" font-weight="600" fill="#1E293B">setor [I3]</text>
+  <text x="350" y="863" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" font-weight="600" fill="#1E293B">setor [I-3]</text>
   <rect x="657.5" y="923" width="41" height="17" rx="3" fill="#FFFFFF" fill-opacity="0.96" stroke="#E2E8F0" stroke-width="0.6" />
   <text x="678" y="935" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" font-weight="600" fill="#1E293B">input</text>
   <rect x="578.5" y="1105" width="103" height="17" rx="3" fill="#FFFFFF" fill-opacity="0.96" stroke="#E2E8F0" stroke-width="0.6" />
-  <text x="630" y="1117" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" font-weight="600" fill="#1E293B">cetak [O2]/[O3]</text>
+  <text x="630" y="1117" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" font-weight="600" fill="#1E293B">cetak [O-2]/[O-3]</text>
   <rect x="358" y="1105" width="72" height="17" rx="3" fill="#FFFFFF" fill-opacity="0.96" stroke="#E2E8F0" stroke-width="0.6" />
   <text x="394" y="1117" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" font-weight="600" fill="#1E293B">ke anggota</text>
   <rect x="351.8" y="1619" width="84.4" height="17" rx="3" fill="#FFFFFF" fill-opacity="0.96" stroke="#E2E8F0" stroke-width="0.6" />
   <text x="394" y="1631" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" font-weight="600" fill="#1E293B">RBAC pribadi</text>
   <rect x="1114.9" y="1619" width="78.2" height="17" rx="3" fill="#FFFFFF" fill-opacity="0.96" stroke="#E2E8F0" stroke-width="0.6" />
-  <text x="1154" y="1631" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" font-weight="600" fill="#1E293B">ke Pimpinan</text>
+  <text x="1154" y="1631" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" font-weight="600" fill="#1E293B">ke Manajer</text>
   <rect x="1169.6" y="1851" width="158.8" height="17" rx="3" fill="#FFFFFF" fill-opacity="0.96" stroke="#E2E8F0" stroke-width="0.6" />
   <text x="1249" y="1863" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" font-weight="600" fill="#1E293B">tarik slip gaji &amp; status</text>
   <rect x="507.7" y="1851" width="152.6" height="17" rx="3" fill="#FFFFFF" fill-opacity="0.96" stroke="#E2E8F0" stroke-width="0.6" />
@@ -187,29 +187,29 @@
   <rect x="1032.3" y="2291" width="53.4" height="17" rx="3" fill="#FFFFFF" fill-opacity="0.96" stroke="#E2E8F0" stroke-width="0.6" />
   <text x="1059" y="2303" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" font-weight="600" fill="#1E293B">Ditolak</text>
   <rect x="548" y="2427" width="72" height="17" rx="3" fill="#FFFFFF" fill-opacity="0.96" stroke="#E2E8F0" stroke-width="0.6" />
-  <text x="584" y="2439" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" font-weight="600" fill="#1E293B">tolak [O5]</text>
+  <text x="584" y="2439" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" font-weight="600" fill="#1E293B">tolak [O-4]</text>
   <rect x="639.9" y="2411" width="78.2" height="17" rx="3" fill="#FFFFFF" fill-opacity="0.96" stroke="#E2E8F0" stroke-width="0.6" />
-  <text x="679" y="2423" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" font-weight="600" fill="#1E293B">terbit [O5]</text>
+  <text x="679" y="2423" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" font-weight="600" fill="#1E293B">terbit [O-4]</text>
   <rect x="618.2" y="2551" width="121.60000000000001" height="17" rx="3" fill="#FFFFFF" fill-opacity="0.96" stroke="#E2E8F0" stroke-width="0.6" />
   <text x="679" y="2563" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" font-weight="600" fill="#1E293B">SK cair ke anggota</text>
   <rect x="833" y="2733" width="72" height="17" rx="3" fill="#FFFFFF" fill-opacity="0.96" stroke="#E2E8F0" stroke-width="0.6" />
-  <text x="869" y="2745" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" font-weight="600" fill="#1E293B">kirim [I5]</text>
+  <text x="869" y="2745" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" font-weight="600" fill="#1E293B">kirim [I-5]</text>
   <rect x="1188.2" y="2777" width="121.60000000000001" height="17" rx="3" fill="#FFFFFF" fill-opacity="0.96" stroke="#E2E8F0" stroke-width="0.6" />
-  <text x="1249" y="2789" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" font-weight="600" fill="#1E293B">tarik SI Gaji [I5]</text>
+  <text x="1249" y="2789" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" font-weight="600" fill="#1E293B">tarik SI Gaji [I-5]</text>
   <rect x="1102.5" y="2907" width="103" height="17" rx="3" fill="#FFFFFF" fill-opacity="0.96" stroke="#E2E8F0" stroke-width="0.6" />
   <text x="1154" y="2919" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" font-weight="600" fill="#1E293B">konfirmasi gaji</text>
   <rect x="575.4" y="2985" width="109.2" height="17" rx="3" fill="#FFFFFF" fill-opacity="0.96" stroke="#E2E8F0" stroke-width="0.6" />
-  <text x="630" y="2997" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" font-weight="600" fill="#1E293B">gaji kurang [O6]</text>
+  <text x="630" y="2997" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" font-weight="600" fill="#1E293B">gaji kurang [O-6]</text>
   <rect x="348.7" y="2985" width="90.60000000000001" height="17" rx="3" fill="#FFFFFF" fill-opacity="0.96" stroke="#E2E8F0" stroke-width="0.6" />
   <text x="394" y="2997" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" font-weight="600" fill="#1E293B">info tertunda</text>
   <rect x="590.9" y="3481" width="78.2" height="17" rx="3" fill="#FFFFFF" fill-opacity="0.96" stroke="#E2E8F0" stroke-width="0.6" />
-  <text x="630" y="3493" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" font-weight="600" fill="#1E293B">terbit [O7]</text>
+  <text x="630" y="3493" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" font-weight="600" fill="#1E293B">terbit [O-5]</text>
   <rect x="358" y="3481" width="72" height="17" rx="3" fill="#FFFFFF" fill-opacity="0.96" stroke="#E2E8F0" stroke-width="0.6" />
   <text x="394" y="3493" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" font-weight="600" fill="#1E293B">ke anggota</text>
   <rect x="364.2" y="3789" width="59.6" height="17" rx="3" fill="#FFFFFF" fill-opacity="0.96" stroke="#E2E8F0" stroke-width="0.6" />
   <text x="394" y="3801" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" font-weight="600" fill="#1E293B">individu</text>
   <rect x="829.9" y="3913" width="78.2" height="17" rx="3" fill="#FFFFFF" fill-opacity="0.96" stroke="#E2E8F0" stroke-width="0.6" />
-  <text x="869" y="3925" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" font-weight="600" fill="#1E293B">ajukan [O9]</text>
+  <text x="869" y="3925" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" font-weight="600" fill="#1E293B">ajukan [O-8]</text>
   <rect x="1139.7" y="3967" width="28.6" height="17" rx="3" fill="#FFFFFF" fill-opacity="0.96" stroke="#E2E8F0" stroke-width="0.6" />
   <text x="1154" y="3979" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" font-weight="600" fill="#1E293B">sah</text>
   <rect x="783.4" y="4069" width="171.20000000000002" height="17" rx="3" fill="#FFFFFF" fill-opacity="0.96" stroke="#E2E8F0" stroke-width="0.6" />
@@ -230,7 +230,7 @@
   <text x="109" y="204" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Dept</text>
   <text x="109" y="219" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">(45 Pegawai Padang)</text>
   <polygon points="233,152 377,152 365,238 221,238" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
-  <text x="299" y="184" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">[I1] Daftar Daring</text>
+  <text x="299" y="184" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">[I-1] Daftar Daring</text>
   <text x="299" y="199" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">(6 Field Terpisah +</text>
   <text x="299" y="214" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">KTP &amp; SP)</text>
   <rect x="601" y="152" width="156" height="80" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
@@ -241,7 +241,7 @@
   <text x="109" y="311" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Aktif</text>
   <text x="109" y="326" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">(Tolak Non-Aktif)</text>
   <rect x="411" y="264" width="156" height="84" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
-  <text x="489" y="295" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Periksa [I1] &amp; KTP /</text>
+  <text x="489" y="295" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Periksa [I-1] &amp; KTP /</text>
   <text x="489" y="310" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Input Langsung /</text>
   <text x="489" y="325" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Aktivasi</text>
   <polygon points="613,268 757,268 745,352 601,352" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
@@ -266,20 +266,20 @@
   <text x="1059" y="440" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">notifikasi (Aktif /</text>
   <text x="1059" y="455" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Pending)</text>
   <path d="M 221 514 L 377 514 L 377 590 Q 338 578 299 590 Q 260 602 221 590 Z" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
-  <text x="299" y="544" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">[O1] Kartu</text>
+  <text x="299" y="544" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">[O-1] Kartu</text>
   <text x="299" y="559" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Keanggotaan Aktif</text>
   <text x="299" y="574" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">(Lembar 1)</text>
   <path d="M 411 514 L 567 514 L 567 590 Q 528 578 489 590 Q 450 602 411 590 Z" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
-  <text x="489" y="544" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">[O1] Arsip</text>
+  <text x="489" y="544" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">[O-1] Arsip</text>
   <text x="489" y="559" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Keanggotaan</text>
   <text x="489" y="574" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">(Lembar 2 - Kode: N)</text>
   <path d="M 601 500 L 745 500 L 757 512 L 757 642 L 601 642 Z" fill="#f9f9f9" stroke="#000000" stroke-width="1.1" stroke-dasharray="5 3" />
 <polyline points="745,500 745,512 757,512" fill="none" stroke="#000000" stroke-width="1.1" />
-  <text x="610" y="518" text-anchor="start" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" font-weight="700" fill="#000000">Catatan [I1]:</text>
+  <text x="610" y="518" text-anchor="start" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" font-weight="700" fill="#000000">Catatan [I-1]:</text>
   <text x="610" y="532.5" text-anchor="start" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" fill="#000000">• Daftar Daring: SP</text>
   <text x="610" y="547" text-anchor="start" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" fill="#000000">Pending -&gt; notif SSE</text>
-  <text x="610" y="561.5" text-anchor="start" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" fill="#000000">Petugas</text>
-  <text x="610" y="576" text-anchor="start" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" fill="#000000">• Input Petugas:</text>
+  <text x="610" y="561.5" text-anchor="start" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" fill="#000000">Pengurus</text>
+  <text x="610" y="576" text-anchor="start" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" fill="#000000">• Input Pengurus:</text>
   <text x="610" y="590.5" text-anchor="start" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" fill="#000000">langsung Aktif &amp;</text>
   <text x="610" y="605" text-anchor="start" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" fill="#000000">Terverifikasi</text>
   <path d="M 791 522 L 791 588 A 78 8 0 0 0 947 588 L 947 522 Z" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
@@ -292,7 +292,7 @@
   <text x="1059" y="567" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">(SI_PERSONALIA &amp;</text>
   <text x="1059" y="582" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">SISTEM)</text>
   <polygon points="233,712 377,712 365,796 221,796" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
-  <text x="299" y="743" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">[I3] Bukti Setor</text>
+  <text x="299" y="743" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">[I-3] Bukti Setor</text>
   <text x="299" y="758" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Simp. Sukarela +</text>
   <text x="299" y="773" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Magic Bytes</text>
   <path d="M 601 720 L 601 784 A 78 8 0 0 0 757 784 L 757 720 Z" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
@@ -309,15 +309,15 @@
   <text x="1629" y="765" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">(gaji_bersih &amp;</text>
   <text x="1629" y="780" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">potongan)</text>
   <rect x="411" y="832" width="156" height="88" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
-  <text x="489" y="865" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Tarik Batch [I2] &amp;</text>
+  <text x="489" y="865" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Tarik Batch [I-2] &amp;</text>
   <text x="489" y="880" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Antrean Verifikasi</text>
-  <text x="489" y="895" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">[I3]</text>
+  <text x="489" y="895" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">[I-3]</text>
   <path d="M 791 844 L 791 902 A 78 8 0 0 0 947 902 L 947 844 Z" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
 <ellipse cx="869" cy="844" rx="78" ry="8" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
   <text x="869" y="877.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Tabel jenis_simpanan</text>
   <text x="869" y="892.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">(SP, SW, SS)</text>
   <polygon points="1373,832 1517,832 1505,914 1361,914" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
-  <text x="1439" y="862" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">[I2] Daftar Potong</text>
+  <text x="1439" y="862" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">[I-2] Daftar Potong</text>
   <text x="1439" y="877" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Gaji SP/SW + Cukup</text>
   <text x="1439" y="892" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Gaji</text>
   <polygon points="423,958 567,958 555,1036 411,1036" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
@@ -339,12 +339,12 @@
   <text x="869" y="1006" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">(Skip Gaji Kurang),</text>
   <text x="869" y="1021" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Saldo &amp; SSE</text>
   <path d="M 221 1134 L 377 1134 L 377 1212 Q 338 1200 299 1212 Q 260 1224 221 1212 Z" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
-  <text x="299" y="1157.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">[O2] Bukti Potongan</text>
+  <text x="299" y="1157.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">[O-2] Bukti Potongan</text>
   <text x="299" y="1172.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">SP/SW &amp;</text>
-  <text x="299" y="1187.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">[O3] Kuitansi</text>
+  <text x="299" y="1187.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">[O-3] Kuitansi</text>
   <text x="299" y="1202.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Sukarela</text>
   <path d="M 411 1134 L 567 1134 L 567 1208 Q 528 1196 489 1208 Q 450 1220 411 1208 Z" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
-  <text x="489" y="1163" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">[O2]/[O3] Arsip</text>
+  <text x="489" y="1163" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">[O-2]/[O-3] Arsip</text>
   <text x="489" y="1178" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Simpanan</text>
   <text x="489" y="1193" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">(Lembar 2 - Kode: D)</text>
   <path d="M 791 1142 L 791 1206 A 78 8 0 0 0 947 1206 L 947 1142 Z" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
@@ -371,9 +371,9 @@
   <text x="1059" y="1404.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">(status = Lunas)</text>
   <path d="M 601 1454 L 745 1454 L 757 1466 L 757 1618 L 601 1618 Z" fill="#f9f9f9" stroke="#000000" stroke-width="1.1" stroke-dasharray="5 3" />
 <polyline points="745,1454 745,1466 757,1466" fill="none" stroke="#000000" stroke-width="1.1" />
-  <text x="610" y="1472" text-anchor="start" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" font-weight="700" fill="#000000">Rumus Saldo [O4]:</text>
+  <text x="610" y="1472" text-anchor="start" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" font-weight="700" fill="#000000">Rumus Saldo [O-8]:</text>
   <text x="610" y="1486.5" text-anchor="start" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" fill="#000000">• Simp = Σ(SP+SW+SS)</text>
-  <text x="610" y="1501" text-anchor="start" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" fill="#000000">• Plafon = Simp × 300%</text>
+  <text x="610" y="1501" text-anchor="start" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" fill="#000000">• Plafon = Simp × 80%</text>
   <text x="610" y="1515.5" text-anchor="start" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" fill="#000000">(3x)</text>
   <text x="610" y="1530" text-anchor="start" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" fill="#000000">• Sisa Pinj = Pinj -</text>
   <text x="610" y="1544.5" text-anchor="start" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" fill="#000000">ΣPokok</text>
@@ -384,19 +384,19 @@
   <text x="869" y="1508" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">3x, Sisa Piutang &amp;</text>
   <text x="869" y="1523" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Saldo Kas</text>
   <path d="M 221 1644 L 377 1644 L 377 1718 Q 338 1706 299 1718 Q 260 1730 221 1718 Z" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
-  <text x="299" y="1673" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">[O4] Saldo Pribadi &amp;</text>
+  <text x="299" y="1673" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">[O-8] Saldo Pribadi &amp;</text>
   <text x="299" y="1688" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Plafon 3x Anggota</text>
   <text x="299" y="1703" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">(RBAC)</text>
   <path d="M 411 1644 L 567 1644 L 567 1718 Q 528 1706 489 1718 Q 450 1730 411 1718 Z" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
-  <text x="489" y="1673" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">[O4] Rekap Saldo</text>
+  <text x="489" y="1673" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">[O-8] Rekap Saldo</text>
   <text x="489" y="1688" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Anggota &amp; Kas</text>
   <text x="489" y="1703" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Koperasi</text>
   <path d="M 1171 1644 L 1327 1644 L 1327 1718 Q 1288 1706 1249 1718 Q 1210 1730 1171 1718 Z" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
-  <text x="1249" y="1680.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">[O4] Laporan Saldo</text>
+  <text x="1249" y="1680.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">[O-8] Laporan Saldo</text>
   <text x="1249" y="1695.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Kas Koperasi</text>
   <rect x="221" y="1832" width="156" height="84" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
   <text x="299" y="1863" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Cek Plafon 3x, Kas &amp;</text>
-  <text x="299" y="1878" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Isi Form [I4]</text>
+  <text x="299" y="1878" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Isi Form [I-4]</text>
   <text x="299" y="1893" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Real-Time</text>
   <rect x="791" y="1832" width="156" height="84" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
   <text x="869" y="1863" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Prefill Saldo, Plafon</text>
@@ -408,11 +408,11 @@
   <text x="1629" y="1885" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">(Slip Gaji, Status &amp;</text>
   <text x="1629" y="1900" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Potongan)</text>
   <polygon points="233,1950 377,1950 365,2036 221,2036" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
-  <text x="299" y="1982" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">[I4] Form Pinjaman</text>
+  <text x="299" y="1982" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">[I-4] Form Pinjaman</text>
   <text x="299" y="1997" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">(Nominal, Tenor,</text>
   <text x="299" y="2012" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Dokumen)</text>
   <rect x="411" y="1950" width="156" height="86" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
-  <text x="489" y="1982" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Terima [I4], Cek</text>
+  <text x="489" y="1982" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Terima [I-4], Cek</text>
   <text x="489" y="1997" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Berkas &amp; Minta Cek</text>
   <text x="489" y="2012" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Slip Gaji</text>
   <rect x="1361" y="1950" width="156" height="86" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
@@ -421,11 +421,11 @@
   <polygon points="423,2074 567,2074 555,2152 411,2152" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
   <text x="489" y="2102" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Data Permohonan</text>
   <text x="489" y="2117" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Terverifikasi</text>
-  <text x="489" y="2132" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">([I4])</text>
+  <text x="489" y="2132" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">([I-4])</text>
   <path d="M 601 2082 L 601 2146 A 78 8 0 0 0 757 2146 L 757 2082 Z" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
 <ellipse cx="679" cy="2082" rx="78" ry="8" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
   <text x="679" y="2111" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Ketentuan Koperasi</text>
-  <text x="679" y="2126" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">(Plafon 2x-5x/300%,</text>
+  <text x="679" y="2126" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">(Plafon 2x-5x/80%,</text>
   <text x="679" y="2141" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Bunga)</text>
   <path d="M 791 2082 L 791 2146 A 78 8 0 0 0 947 2146 L 947 2082 Z" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
 <ellipse cx="869" cy="2082" rx="78" ry="8" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
@@ -438,8 +438,8 @@
   <text x="1439" y="2133" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">THP)</text>
   <path d="M 601 2186 L 745 2186 L 757 2198 L 757 2390 L 601 2390 Z" fill="#f9f9f9" stroke="#000000" stroke-width="1.1" stroke-dasharray="5 3" />
 <polyline points="745,2186 745,2198 757,2198" fill="none" stroke="#000000" stroke-width="1.1" />
-  <text x="610" y="2204" text-anchor="start" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" font-weight="700" fill="#000000">Syarat Pinjaman [I4]:</text>
-  <text x="610" y="2218.5" text-anchor="start" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" fill="#000000">• Plafon 200%-500%</text>
+  <text x="610" y="2204" text-anchor="start" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" font-weight="700" fill="#000000">Syarat Pinjaman [I-4]:</text>
+  <text x="610" y="2218.5" text-anchor="start" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" fill="#000000">• Plafon 80%</text>
   <text x="610" y="2233" text-anchor="start" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" fill="#000000">(3x)</text>
   <text x="610" y="2247.5" text-anchor="start" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" fill="#000000">• Pokok+Pending ≤</text>
   <text x="610" y="2262" text-anchor="start" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" fill="#000000">Plafon</text>
@@ -467,10 +467,10 @@
   <text x="1249" y="2363.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Putuskan Pinjaman:</text>
   <text x="1249" y="2378.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Disetujui / Ditolak</text>
   <path d="M 221 2458 L 377 2458 L 377 2532 Q 338 2520 299 2532 Q 260 2544 221 2532 Z" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
-  <text x="299" y="2494.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">[O5] SK Penolakan</text>
+  <text x="299" y="2494.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">[O-4] SK Penolakan</text>
   <text x="299" y="2509.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Pinjaman (+ Alasan)</text>
   <path d="M 411 2458 L 567 2458 L 567 2532 Q 528 2520 489 2532 Q 450 2544 411 2532 Z" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
-  <text x="489" y="2487" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">[O5] Arsip SK &amp;</text>
+  <text x="489" y="2487" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">[O-4] Arsip SK &amp;</text>
   <text x="489" y="2502" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Pencairan</text>
   <text x="489" y="2517" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">(Lembar 2 - Kode: N)</text>
   <path d="M 791 2466 L 791 2532 A 78 8 0 0 0 947 2532 L 947 2466 Z" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
@@ -484,7 +484,7 @@
   <text x="1059" y="2511" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">(Jadwal Angsuran</text>
   <text x="1059" y="2526" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">1..N)</text>
   <path d="M 221 2580 L 377 2580 L 377 2658 Q 338 2646 299 2658 Q 260 2670 221 2658 Z" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
-  <text x="299" y="2611" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">[O5] SK Persetujuan,</text>
+  <text x="299" y="2611" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">[O-4] SK Persetujuan,</text>
   <text x="299" y="2626" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Pencairan &amp; Klausul</text>
   <text x="299" y="2641" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">HRD</text>
   <path d="M 981 2588 L 981 2656 A 78 8 0 0 0 1137 2656 L 1137 2588 Z" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
@@ -495,14 +495,14 @@
   <rect x="411" y="2758" width="156" height="86" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
   <text x="489" y="2790" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Tarik SI Gaji / Batch</text>
   <text x="489" y="2805" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Potong Gaji Cicilan</text>
-  <text x="489" y="2820" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">[I5]</text>
+  <text x="489" y="2820" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">[I-5]</text>
   <path d="M 601 2768 L 601 2836 A 78 8 0 0 0 757 2836 L 757 2768 Z" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
 <ellipse cx="679" cy="2768" rx="78" ry="8" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
   <text x="679" y="2799" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Tabel cicilan (Guard</text>
   <text x="679" y="2814" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Pending, Tempo &amp;</text>
   <text x="679" y="2829" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Aktif)</text>
   <polygon points="993,2758 1137,2758 1125,2844 981,2844" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
-  <text x="1059" y="2790" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">[I5] Pengajuan</text>
+  <text x="1059" y="2790" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">[I-5] Pengajuan</text>
   <text x="1059" y="2805" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Potong Cicilan</text>
   <text x="1059" y="2820" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">(Pegawai Aktif)</text>
   <rect x="1361" y="2758" width="156" height="86" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
@@ -523,10 +523,10 @@
   <text x="1439" y="2934" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">(Cukup / Kurang /</text>
   <text x="1439" y="2949" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Resign-&gt;I6)</text>
   <path d="M 221 3018 L 377 3018 L 377 3092 Q 338 3080 299 3092 Q 260 3104 221 3092 Z" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
-  <text x="299" y="3054.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">[O6] Info Potongan</text>
+  <text x="299" y="3054.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">[O-6] Info Potongan</text>
   <text x="299" y="3069.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Tertunda / Bukti Gaji</text>
   <path d="M 411 3018 L 567 3018 L 567 3092 Q 528 3080 489 3092 Q 450 3104 411 3092 Z" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
-  <text x="489" y="3054.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">[O6] Daftar Potongan</text>
+  <text x="489" y="3054.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">[O-6] Daftar Potongan</text>
   <text x="489" y="3069.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Tertunda (Kode: D)</text>
   <path d="M 791 3026 L 791 3094 A 78 8 0 0 0 947 3094 L 947 3026 Z" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
 <ellipse cx="869" cy="3026" rx="78" ry="8" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
@@ -539,17 +539,17 @@
   <text x="1059" y="3071" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">notifikasi</text>
   <text x="1059" y="3086" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">(SI_PENGGAJIAN)</text>
   <polygon points="233,3198 377,3198 365,3284 221,3284" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
-  <text x="299" y="3230" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">[I6] Bukti Manual /</text>
+  <text x="299" y="3230" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">[I-5] Bukti Manual /</text>
   <text x="299" y="3245" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Pelunasan</text>
   <text x="299" y="3260" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Dipercepat &amp; HRD</text>
   <rect x="411" y="3198" width="156" height="86" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
   <text x="489" y="3230" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Verifikasi Manual</text>
-  <text x="489" y="3245" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">[I6] (Setujui / Tolak</text>
+  <text x="489" y="3245" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">[I-5] (Setujui / Tolak</text>
   <text x="489" y="3260" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">-&gt; Reset)</text>
   <polygon points="613,3200 757,3200 745,3282 601,3282" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
   <text x="679" y="3230" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Data Bayar</text>
   <text x="679" y="3245" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Terverifikasi</text>
-  <text x="679" y="3260" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">([I5] / [I6] / HRD)</text>
+  <text x="679" y="3260" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">([I-5] / [I-5] / HRD)</text>
   <path d="M 791 3206 L 791 3276 A 78 8 0 0 0 947 3276 L 947 3206 Z" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
 <ellipse cx="869" cy="3206" rx="78" ry="8" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
   <text x="869" y="3230.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Tabel pinjaman &amp;</text>
@@ -569,11 +569,11 @@
   <text x="869" y="3382" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Kurangi Sisa, Kas &amp;</text>
   <text x="869" y="3397" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">SSE</text>
   <path d="M 221 3508 L 377 3508 L 377 3584 Q 338 3572 299 3584 Q 260 3596 221 3584 Z" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
-  <text x="299" y="3538" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">[O7] Kuitansi Cicilan</text>
+  <text x="299" y="3538" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">[O-5] Kuitansi Cicilan</text>
   <text x="299" y="3553" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">&amp; Sisa Pinjaman</text>
   <text x="299" y="3568" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">(Lembar 1)</text>
   <path d="M 411 3508 L 567 3508 L 567 3584 Q 528 3572 489 3584 Q 450 3596 411 3584 Z" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
-  <text x="489" y="3538" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">[O7] Arsip Kuitansi</text>
+  <text x="489" y="3538" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">[O-5] Arsip Kuitansi</text>
   <text x="489" y="3553" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Cicilan</text>
   <text x="489" y="3568" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">(Lembar 2 - Kode: N)</text>
   <path d="M 791 3516 L 791 3586 A 78 8 0 0 0 947 3586 L 947 3516 Z" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
@@ -592,7 +592,7 @@
   <text x="679" y="3743" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">(anggota, simp, pinj,</text>
   <text x="679" y="3758" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">cic)</text>
   <rect x="791" y="3690" width="156" height="88" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
-  <text x="869" y="3723" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Susun [O8], [O9] (+</text>
+  <text x="869" y="3723" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Susun [O-8], [O-8] (+</text>
   <text x="869" y="3738" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Mutasi Periode) &amp;</text>
   <text x="869" y="3753" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">PDF/XLSX</text>
   <path d="M 981 3698 L 981 3764 A 78 8 0 0 0 1137 3764 L 1137 3698 Z" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
@@ -601,26 +601,26 @@
   <text x="1059" y="3743" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Riwayat Saldo</text>
   <text x="1059" y="3758" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Koperasi</text>
   <path d="M 221 3820 L 377 3820 L 377 3896 Q 338 3884 299 3896 Q 260 3908 221 3896 Z" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
-  <text x="299" y="3850" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">[O8] Laporan</text>
+  <text x="299" y="3850" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">[O-8] Laporan</text>
   <text x="299" y="3865" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Pinjaman, Cicilan &amp;</text>
   <text x="299" y="3880" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Klausul HRD</text>
   <rect x="411" y="3820" width="156" height="84" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
   <text x="489" y="3851" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Susun, Cetak</text>
-  <text x="489" y="3866" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">[O8]/[O9] &amp; Terima</text>
+  <text x="489" y="3866" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">[O-8]/[O-8] &amp; Terima</text>
   <text x="489" y="3881" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Catatan Revisi</text>
   <polygon points="1183,3820 1327,3820 1315,3902 1171,3902" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
-  <text x="1249" y="3857.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">[O9] Draf Laporan</text>
+  <text x="1249" y="3857.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">[O-8] Draf Laporan</text>
   <text x="1249" y="3872.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Operasional &amp; Rekap</text>
   <path d="M 411 3948 L 567 3948 L 567 4024 Q 528 4012 489 4024 Q 450 4036 411 4024 Z" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
-  <text x="489" y="3978" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">[O9] Arsip Laporan /</text>
+  <text x="489" y="3978" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">[O-8] Arsip Laporan /</text>
   <text x="489" y="3993" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Catatan Revisi</text>
   <text x="489" y="4008" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">(Lembar 2)</text>
   <rect x="1171" y="3950" width="156" height="84" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
   <text x="1249" y="3981" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Periksa, Isi Catatan</text>
   <text x="1249" y="3996" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">&amp; Sahkan / Revisi</text>
-  <text x="1249" y="4011" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">[O9]</text>
+  <text x="1249" y="4011" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">[O-8]</text>
   <path d="M 981 3948 L 1137 3948 L 1137 4024 Q 1098 4012 1059 4024 Q 1020 4036 981 4024 Z" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
-  <text x="1059" y="3978" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">[O9] Laporan Disahkan</text>
+  <text x="1059" y="3978" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">[O-8] Laporan Disahkan</text>
   <text x="1059" y="3993" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">/ Catatan Revisi +</text>
   <text x="1059" y="4008" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">SSE</text>
   <polygon points="43,4188 187,4188 175,4276 31,4276" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
@@ -653,11 +653,11 @@
   <polygon points="423,4330 567,4330 555,4416 411,4416" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
   <text x="489" y="4362" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Notifikasi SSE</text>
   <text x="489" y="4377" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">Verifikasi &amp; Resign</text>
-  <text x="489" y="4392" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">HRD (Petugas)</text>
+  <text x="489" y="4392" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.6" fill="#000000">HRD (Pengurus)</text>
   <path d="M 601 4324 L 745 4324 L 757 4336 L 757 4474 L 601 4474 Z" fill="#f9f9f9" stroke="#000000" stroke-width="1.1" stroke-dasharray="5 3" />
 <polyline points="745,4324 745,4336 757,4336" fill="none" stroke="#000000" stroke-width="1.1" />
   <text x="610" y="4342" text-anchor="start" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" font-weight="700" fill="#000000">Pengaman &amp; SSE:</text>
-  <text x="610" y="4356.5" text-anchor="start" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" fill="#000000">• Plafon 200%-500%</text>
+  <text x="610" y="4356.5" text-anchor="start" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" fill="#000000">• Plafon 80%</text>
   <text x="610" y="4371" text-anchor="start" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" fill="#000000">(3x)</text>
   <text x="610" y="4385.5" text-anchor="start" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" fill="#000000">• Angsuran ≤ 35% THP</text>
   <text x="610" y="4400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" fill="#000000">• Resign: Simp. + HRD</text>

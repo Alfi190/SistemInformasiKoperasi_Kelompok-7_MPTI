@@ -1,43 +1,44 @@
 import { Router } from 'express';
 import { requireAuth, type AuthedRequest } from '../middleware/auth.js';
 import {
-  getNotificationsForUser,
-  getUnreadCount,
-  markAllNotificationsRead,
-  markNotificationRead,
+  getNotificationsForRole,
+  markAllReadForUser,
+  markOneReadForUser,
   registerNotificationClient,
 } from '../services/notificationService.js';
 
 const router = Router();
 
 router.get('/', requireAuth, (req: AuthedRequest, res) => {
-  const rawLimit = Number(req.query.limit || 40);
-  const limit = Number.isFinite(rawLimit) ? Math.max(1, Math.min(100, Math.floor(rawLimit))) : 40;
-  const userId = req.user!.id_user;
+  const rawLimit = req.query.limit ? Number(req.query.limit) : undefined;
+  const limit = rawLimit && Number.isFinite(rawLimit) && rawLimit > 0 ? Math.floor(rawLimit) : undefined;
+  const all = getNotificationsForRole(req.user!.id_user, req.user!.role, req.user!.id_anggota);
+  const notifications = limit ? all.slice(0, limit) : all;
   res.json({
-    notifications: getNotificationsForUser(userId, limit),
-    unread_count: getUnreadCount(userId),
+    notifications,
+    unread_count: all.filter((n) => !n.is_read).length,
   });
 });
 
+const handleReadAll = (req: AuthedRequest, res: import('express').Response) => {
+  markAllReadForUser(req.user!.id_user, req.user!.role, req.user!.id_anggota);
+  res.json({ unread_count: 0 });
+};
+router.post('/read-all', requireAuth, handleReadAll);
+router.patch('/read-all', requireAuth, handleReadAll);
+
+const handleReadOne = (req: AuthedRequest, res: import('express').Response) => {
+  const idNotif = Number(req.params.id);
+  const unread_count = Number.isFinite(idNotif)
+    ? markOneReadForUser(req.user!.id_user, req.user!.role, req.user!.id_anggota, idNotif)
+    : getNotificationsForRole(req.user!.id_user, req.user!.role, req.user!.id_anggota).filter((n) => !n.is_read).length;
+  res.json({ unread_count });
+};
+router.post('/:id/read', requireAuth, handleReadOne);
+router.patch('/:id/read', requireAuth, handleReadOne);
+
 router.get('/stream', requireAuth, (req: AuthedRequest, res) => {
-  const cleanup = registerNotificationClient(req.user!.id_user, res);
-  req.on('close', cleanup);
-});
-
-router.patch('/:id/read', requireAuth, (req: AuthedRequest, res) => {
-  const id = Number(req.params.id);
-  if (!Number.isInteger(id) || id <= 0) {
-    res.status(400).json({ error: 'ID notifikasi tidak valid.' });
-    return;
-  }
-  const result = markNotificationRead(req.user!.id_user, id);
-  res.json({ ok: true, ...result });
-});
-
-router.post('/read-all', requireAuth, (req: AuthedRequest, res) => {
-  const result = markAllNotificationsRead(req.user!.id_user);
-  res.json({ ok: true, ...result });
+  registerNotificationClient(req.user!.id_user, req.user!.role, req.user!.id_anggota, res);
 });
 
 export default router;

@@ -52,15 +52,6 @@ export const FeedbackPopupHost: React.FC = () => {
       const nextId = seqRef.current++;
       setItems((prev) => {
         const filtered = prev.filter((it) => !(it.text === detail.text && it.type === detail.type));
-        for (const removed of prev) {
-          if (removed.text === detail.text && removed.type === detail.type) {
-            const oldTimer = timersRef.current.get(removed.id);
-            if (oldTimer) {
-              window.clearTimeout(oldTimer);
-              timersRef.current.delete(removed.id);
-            }
-          }
-        }
         return [{ id: nextId, ...detail }, ...filtered].slice(0, 3);
       });
       scheduleAutoDismiss(nextId, detail.type);
@@ -68,17 +59,11 @@ export const FeedbackPopupHost: React.FC = () => {
 
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        setItems((prev) => {
-          if (prev.length === 0) return prev;
-          for (const it of prev) {
-            const oldTimer = timersRef.current.get(it.id);
-            if (oldTimer) {
-              window.clearTimeout(oldTimer);
-              timersRef.current.delete(it.id);
-            }
-          }
-          return [];
-        });
+        for (const timer of timersRef.current.values()) {
+          window.clearTimeout(timer);
+        }
+        timersRef.current.clear();
+        setItems((prev) => (prev.length === 0 ? prev : []));
       }
     };
 

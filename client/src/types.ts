@@ -1,4 +1,4 @@
-export type UserRole = 'Petugas' | 'Pimpinan' | 'Anggota';
+export type UserRole = 'Pengurus' | 'Manajer' | 'Anggota';
 
 export type NavKey =
   | 'dashboard'
@@ -13,13 +13,14 @@ export type NavKey =
 
 export interface AuthUser {
   id_user: number;
+  id_anggota: number | null;
+  no_anggota: string | null;
+  nip: string | null;
+  nama: string;
   username: string;
   role: UserRole;
-  status_akun: string;
-  id_petugas: number | null;
-  no_anggota: string | null;
-  nama: string;
-  nip: string | null;
+  status_user: string;
+  last_login: string | null;
 }
 
 export interface PolicyConfig {
@@ -28,6 +29,7 @@ export interface PolicyConfig {
   plafon_persen: number;
   rasio_gaji_maks_persen: number;
   bunga_default_persen: number;
+  metode_perhitungan_default?: 'Flat' | 'Tanpa Jasa';
   kop_surat: {
     nama_koperasi: string;
     badan_hukum: string;
@@ -38,41 +40,57 @@ export interface PolicyConfig {
   };
 }
 
-export interface CooperativeSummary {
-  total_simpok: number;
-  total_simwaj: number;
-  total_simsuk: number;
-  total_simpanan: number;
-  total_cicilan_masuk: number;
-  total_pinjaman_dicairkan: number;
-  saldo_kas_koperasi: number;
-  total_sisa_piutang: number;
-  jumlah_anggota_aktif: number;
-  jumlah_pinjaman_aktif: number;
-  total_sisa_cicilan_aktif: number;
-}
-
 export interface MemberBalance {
+  id_anggota: number;
   no_anggota: string;
   nip: string;
-  nama: string;
-  kode_dept: string;
-  nama_dept: string;
-  jabatan: string;
+  nama_lengkap: string;
+  unit_kerja: string | null;
+  jabatan: string | null;
   status_anggota: string;
   tgl_daftar: string;
-  simpok: number;
-  tot_simwaj: number;
-  tot_simsuk: number;
+  simpanan_pokok: number;
+  simpanan_wajib: number;
+  simpanan_sukarela: number;
   saldo_simpanan: number;
   plafon_maksimal: number;
-  total_pinjaman_aktif: number;
-  sisa_pinjaman: number;
+  total_pinjaman_dicairkan: number;
+  sisa_pokok_pinjaman: number;
+  sisa_plafon_tersedia: number;
+  jumlah_pinjaman_aktif: number;
+}
+
+export interface CashSummary {
+  saldo_kas_awal: number;
+  total_penerimaan: number;
+  total_pengeluaran: number;
+  saldo_kas: number;
+}
+
+export interface OperationalSummary {
+  periode_awal: string;
+  periode_akhir: string;
+  jml_anggota_aktif: number;
+  total_simpanan_pokok: number;
+  total_simpanan_wajib: number;
+  total_simpanan_sukarela: number;
+  total_simpanan: number;
+  pinjaman_dicairkan_periode: number;
+  piutang_akhir: number;
+  total_angsuran_masuk: number;
+  angsuran_tertunda: number;
+  angsuran_parsial: number;
+  nilai_sisa_tagihan: number;
+  saldo_kas_awal: number;
+  total_penerimaan: number;
+  total_pengeluaran: number;
+  saldo_kas: number;
+  total_penarikan: number;
+  status_rekonsiliasi: 'Seimbang' | 'Perlu Pemeriksaan';
 }
 
 export interface NotificationItem {
   id_notifikasi: number;
-  id_user: number;
   judul: string;
   pesan: string;
   tipe: 'info' | 'success' | 'warning' | 'danger';
